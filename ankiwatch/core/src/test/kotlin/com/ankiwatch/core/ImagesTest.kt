@@ -212,58 +212,125 @@ class ImagesTest {
     }
 
     /**
-     * Random notes of rects, ellipses, polygons and rotated shapes, spread so they don't
-     * overlap: on the question side each asked shape is covered (red), every other is covered
-     * (yellow) exactly when it hides all; on the answer side the asked shape is open.
+     * Random notes as Anki writes them: rects and ellipses (some turned, the angle stored in
+     * ten-thousandths of a turn), polygons whose points sit elsewhere and are moved to
+     * left/top, clozes naming several cards (`{{c1,3::…}}`) or card 0, hide-all or hide-one;
+     * one shape per cell of a 4×4 grid so none overlap. A separate model of Anki's reviewer
+     * says what covers each shape's centre on each side of each card.
      */
     @Test
-    fun randomOcclusionNotesFollowTheRules() {
+    fun randomOcclusionNotesFollowAnkisRules() {
         val rnd = Random(8)
         var checked = 0
+        var turned = 0
+        var multi = 0
         repeat(iterations) { run ->
             val cells = (0 until 16).shuffled(rnd).take(rnd.nextInt(1, 9))
-            data class Made(val ord: Int, val cx: Float, val cy: Float, val oi: Boolean)
+            data class Made(val ords: Set<Int>, val cx: Float, val cy: Float, val oi: Boolean)
             val made = ArrayList<Made>()
-            val sb = StringBuilder()
+            val sb = StringBuilder("<div>")
             for (cell in cells) {
-                val cx = (cell % 4) * .25f + .125f
-                val cy = (cell / 4) * .25f + .125f
-                val ord = rnd.nextInt(1, 5)
-                val oi = rnd.nextBoolean()
-                val shape = when (rnd.nextInt(4)) {
-                    0 -> "rect:left=${cx - .08f}:top=${cy - .06f}:width=.16:height=.12"
-                    1 -> "ellipse:left=${cx - .09f}:top=${cy - .07f}:rx=.09:ry=.07"
-                    2 -> "polygon:points=${cx - .08f},${cy - .08f} ${cx + .08f},${cy - .08f} ${cx + .08f},${cy + .08f} ${cx - .08f},${cy + .08f}"
-                    else -> "rect:left=${cx - .03f}:top=${cy - .03f}:width=.06:height=.06:angle=${rnd.nextInt(0, 360)}"
+                val ox = (cell % 4) * .25f + .07f // a corner well inside the cell
+                val oy = (cell / 4) * .25f + .07f
+                val ords = when (rnd.nextInt(10)) {
+                    0 -> setOf(0)
+                    1, 2 -> List(rnd.nextInt(2, 4)) { rnd.nextInt(1, 5) }.toSet()
+                    else -> setOf(rnd.nextInt(1, 5))
                 }
-                sb.append("{{c$ord::image-occlusion:$shape${if (oi) ":oi=1" else ""}}} ")
-                // A rotated rect turns about its corner: its centre moves, so test that point.
-                val center = if (shape.contains("angle")) {
-                    val ang = Regex("angle=(\\d+)").find(shape)!!.groupValues[1].toFloat() * Math.PI / 180
-                    val (ox, oy) = cx - .03f to cy - .03f
-                    (ox + (.03f * Math.cos(ang) - .03f * Math.sin(ang))).toFloat() to (oy + (.03f * Math.sin(ang) + .03f * Math.cos(ang))).toFloat()
-                } else cx to cy
-                made.add(Made(ord, center.first, center.second, oi))
+                if (ords.size > 1) multi++
+                val oi = rnd.nextBoolean()
+                val steps = if (rnd.nextInt(3) == 0) rnd.nextInt(0, 10_000) else 0
+                if (steps != 0) turned++
+                val deg = steps / 10_000.0 * 360
+                fun turn(dx: Double, dy: Double) = Pair(
+                    (ox + dx * Math.cos(Math.toRadians(deg)) - dy * Math.sin(Math.toRadians(deg))).toFloat(),
+                    (oy + dx * Math.sin(Math.toRadians(deg)) + dy * Math.cos(Math.toRadians(deg))).toFloat()
+                )
+                val angle = if (steps != 0) ":angle=$steps" else ""
+                val (shape, center) = when (rnd.nextInt(3)) {
+                    0 -> "rect:left=$ox:top=$oy:width=.08:height=.06$angle" to turn(.04, .03)
+                    1 -> "ellipse:left=$ox:top=$oy:rx=.04:ry=.03$angle" to turn(.04, .03)
+                    else -> {
+                        // A triangle stored somewhere else; Anki moves it to left/top.
+                        val px = rnd.nextFloat() * .8f
+                        val py = rnd.nextFloat() * .8f
+                        "polygon:left=$ox:top=$oy:points=$px,$py ${px + .1f},$py $px,${py + .1f}" to Pair(ox + .03f, oy + .03f)
+                    }
+                }
+                val numbers = ords.joinToString(",")
+                sb.append("{{c$numbers::image-occlusion:$shape${if (oi) ":oi=1" else ""}}}<br>")
+                made.add(Made(ords, center.first, center.second, oi))
             }
+            sb.append("{{c1::image-occlusion:text:text=Label\\: a:left=.01:top=.01:fs=.02}}</div>")
             val text = sb.toString()
             for (asked in 1..4) {
-                val q = ImageOcclusion.native(text, asked, revealed = false)!!
-                val a = ImageOcclusion.native(text, asked, revealed = true)!!
-                for (m in made) {
-                    val qc = q.coverAt(m.cx, m.cy)
-                    val ac = a.coverAt(m.cx, m.cy)
-                    if (m.ord == asked) {
-                        assertEquals("run $run asked $asked: $text", ImageOcclusion.ACTIVE_FILL, qc?.fill)
-                        assertNull("run $run asked $asked open on the answer: $text", ac)
-                    } else {
-                        assertEquals("run $run inactive $m: $text", if (m.oi) ImageOcclusion.INACTIVE_FILL else null, qc?.fill)
-                        assertEquals("run $run inactive $m: $text", if (m.oi) ImageOcclusion.INACTIVE_FILL else null, ac?.fill)
+                for (revealed in listOf(false, true)) {
+                    val art = ImageOcclusion.native(text, asked, revealed)!!
+                    for (m in made) {
+                        val want = when {
+                            0 in m.ords -> ImageOcclusion.ACTIVE_FILL
+                            asked in m.ords -> if (revealed) null else ImageOcclusion.ACTIVE_FILL
+                            m.oi -> ImageOcclusion.INACTIVE_FILL
+                            else -> null
+                        }
+                        assertEquals("run $run card $asked ${if (revealed) "answer" else "question"} $m: $text", want, art.coverAt(m.cx, m.cy)?.fill)
+                        checked++
                     }
-                    checked++
+                    assertEquals("Label: a", art.texts.single().text)
                 }
             }
         }
-        println("image occlusion: $checked shapes checked over $iterations notes")
+        println("image occlusion: $checked shape sides checked over $iterations notes ($turned turned, $multi on several cards)")
+        assertTrue(turned > iterations / 2)
+        assertTrue(multi > iterations / 4)
+    }
+
+    @Test
+    fun anglesAreTenThousandthsOfATurn() {
+        // 2500 = a quarter turn about the top-left corner: the rect now hangs to the left.
+        val art = ImageOcclusion.native("{{c1::image-occlusion:rect:left=.5:top=.5:width=.2:height=.1:angle=2500:oi=1}}", 1, false)!!
+        assertNotNull(art.coverAt(.45f, .6f))
+        assertNull(art.coverAt(.6f, .55f))
+        // An angle past a full turn wraps, as in Anki.
+        val wrapped = ImageOcclusion.native("{{c1::image-occlusion:rect:left=.5:top=.5:width=.2:height=.1:angle=12500}}", 1, false)!!
+        assertNotNull(wrapped.coverAt(.45f, .6f))
+    }
+
+    @Test
+    fun aClozeOnSeveralCardsCoversOnEach() {
+        val field = "{{c1,3::image-occlusion:rect:left=.1:top=.1:width=.2:height=.2:oi=1}}{{c2::image-occlusion:rect:left=.6:top=.6:width=.2:height=.2:oi=1}}"
+        for (card in listOf(1, 3)) {
+            assertEquals(ImageOcclusion.ACTIVE_FILL, ImageOcclusion.native(field, card, false)!!.coverAt(.2f, .2f)?.fill)
+            assertNull(ImageOcclusion.native(field, card, true)!!.coverAt(.2f, .2f))
+        }
+        assertEquals(ImageOcclusion.INACTIVE_FILL, ImageOcclusion.native(field, 2, false)!!.coverAt(.2f, .2f)?.fill)
+        assertTrue(OcclusionCard("a.png", field, 3, null, null, "", emptyList()).asksSomething)
+        assertFalse(OcclusionCard("a.png", field, 4, null, null, "", emptyList()).asksSomething)
+    }
+
+    @Test
+    fun polygonsAreMovedToTheirPosition() {
+        // Points near the origin, left/top at the middle: Anki draws it in the middle.
+        val art = ImageOcclusion.native("{{c1::image-occlusion:polygon:left=.5:top=.5:points=0,0 .2,0 .2,.2 0,.2}}", 1, false)!!
+        assertNotNull(art.coverAt(.6f, .6f))
+        assertNull(art.coverAt(.1f, .1f))
+        // Without left/top the points stand as they are.
+        assertNotNull(ImageOcclusion.native("{{c1::image-occlusion:polygon:points=0,0 .2,0 .2,.2 0,.2}}", 1, false)!!.coverAt(.1f, .1f))
+    }
+
+    @Test
+    fun shapeZeroIsAlwaysCoveredAndValuesAreUnescaped() {
+        val field = "{{c0::image-occlusion:rect:left=.1:top=.1:width=.2:height=.2}}{{c1::image-occlusion:rect:left=.6:top=.6:width=.2:height=.2}}" +
+            "{{c1::image-occlusion:text:text=a\\:b \\\\ c:left=.5:top=.05}}"
+        for (revealed in listOf(false, true)) {
+            assertEquals(ImageOcclusion.ACTIVE_FILL, ImageOcclusion.native(field, 1, revealed)!!.coverAt(.2f, .2f)?.fill)
+        }
+        assertEquals("a:b \\ c", ImageOcclusion.native(field, 1, false)!!.texts.single().text)
+        // A hide-all shape with its own colour keeps it; a see-through one falls back to yellow.
+        val coloured = ImageOcclusion.native("{{c2::image-occlusion:rect:left=.1:top=.1:width=.2:height=.2:oi=1:fill=#00ff00}}" +
+            "{{c3::image-occlusion:rect:left=.6:top=.6:width=.2:height=.2:oi=1:fill=#00ff0010}}", 1, false)!!
+        assertEquals(0xFF00FF00.toInt(), coloured.coverAt(.2f, .2f)?.fill)
+        assertEquals(ImageOcclusion.INACTIVE_FILL, coloured.coverAt(.7f, .7f)?.fill)
     }
 
     // ── SVG (Image Occlusion Enhanced's masks) ───────────────────────────────────────────

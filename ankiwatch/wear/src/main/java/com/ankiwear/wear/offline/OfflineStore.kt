@@ -37,7 +37,28 @@ class OfflineStore(private val dir: File, private val images: ImageStore? = null
         dir.mkdirs()
         // Leftovers of writes the watch didn't finish.
         dir.listFiles { f -> f.name.endsWith(TMP) }?.forEach { it.delete() }
+        // The images downloads need stay on the watch: the phone isn't there to send them again.
+        images?.pinned = ::pinnedMedia
     }
+
+    /**
+     * The images every stored download needs, from the small list kept beside each pack. Read
+     * without this store's lock: the image store asks while saving, possibly while this store
+     * is saving images into it.
+     */
+    fun pinnedMedia(): Set<String> {
+        val names = HashSet<String>()
+        dir.listFiles { f -> f.name.startsWith(MEDIA) && f.name.endsWith(TXT) }?.forEach { f ->
+            try {
+                f.readLines().filterTo(names) { it.isNotEmpty() }
+            } catch (e: IOException) {
+                Log.w(TAG, "Couldn't read ${f.name}", e)
+            }
+        }
+        return names
+    }
+
+    private fun mediaFile(deckId: Long) = File(dir, "$MEDIA$deckId$TXT")
 
     /** Every downloaded deck, newest download first. */
     @Synchronized
@@ -68,12 +89,14 @@ class OfflineStore(private val dir: File, private val images: ImageStore? = null
     @Synchronized
     fun import(bytes: ByteArray): Summary {
         val decoded = OfflinePackCodec.decode(bytes)
-        // The images go to the image store, where live cards find them too; the stored pack
-        // keeps only the cards, so opening it stays quick.
-        decoded.media.forEach { images?.put(it.name, it.bytes) }
         val pack = decoded.copy(media = emptyList())
         val existing = pack(pack.deckId)
         if (existing?.id != pack.id) {
+            // Which images it needs first, so none it brings is trimmed away while saving.
+            write(mediaFile(pack.deckId), decoded.media.joinToString("\n") { it.name }.toByteArray())
+            // The images go to the image store, where live cards find them too; the stored
+            // pack keeps only the cards, so opening it stays quick.
+            decoded.media.forEach { images?.put(it.name, it.bytes) }
             stateFile(pack.deckId).delete()
             write(packFile(pack.deckId), if (decoded.media.isEmpty()) bytes else OfflinePackCodec.encode(pack))
             packs[pack.deckId] = pack
@@ -86,6 +109,7 @@ class OfflineStore(private val dir: File, private val images: ImageStore? = null
         packs.remove(deckId)
         packFile(deckId).delete()
         stateFile(deckId).delete()
+        mediaFile(deckId).delete()
     }
 
     /** [key] was answered somewhere (online, or in another download holding the same card). */
@@ -150,6 +174,8 @@ class OfflineStore(private val dir: File, private val images: ImageStore? = null
         const val PACK = "pack-"
         const val STATE = "state-"
         const val BIN = ".bin"
+        const val MEDIA = "media-"
+        const val TXT = ".txt"
         const val TMP = ".tmp"
     }
 }

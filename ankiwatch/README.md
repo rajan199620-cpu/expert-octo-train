@@ -24,7 +24,7 @@ Based on [AnkiWatch](https://github.com/OleksandrShabaldas/AnkiWatch) by Oleksan
 | Whole note / Focus on cloze | Focus mode (default) shows only the part of a long note holding the tested cloze, plus its heading or parent list item. Either way a card opens scrolled so the tested cloze (then its answer) is fully on screen. |
 | Bezel / swipe | Scroll. Swipe right to leave the review. |
 | **Images** | Shown full width where the card has them (an image inside a cloze appears when that cloze opens). Tap one to see it on the whole screen: pinch or turn the bezel to zoom, drag to move, double-tap to zoom in or out; ✕ or the side button closes it. |
-| **Image Occlusion** | Anki's own Image Occlusion notes and Image Occlusion Enhanced notes. The question side covers the asked shape in red (and the others in yellow when the note hides them all); the answer side opens it, outlined. Tap the image to zoom. If the mask hasn't reached the watch, the image stays hidden on the question side rather than give the answer away. |
+| **Image Occlusion** | Anki's own Image Occlusion notes and Image Occlusion Enhanced notes (also with renamed fields: recognised from their layout). Drawn as Anki's reviewer draws them: the question side covers the asked shape in red (and the others in yellow when the note hides them all), shapes asked on several cards and turned shapes included; the answer side opens it, outlined. Tap the image to zoom. If the mask hasn't reached the watch, or holds nothing that hides anything, the image stays hidden on the question side rather than give the answer away. Phone photos are turned upright as Anki shows them, so masks land where they were drawn. A double tap that starts on an image zooms rather than buries. |
 
 The top (Home) button is reserved by Wear OS and is never sent to apps. Tip: Settings →
 Advanced features → Customize keys → *Double press* → AnkiWatch opens the app with a
@@ -48,7 +48,7 @@ install), so give AnkiWatch Phone a copy once, under **Images for the watch**:
 
 The phone shrinks each image (to 960 px on its long side) and sends it with the cards that
 show it, and in offline downloads (up to 24 MB of images each). The watch keeps up to 200 MB
-of images and drops the least used first.
+of images and drops the least used first, but never one an offline download still needs.
 
 ## Reviewing without your phone
 
@@ -242,10 +242,14 @@ Never commit the keystore; this repository is public.
   model of Anki's rules, step by step and label by label, SM-2 and FSRS, new and lapsed
   cards, cards downloaded part way through their steps, steps of a day or more, saved and
   restored mid-run; AnkiDroid's deck options JSON read exactly and junk refused.
-  Images: file names (never a path out of the media folder), images never shown from inside
-  a covered cloze (random notes), Image Occlusion over random notes of rectangles, ellipses,
-  polygons and rotated shapes (the asked shape is always covered on the question side and
-  open on the answer side; 359,000 shapes at the deepest setting), the SVG reader for Image
+  Clozes asked on several cards (`{{c1,3::…}}`): random notes, nested and with hints, never
+  show an asked answer on its question side. Images: file names (never a path out of the
+  media folder) and the local addresses some AnkiDroid versions write, images never shown
+  from inside a covered cloze (random notes), Image Occlusion over random notes checked
+  against a model of Anki's own reviewer (rects, ellipses and polygons as Anki stores them,
+  turned shapes, clozes on several cards, shape 0, hide-all and hide-one; 719,000 shape sides
+  at the deepest setting), renamed Image Occlusion Enhanced types found from their layout,
+  masks that hide nothing treated as missing, the SVG reader for Image
   Occlusion Enhanced masks (every path command, transforms, styles; random and huge input
   never throws or grows without bound), and offline downloads carrying images (damaged ones
   refused). Importing an Anki export: names that would escape the folder, the newer export
@@ -266,8 +270,9 @@ Never commit the keystore; this repository is public.
   (the largest watch setting), the chips under the card wrapping instead of overlapping at
   any size. Images checked on the pixels drawn: an Image Occlusion card's asked shape painted
   over on the question side and open on the answer side (25 random notes, both kinds), the
-  image never shown when its mask is missing, the zoom view (double taps there never bury),
-  and the image store's size cap. Offline review with no phone and a fake clock (learning cards coming back with
+  image never shown when its mask is missing or hides nothing, the zoom view (double taps
+  there never bury; the bezel scrolls the card again after it closes), and the image store's
+  size cap, which never drops an offline download's images. Offline review with no phone and a fake clock (learning cards coming back with
   their times on the buttons,
   waiting, *Show it now*, side button, Bury, a restart mid-session), a 100-card random
   offline session, the Offline screen's states, and the watch's download store (restarts,
@@ -281,8 +286,10 @@ Never commit the keystore; this repository is public.
   siblings stay; burying a whole deck empties today's queue; a stale or bogus bury fails
   cleanly), oversized notes trimmed under the Bluetooth payload limit, and a multi-deck
   answer loop with buries mixed in. Image Occlusion notes become occlusion cards with their
-  image shrunk for the watch, live and offline; shrinking on Android's own decoders (sizes,
-  transparency, junk, a 6000 px image). Offline review: a download is the deck in AnkiDroid's
+  image shrunk for the watch, live and offline; template cards keep their images, and an
+  Enhanced layout on a plain note type becomes an occlusion card; shrinking on Android's own
+  decoders (sizes, transparency, junk, a 6000 px image, phone photos turned upright); an
+  image changed in place is prepared again. Offline review: a download is the deck in AnkiDroid's
   own order with labels the watch can read; the same grades given live on one deck and
   offline on its twin (applied later, delivered shuffled) leave identical schedules; a whole
   offline session asks for as many answers per card as AnkiDroid does live, and each card

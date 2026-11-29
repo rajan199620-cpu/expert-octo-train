@@ -686,6 +686,97 @@ class AnkiDroidIntegrationTest {
         assertTrue(buildOfflinePack(helper, deckId, "IO").media.isEmpty())
     }
 
+    /**
+     * What AnkiDroid writes into a rendered card's HTML for an image, whatever form it takes,
+     * reaches the watch as the file's name; and a renamed Image Occlusion Enhanced card,
+     * recognised from its template, becomes an occlusion card instead of a bare image.
+     */
+    @Test
+    fun templateCardsKeepTheirImagesAndEnhancedLayoutsAreRecognised() {
+        val nano = System.nanoTime()
+        val deckId = createDeck("AnkiWatch template images $nano")
+        val basic = stockBasic()
+        val plain = addNote(basic, deckId, listOf("Heart <img src=\"ci-front-$nano.png\">", "Back <img src=\"ci-back-$nano.jpg\">"))
+        val ioe = addNote(basic, deckId, listOf(
+            "<div id=\"io-header\">Valves</div><div id=\"io-wrapper\"><div id=\"io-overlay\"><img src=\"m$nano-Q.svg\"></div>" +
+                "<div id=\"io-original\"><img src=\"heart$nano.png\"></div></div>",
+            "<div id=\"io-extra\">Mitral is left</div>"
+        ))
+        helper.setSelectedDeck(deckId)
+        val cards = helper.getScheduledCards(deckId, limit = 10)
+        val first = cards.single { it.noteId == plain }
+        Log.i(TAG, "rendered question: ${first.question}")
+        assertEquals(listOf("ci-front-$nano.png", "ci-back-$nano.jpg"), first.media())
+        val occlusion = cards.single { it.noteId == ioe }
+        assertNotNull("not recognised: ${occlusion.question}", occlusion.occlusion)
+        assertEquals("heart$nano.png", occlusion.occlusion!!.image)
+        assertEquals("m$nano-Q.svg", occlusion.occlusion!!.questionMask)
+        assertEquals("", occlusion.question) // never the bare image beside its mask
+    }
+
+    /** A phone photo stored sideways with an EXIF turn is sent upright, as Anki shows it. */
+    @Test
+    fun photosAreTurnedUpright() {
+        // 400×200: left half blue, right half see-through; stored with "turn 90° clockwise".
+        val file = java.io.File(context.cacheDir, "exif-${System.nanoTime()}.jpg")
+        val bitmap = android.graphics.Bitmap.createBitmap(400, 200, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(bitmap).apply {
+            drawColor(android.graphics.Color.WHITE)
+            drawRect(0f, 0f, 200f, 200f, android.graphics.Paint().apply { color = android.graphics.Color.BLUE })
+        }
+        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it) }
+        android.media.ExifInterface(file.path).apply {
+            setAttribute(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_ROTATE_90.toString())
+            saveAttributes()
+        }
+        val raw = file.readBytes()
+        assertEquals(android.media.ExifInterface.ORIENTATION_ROTATE_90, MediaLibrary.orientation(raw))
+        val out = MediaLibrary.shrink(raw)!!
+        val decoded = android.graphics.BitmapFactory.decodeByteArray(out, 0, out.size)
+        assertEquals("turned: width and height swap", 200 to 400, decoded.width to decoded.height)
+        // Turned clockwise, the blue left half is now the top half.
+        fun blueAt(x: Int, y: Int) = android.graphics.Color.blue(decoded.getPixel(x, y)) > 180 && android.graphics.Color.red(decoded.getPixel(x, y)) < 80
+        assertTrue("top is blue", blueAt(100, 100))
+        assertFalse("bottom isn't", blueAt(100, 300))
+        // And the size an occlusion note's pixels are measured against is the upright one.
+        val library = MediaLibrary(context)
+        library.importedDir.mkdirs()
+        val name = "exif-${System.nanoTime()}.jpg"
+        java.io.File(library.importedDir, name).writeBytes(raw)
+        assertEquals(200 to 400, library.dimensions(name))
+        java.io.File(library.importedDir, name).delete()
+    }
+
+    /** An image changed in place, even to the very same size, is prepared again. */
+    @Test
+    fun anImageChangedInPlaceIsSentAfresh() {
+        fun jpeg(color: Int): ByteArray {
+            val b = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+            b.eraseColor(color)
+            val out = java.io.ByteArrayOutputStream()
+            b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out)
+            return out.toByteArray()
+        }
+        var red = jpeg(android.graphics.Color.RED)
+        var green = jpeg(android.graphics.Color.GREEN)
+        // Same length: a JPEG decoder ignores bytes after its end marker.
+        val size = maxOf(red.size, green.size)
+        red = red.copyOf(size)
+        green = green.copyOf(size)
+        val library = MediaLibrary(context)
+        library.importedDir.mkdirs()
+        val name = "inplace-${System.nanoTime()}.jpg"
+        val file = java.io.File(library.importedDir, name)
+        file.writeBytes(red)
+        file.setLastModified(1_700_000_000_000)
+        fun centre(bytes: ByteArray) = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size).getPixel(32, 32)
+        assertTrue(android.graphics.Color.red(centre(library.forWatch(name)!!.bytes)) > 200)
+        file.writeBytes(green)
+        file.setLastModified(1_700_000_100_000)
+        assertTrue("served the old copy", android.graphics.Color.green(centre(library.forWatch(name)!!.bytes)) > 200)
+        file.delete()
+    }
+
     /** Shrinking for the watch on Android's own decoders: sizes, transparency, junk, huge. */
     @Test
     fun imagesAreShrunkForTheWatch() {

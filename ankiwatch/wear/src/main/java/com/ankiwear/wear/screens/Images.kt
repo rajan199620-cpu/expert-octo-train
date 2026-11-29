@@ -157,27 +157,45 @@ fun CardImage(name: String, art: VectorArt?, modifier: Modifier = Modifier, onCl
     }
 }
 
+/** An occlusion card's shapes for one side: still being read, or read (null: nothing to draw). */
+private sealed class Mask {
+    object Loading : Mask()
+    class Ready(val art: VectorArt?) : Mask()
+}
+
 /**
  * An Image Occlusion card's image with its shapes for the [revealed] side. On the question
- * side the image is never shown without its mask: if the mask can't be drawn (its file hasn't
- * reached the watch), a note says so instead, since the bare image would give the answer away.
+ * side the image is never shown without a mask that hides something: if the mask can't be
+ * drawn (its file hasn't reached the watch, or it holds nothing this app can draw), a note
+ * says so instead, since the bare image would give the answer away. Masks are read and
+ * parsed off the main thread.
  */
 @Composable
 fun OcclusionImage(card: OcclusionCard, revealed: Boolean, modifier: Modifier = Modifier, onOpen: (VectorArt?) -> Unit) {
     val store = ImageStore.get(LocalContext.current)
     val version by store.version.collectAsState()
-    val art = remember(card, revealed, version) { card.art(revealed) { store.text(it) } }
-    if (!revealed && art == null && card.asksSomething) {
-        Text(
-            text = "The mask for this card isn't on the watch yet, so its image stays hidden. Show the answer, or open the deck with the phone nearby.",
-            fontSize = 11.sp,
-            color = MaterialTheme.colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = modifier.fillMaxWidth().padding(vertical = 6.dp).testTag(ImageTags.MASK_MISSING)
-        )
-        return
+    // Reset only for another card or side; a new image arriving keeps what is shown meanwhile.
+    val mask = remember(card, revealed) { mutableStateOf<Mask>(Mask.Loading) }
+    LaunchedEffect(card, revealed, version) {
+        mask.value = Mask.Ready(withContext(Dispatchers.IO) { card.art(revealed) { store.text(it) } })
     }
-    CardImage(card.image, art, modifier.testTag(ImageTags.OCCLUSION)) { onOpen(art) }
+    when (val m = mask.value) {
+        Mask.Loading -> Box(modifier.fillMaxWidth().aspectRatio(2f))
+        is Mask.Ready -> {
+            val art = m.art
+            if (!revealed && card.asksSomething && art?.coversSomething() != true) {
+                Text(
+                    text = "The mask for this card isn't on the watch yet, so its image stays hidden. Show the answer, or open the deck with the phone nearby.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = modifier.fillMaxWidth().padding(vertical = 6.dp).testTag(ImageTags.MASK_MISSING)
+                )
+            } else {
+                CardImage(card.image, art, modifier.testTag(ImageTags.OCCLUSION)) { onOpen(art) }
+            }
+        }
+    }
 }
 
 /** Draws [picture] fitted inside the canvas, on white (diagrams are often transparent), with [art] over it. */

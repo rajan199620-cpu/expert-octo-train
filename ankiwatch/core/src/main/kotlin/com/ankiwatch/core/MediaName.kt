@@ -24,8 +24,32 @@ object MediaName {
     /** Whether [name] looks like an image by its extension. */
     fun isImage(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in IMAGE_EXTENSIONS
 
+    /**
+     * The media file an `<img src>` value points at: the value itself when it is a bare file
+     * name, or the last part of a local address to one (`file:///…/collection.media/x.png`,
+     * `http://127.0.0.1:8080/x.png`, which some AnkiDroid versions write into rendered cards).
+     * Null for anything else, such as a web address or an inline `data:` image.
+     */
+    fun fromSrc(src: String?): String? {
+        if (src == null) return null
+        if (isMediaFile(src)) return src
+        val lower = src.lowercase()
+        val path = when {
+            lower.startsWith("file://") -> src.substring(7)
+            LOCAL_SERVER.matches(lower) -> src.substringAfter("//").substringAfter('/', "")
+            else -> return null
+        }
+        val last = path.substringBefore('?').substringBefore('#').substringAfterLast('/')
+        return last.takeIf { isMediaFile(it) }
+    }
+
+    private val LOCAL_SERVER = Regex("""https?://(127\.0\.0\.1|localhost|\[::1\])(:\d{1,5})?/.*""", RegexOption.DOT_MATCHES_ALL)
+
     /** Whether an `<img src>` value is a media image the watch can be sent: a file name with an image extension. */
-    fun isImageSrc(src: String?): Boolean = src != null && isMediaFile(src) && isImage(percentDecode(src) ?: src)
+    fun isImageSrc(src: String?): Boolean {
+        val name = fromSrc(src) ?: return false
+        return isImage(percentDecode(name) ?: name)
+    }
 
     fun isSvg(name: String): Boolean = name.substringAfterLast('.', "").equals("svg", ignoreCase = true)
 
@@ -81,7 +105,7 @@ object MediaName {
                     val tag = scan.tag
                     if (tag.name == "img" && !tag.isEnd) {
                         val src = tag.attrs["src"]
-                        if (isImageSrc(src)) found.add(src!!)
+                        if (isImageSrc(src)) found.add(fromSrc(src)!!)
                     }
                     i = html.indexOf('<', scan.end)
                 }

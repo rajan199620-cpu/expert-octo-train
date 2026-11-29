@@ -16,7 +16,8 @@ import java.security.MessageDigest
  * The images cards show, as the phone sent them (WebP, or SVG text), kept as files on the
  * watch so a card's image is there next time and offline. Files are named by a hash of the
  * media name, so no name can reach outside [dir]. When the store grows past [capBytes], the
- * least recently used files go.
+ * least recently used files go, except those [pinned] (images an offline download needs: the
+ * phone isn't there to send them again).
  */
 class ImageStore(private val dir: File, private val capBytes: Long = DEFAULT_CAP) {
 
@@ -24,6 +25,13 @@ class ImageStore(private val dir: File, private val capBytes: Long = DEFAULT_CAP
         dir.mkdirs()
         dir.listFiles { f -> f.name.endsWith(TMP) }?.forEach { it.delete() }
     }
+
+    /** Names that must stay; read when the store is trimmed, outside any lock of the caller's. */
+    @Volatile
+    var pinned: () -> Collection<String> = { emptyList() }
+
+    /** Bytes stored, kept up to date so a save doesn't have to list the folder; -1 until counted. */
+    private var total = -1L
 
     private val _version = MutableStateFlow(0)
 
@@ -46,15 +54,18 @@ class ImageStore(private val dir: File, private val capBytes: Long = DEFAULT_CAP
             target.setLastModified(System.currentTimeMillis())
             return
         }
+        val before = if (target.isFile) target.length() else 0L
         val temp = File(dir, target.name + TMP)
         temp.writeBytes(bytes)
         if (!temp.renameTo(target)) {
             target.delete()
             if (!temp.renameTo(target)) {
                 temp.delete()
+                if (total >= 0) total -= before
                 return
             }
         }
+        if (total >= 0) total += bytes.size - before
         bitmaps.snapshot().keys.filter { it.startsWith("$name\u0000") }.forEach { bitmaps.remove(it) }
         texts.remove(name)
         trim()
@@ -107,14 +118,23 @@ class ImageStore(private val dir: File, private val capBytes: Long = DEFAULT_CAP
 
     @Synchronized
     private fun trim() {
-        val files = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(TMP) } ?: return
-        var total = files.sumOf { it.length() }
+        if (total < 0) total = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(TMP) }?.sumOf { it.length() } ?: 0L
         if (total <= capBytes) return
+        val files = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(TMP) } ?: return
+        val keep = try {
+            pinned().mapTo(HashSet()) { hash(it) }
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't read which images offline downloads need; keeping them all", e)
+            return
+        }
+        var left = files.sumOf { it.length() }
         for (f in files.sortedBy { it.lastModified() }) {
-            if (total <= capBytes * 9 / 10) break
-            total -= f.length()
+            if (left <= capBytes * 9 / 10) break
+            if (f.name in keep) continue
+            left -= f.length()
             f.delete()
         }
+        total = left
         bitmaps.evictAll()
         texts.evictAll()
     }

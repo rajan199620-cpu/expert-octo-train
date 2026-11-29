@@ -150,7 +150,7 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
     // ── Clozes ───────────────────────────────────────────────────────────────────────────
 
     private fun markFor(node: Node.Cloze): ClozeMark {
-        val genuine = opt.activeOrd > 0 && node.ord == opt.activeOrd
+        val genuine = opt.activeOrd > 0 && node.asks(opt.activeOrd)
         val tapped = node.id in opt.toggled
         if (genuine) {
             val shown = opt.showAnswer != tapped
@@ -179,7 +179,7 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
             }
             val node = top.nodes[top.i++]
             if (node is Node.Cloze) {
-                if (node.ord == opt.activeOrd) {
+                if (node.asks(opt.activeOrd)) {
                     for (k in ancestors.indices.reversed()) {
                         val id = ancestors[k].id
                         if (containsActive[id]) break // everything further out is already marked
@@ -445,7 +445,7 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
                     val alt = tag.attrs["alt"]?.collapseWhitespace()?.trim().orEmpty()
                     val text = if (alt.isEmpty()) "[image]" else "[image: ${alt.take(MAX_ALT_LENGTH)}]"
                     val src = tag.attrs["src"]
-                    if (MediaName.isImageSrc(src)) addImage(src!!, text)
+                    if (MediaName.isImageSrc(src)) addImage(MediaName.fromSrc(src)!!, text)
                     else appendInline(text, currentStyle() or Style.DIM, marks.lastOrNull(), preserve = true)
                 }
                 return

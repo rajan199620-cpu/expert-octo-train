@@ -8,6 +8,7 @@ import android.net.Uri
 import android.util.Log
 import com.ankiwatch.core.DeckSteps
 import com.ankiwatch.core.HtmlSanitizer
+import com.ankiwatch.core.IoeTemplate
 import com.ankiwatch.core.NotePlanner
 import com.ankiwatch.core.OcclusionCard
 import com.ankiwatch.core.SafeTruncate
@@ -204,8 +205,17 @@ class AnkiDroidHelper(private val context: Context) {
     ): CardData {
         val plan = planFor(noteId, cardOrd, models, notes)
         val cloze = (plan as? PlannedCard.Cloze)?.payload
-        val occlusion = (plan as? PlannedCard.Occlusion)?.card
-        val (question, answer) = if (cloze != null || occlusion != null) "" to "" else getCardContent(noteId, cardOrd)
+        var occlusion = (plan as? PlannedCard.Occlusion)?.card
+        var (question, answer) = if (cloze != null || occlusion != null) "" to "" else getCardContent(noteId, cardOrd)
+        if (cloze == null && occlusion == null) {
+            // An Image Occlusion Enhanced type with renamed fields: found from its template,
+            // since as plain HTML the image would show uncovered beside its mask.
+            IoeTemplate.detect(question, answer)?.let(::forWatch)?.let {
+                occlusion = it
+                question = ""
+                answer = ""
+            }
+        }
         return CardData(
             noteId = noteId,
             cardOrd = cardOrd,

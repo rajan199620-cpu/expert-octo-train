@@ -12,6 +12,9 @@ data class VectorArt(val width: Float, val height: Float, val shapes: List<VShap
     fun coverAt(x: Float, y: Float): VShape? =
         shapes.lastOrNull { it.closed && it.fill != null && alpha(it.fill) >= OPAQUE && it.contains(x, y) }
 
+    /** Whether anything here hides what is under it: a mask that hides nothing asks nothing. */
+    fun coversSomething(): Boolean = shapes.any { it.closed && it.fill != null && alpha(it.fill) >= OPAQUE && it.pointCount >= 3 }
+
     companion object {
         /** Fill alpha at or above which a shape counts as hiding what is under it. */
         const val OPAQUE = 0xE0

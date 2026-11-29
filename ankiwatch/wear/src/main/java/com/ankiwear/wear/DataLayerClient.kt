@@ -27,7 +27,11 @@ import com.google.android.gms.wearable.NodeClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +47,7 @@ import kotlinx.coroutines.tasks.await
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Watch-side client for communicating with the phone module via the Wearable Data Layer.
@@ -217,8 +222,8 @@ class DataLayerClient(
         /** How long Undo stays possible after an answer, unless the next answer comes first. */
         const val HOLD_MS = 30_000L
 
-        /** Longest wait for one image that came with cards before showing them without it. */
-        const val MEDIA_TIMEOUT_MS = 20_000L
+        /** Longest wait for the images that came with cards before showing the cards without them. */
+        const val MEDIA_TIMEOUT_MS = 15_000L
     }
 
     fun register() {
@@ -596,15 +601,18 @@ class DataLayerClient(
                 }
                 PATH_RESPONSE_CARDS -> {
                     val map = DataMapItem.fromDataItem(event.dataItem).dataMap
+                    // The order responses arrive in here is the order they were sent; one
+                    // applied later (it waited for its images) must not undo a newer one.
+                    val arrival = cardsArrivals.incrementAndGet()
                     val names = map.getStringArray(Wire.KEY_MEDIA_NAMES)
                     if (names.isNullOrEmpty() || images == null) {
-                        handleCardsResponse(map)
+                        handleCardsResponse(map, arrival)
                     } else {
                         // The cards' images first (off the main thread), so a card is never
                         // shown before its image is here.
                         ioScope.launch {
                             saveMedia(map, names)
-                            handleCardsResponse(map)
+                            handleCardsResponse(map, arrival)
                         }
                     }
                 }
@@ -679,34 +687,47 @@ class DataLayerClient(
     }
 
     /** Keeps the images that came with a cards response; one that can't be read is skipped. */
+    /**
+     * Keeps the images that came with a cards response, all read at once and given
+     * [MEDIA_TIMEOUT_MS] together: an image that hasn't arrived by then is left out (the
+     * next response brings it again) rather than holding the cards back.
+     */
     private suspend fun saveMedia(map: DataMap, names: Array<String>) {
         val store = images ?: return
-        names.forEachIndexed { i, name ->
-            val asset = map.getAsset(Wire.mediaKey(i)) ?: return@forEachIndexed
-            try {
-                val bytes = withTimeoutOrNull(MEDIA_TIMEOUT_MS) {
-                    dataClient.getFdForAsset(asset).await().inputStream.use { it.readBytes() }
-                } ?: return@forEachIndexed
-                store.put(name, bytes)
-            } catch (e: Exception) {
-                Log.w(TAG, "Couldn't read image $name: ${e.message}")
+        withTimeoutOrNull(MEDIA_TIMEOUT_MS) {
+            coroutineScope {
+                names.mapIndexed { i, name ->
+                    async {
+                        val asset = map.getAsset(Wire.mediaKey(i)) ?: return@async
+                        try {
+                            val bytes = dataClient.getFdForAsset(asset).await().inputStream.use { it.readBytes() }
+                            store.put(name, bytes)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Couldn't read image $name: ${e.message}")
+                        }
+                    }
+                }.awaitAll()
             }
-        }
+        } ?: Log.w(TAG, "Images still arriving after ${MEDIA_TIMEOUT_MS}ms: showing the cards without them")
     }
 
-    // Responses with images are applied after their images are read, so an older one could
-    // finish after a newer one: only ever apply a response at least as new as the last.
-    private var lastCardsTime = Long.MIN_VALUE
+    /** Counts cards responses as they arrive; [lastApplied] is the newest one shown. */
+    private val cardsArrivals = AtomicLong(0)
+    private var lastApplied = 0L
+    private val cardsLock = Any()
 
-    private fun handleCardsResponse(dataMap: DataMap) {
-        synchronized(this) {
-            val time = dataMap.getLong(KEY_TIMESTAMP, Long.MIN_VALUE)
-            if (time != Long.MIN_VALUE && time < lastCardsTime) {
-                Log.d(TAG, "Ignoring an older cards response")
-                return
-            }
-            lastCardsTime = maxOf(lastCardsTime, time)
+    private fun handleCardsResponse(dataMap: DataMap, arrival: Long) = synchronized(cardsLock) {
+        if (arrival < lastApplied) {
+            Log.d(TAG, "Ignoring cards response $arrival: $lastApplied is newer")
+            return@synchronized
         }
+        lastApplied = arrival
+        applyCards(dataMap)
+    }
+
+    private fun applyCards(dataMap: DataMap) {
         // #7: drop responses for a deck the user is no longer viewing.
         val respDeckId = dataMap.getLong(KEY_DECK_ID, -1L)
         val wantDeckId = activeDeckId

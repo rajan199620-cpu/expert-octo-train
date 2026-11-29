@@ -69,6 +69,14 @@ class MediaImportTest {
     }
 
     @Test
+    fun leftoversOfACutOffImportAreCleared() {
+        val into = dir()
+        File(into, ".import-123").writeBytes(ByteArray(10))
+        run(into, legacy(mapOf("a.png" to byteArrayOf(1))))
+        assertEquals(listOf("a.png"), into.list()!!.toList())
+    }
+
+    @Test
     fun namesThatWouldEscapeAreSkipped() {
         val root = dir()
         val into = File(root, "media")

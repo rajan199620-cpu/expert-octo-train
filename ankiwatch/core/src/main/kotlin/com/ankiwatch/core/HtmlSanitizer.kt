@@ -38,7 +38,7 @@ object HtmlSanitizer {
                     val tag = scan.tag
                     if (tag.name == "img" && !tag.isEnd) {
                         val alt = tag.attrs["alt"]
-                        val src = tag.attrs["src"]?.takeIf { MediaName.isImageSrc(it) }
+                        val src = tag.attrs["src"]?.takeIf { MediaName.isImageSrc(it) }?.let { MediaName.fromSrc(it) }
                         out.append("<img")
                         if (src != null) out.append(" src=\"").append(escapeAttribute(src)).append('"')
                         if (!alt.isNullOrEmpty()) out.append(" alt=\"").append(escapeAttribute(alt)).append('"')

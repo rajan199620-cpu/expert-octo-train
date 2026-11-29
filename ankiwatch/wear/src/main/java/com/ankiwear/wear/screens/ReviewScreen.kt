@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -188,6 +190,18 @@ fun ReviewScreen(
     val currentLayout by rememberUpdatedState(layout)
     // An image opened on the whole screen; the side button closes it first.
     var zoom by remember(revisionKey) { mutableStateOf<ZoomTarget?>(null) }
+    // The zoom view takes the bezel (to zoom); when it closes, the card list takes it back,
+    // or the bezel would scroll nothing until the next card.
+    val listFocus = remember { FocusRequester() }
+    LaunchedEffect(zoom == null) {
+        if (zoom == null) {
+            try {
+                listFocus.requestFocus()
+            } catch (e: IllegalStateException) {
+                // Not laid out yet; the list takes focus itself when it first appears.
+            }
+        }
+    }
     DisposableEffect(revisionKey) {
         val handler: (Press) -> Unit = { press ->
             when {
@@ -261,6 +275,7 @@ fun ReviewScreen(
             // Under the answer rather than above the buttons: the card keeps the room.
             footer = if (showAnswer) layout.holdCaption(card.nextReviewTimes) else null,
             onOpenImage = { zoom = it },
+            listFocus = listFocus,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -414,6 +429,8 @@ private fun CardBody(
     footer: String?,
     /** Opens an image on the whole screen. */
     onOpenImage: (ZoomTarget) -> Unit = {},
+    /** The card list's focus: the bezel scrolls whatever has it. */
+    listFocus: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier
 ) {
     val body = rendered.body
@@ -480,6 +497,8 @@ private fun CardBody(
         // scrolled row never draws over the counter or the buttons.
         modifier = modifier
             .testTag(ReviewTags.CONTENT)
+            // Lets the review take the bezel back after the zoom view had it.
+            .focusRequester(listFocus)
             .clipToBounds()
             .fadingEdges(top = insets.listTop, bottom = bottomPadding),
         state = listState,

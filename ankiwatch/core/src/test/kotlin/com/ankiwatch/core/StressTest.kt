@@ -326,6 +326,8 @@ class StressTest {
             "<!-- comment {{c2::y}} -->",
             "<img src=\"data:image/png;base64,${"A".repeat(500)}\" alt='a \"quoted\" alt'>",
             "<img src=x.png>",
+            "<img src=\"file:///storage/emulated/0/AnkiDroid/collection.media/y.png\">",
+            "<img src='http://127.0.0.1:8765/z%20q.png' alt=z>",
             "<!DOCTYPE html>",
             "<SCRIPT type=\"text/javascript\">x</SCRIPT>"
         )

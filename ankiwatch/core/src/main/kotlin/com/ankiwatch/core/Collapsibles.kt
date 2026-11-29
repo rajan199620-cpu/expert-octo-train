@@ -56,7 +56,7 @@ internal object Collapsibles {
         while (i < nodes.size) {
             val node = nodes[i]
             if (node is Node.Cloze) {
-                out.add(Node.Cloze(node.id, node.ord, foldList(node.content, depth + 1, newId), node.hint, node.isAnchor, node.sidenoteFor))
+                out.add(Node.Cloze(node.id, node.ord, foldList(node.content, depth + 1, newId), node.hint, node.isAnchor, node.sidenoteFor, node.ords))
                 i++
                 continue
             }

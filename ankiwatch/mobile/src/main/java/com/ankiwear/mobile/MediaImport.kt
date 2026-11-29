@@ -30,6 +30,8 @@ class MediaImport(private val into: File, private val maxFileBytes: Long = MAX_F
     fun run(open: () -> InputStream): Report {
         val map = readMap(open)
         if (!into.isDirectory && !into.mkdirs()) throw IOException("Can't create ${into.path}")
+        // Left over from an import that was cut off (the app closed mid-way).
+        into.listFiles { f -> f.name.startsWith(".import-") }?.forEach { it.delete() }
         var images = 0
         var skipped = 0
         var bytes = 0L

@@ -33,8 +33,16 @@ sealed class Node {
         val content: List<Node>,
         val hint: String?,
         val isAnchor: Boolean,
-        val sidenoteFor: Int = 0
-    ) : Node()
+        val sidenoteFor: Int = 0,
+        /**
+         * Every cloze number this span belongs to: Anki also writes `{{c1,3::answer}}`, a span
+         * asked on both card 1 and card 3. [ord] is the first of them.
+         */
+        val ords: List<Int> = listOf(ord)
+    ) : Node() {
+        /** Whether card [cardOrd] (a cloze number) asks for this span. */
+        fun asks(cardOrd: Int): Boolean = cardOrd == ord || (ords.size > 1 && cardOrd in ords)
+    }
 }
 
 class ParsedField(val nodes: List<Node>, val clozeCount: Int) {
@@ -46,7 +54,7 @@ class ParsedField(val nodes: List<Node>, val clozeCount: Int) {
         while (stack.isNotEmpty()) {
             for (node in stack.removeAt(stack.size - 1)) {
                 if (node is Node.Cloze) {
-                    if (node.ord != Collapsibles.SIDENOTE_ORD) found.add(node.ord)
+                    if (node.ord != Collapsibles.SIDENOTE_ORD) found.addAll(node.ords)
                     stack.add(node.content)
                 }
             }
@@ -59,7 +67,8 @@ object ClozeParser {
 
     private val SOUND_TAG = Regex("""\[(?:sound:[^\]]*|anki:[^\]]*)]""")
 
-    private const val MAX_ORD_DIGITS = 6
+    /** Longest cloze number list read after `{{c`: "1" or "1,3,12". */
+    private const val MAX_ORD_CHARS = 40
 
     fun parse(html: String): ParsedField = Collapsibles.fold(buildTree(tokenize(html)))
 
@@ -68,7 +77,7 @@ object ClozeParser {
     private sealed class Tok {
         class Text(val raw: String) : Tok()
         class Tag(val tag: Node.Tag) : Tok()
-        class Open(val ord: Int) : Tok()
+        class Open(val ords: List<Int>) : Tok()
         object Sep : Tok()
         object Close : Tok()
     }
@@ -98,11 +107,14 @@ object ClozeParser {
                     continue
                 }
             } else if (c == '{' && s.startsWith("{{c", i)) {
+                // "{{c" then cloze numbers, comma-separated as Anki allows ({{c1,3::…}}),
+                // then "::". A list that reads as no number isn't a cloze, as in Anki.
                 var j = i + 3
-                while (j < n && j - (i + 3) < MAX_ORD_DIGITS && s[j] in '0'..'9') j++
-                if (j > i + 3 && s.startsWith("::", j)) {
+                while (j < n && j - (i + 3) < MAX_ORD_CHARS && (s[j] in '0'..'9' || s[j] == ',')) j++
+                val ords = if (s.startsWith("::", j)) clozeNumbers(s.substring(i + 3, j)) else emptyList()
+                if (ords.isNotEmpty()) {
                     flushText()
-                    out.add(Tok.Open(s.substring(i + 3, j).toInt()))
+                    out.add(Tok.Open(ords))
                     depth++
                     i = j + 2
                     continue
@@ -130,7 +142,7 @@ object ClozeParser {
 
     private object SepMarker
 
-    private class Frame(val ord: Int, val id: Int) {
+    private class Frame(val ords: List<Int>, val id: Int) {
         val children = ArrayList<Any>() // Node or SepMarker
     }
 
@@ -151,7 +163,7 @@ object ClozeParser {
             when (tok) {
                 is Tok.Text -> add(Node.Text(cleanText(tok.raw)))
                 is Tok.Tag -> add(tok.tag)
-                is Tok.Open -> stack.add(Frame(tok.ord, nextId++))
+                is Tok.Open -> stack.add(Frame(tok.ords, nextId++))
                 is Tok.Sep -> add(SepMarker)
                 is Tok.Close -> {
                     if (stack.isEmpty()) {
@@ -196,8 +208,18 @@ object ClozeParser {
             content[0] = Node.Text(firstNode.text.substring(1))
         }
         val hint = hintItems?.let { flattenHint(it) }
-        return Node.Cloze(frame.id, frame.ord, content, hint, isAnchor)
+        return Node.Cloze(frame.id, frame.ords[0], content, hint, isAnchor, ords = frame.ords)
     }
+
+    /**
+     * The cloze numbers in "1", "1,3" or "3,1,3": each once, ascending, as Anki reads them.
+     * Zero and numbers too large to be a card are dropped; none left means not a cloze.
+     */
+    internal fun clozeNumbers(list: String): List<Int> =
+        list.split(',').mapNotNull { part -> part.toIntOrNull()?.takeIf { it in 1..MAX_CLOZE_NUMBER } }.distinct().sorted()
+
+    /** Anki's cloze numbers fit in 16 bits. */
+    private const val MAX_CLOZE_NUMBER = 65_535
 
     private fun flattenHint(items: List<Any>): String {
         val sb = StringBuilder()

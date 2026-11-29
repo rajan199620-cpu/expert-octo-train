@@ -23,7 +23,7 @@ object NotePlanner {
         "note", "notes", "mnemonics", "mnemonic", "extra", "back extra", "remarks", "explanation"
     )
 
-    private val ANY_CLOZE = Regex("""\{\{c\d+::""")
+    private val ANY_CLOZE = Regex("""\{\{c\d+(,\d*)*::""")
 
     sealed class Plan {
         data class Cloze(
@@ -71,7 +71,7 @@ object NotePlanner {
                 break
             }
         }
-        if (contentIndex < 0) contentIndex = values.indexOfFirst { it.contains("{{c$clozeNumber::") }
+        if (contentIndex < 0) contentIndex = values.indexOfFirst { ClozeParser.parse(it).clozeNumbers().contains(clozeNumber) }
         if (contentIndex < 0) contentIndex = values.indexOfFirst { ANY_CLOZE.containsMatchIn(it) }
         if (contentIndex < 0) return Plan.Text
         // An Image Occlusion note without its image: its clozes are shape coordinates, which

@@ -10,14 +10,18 @@ import kotlin.math.sin
  * - Anki's own Image Occlusion (Anki 23.10 and later, and AnkiDroid): the shapes are written
  *   into the note's Occlusion field as clozes, `{{c2::image-occlusion:rect:left=.1:top=.2:
  *   width=.3:height=.1:oi=1}}`, in fractions of the image (or, from the first versions, in its
- *   pixels). [native] draws them.
+ *   pixels). [native] draws them, following Anki's own reviewer (rslib/src/cloze.rs and
+ *   ts/routes/image-occlusion/review.ts):
+ *   - a shape asked by the card is covered (red) on the question side and outlined on the
+ *     answer side; a cloze may name several cards (`{{c1,3::…}}`);
+ *   - any other shape is covered (yellow, or its own `fill`) on both sides when it hides the
+ *     others too (`oi=1`, "hide all, guess one"), and not drawn otherwise;
+ *   - a shape numbered 0 is covered on both sides of every card; text labels always show;
+ *   - `angle` is stored in ten-thousandths of a turn and turns rects and ellipses about their
+ *     top-left corner; a polygon is drawn moved so its points' top-left lands on left/top;
+ *   - values escape `:` and `\` as `\:` and `\\`.
  * - The Image Occlusion Enhanced add-on: each card has its own question and answer mask as an
  *   SVG file, drawn over the image as they are ([Svg]).
- *
- * For Anki's own kind, as Anki shows it: on the question side the shapes being asked are
- * covered in red; other shapes are covered in yellow when the note hides them all ("hide all,
- * guess one", `oi=1`) and left open otherwise. On the answer side the asked shapes open,
- * outlined so the eye finds them; the others stay as they were.
  */
 object ImageOcclusion {
 
@@ -29,42 +33,96 @@ object ImageOcclusion {
 
     private const val MAX_SHAPES = 2_000
     private const val ELLIPSE_STEPS = 48
+    /** Anki stores a rotation in steps of a turn. */
+    private const val ANGLE_STEPS = 10_000f
     // Every brace escaped: Android's regex engine (ICU) rejects a bare "}".
-    private val CLOZE = Regex("""\{\{c(\d{1,4})::image-occlusion:([a-zA-Z]+):(.*?)\}\}""", RegexOption.DOT_MATCHES_ALL)
+    private val CLOZE = Regex("""\{\{c([0-9,]{1,40})::image-occlusion:([a-zA-Z]+):(.*?)\}\}""", RegexOption.DOT_MATCHES_ALL)
 
-    /** One shape as the note stores it. */
-    data class Shape(val ordinal: Int, val kind: String, val props: Map<String, String>)
+    /** One shape as the note stores it, and the cloze numbers (cards) it belongs to. */
+    data class Shape(val ordinals: List<Int>, val kind: String, val props: Map<String, String>) {
+        val ordinal: Int get() = ordinals.first()
+    }
 
-    /** The shapes in an Occlusion field, in order; text labels have ordinal 0 only if Anki wrote them outside clozes. */
+    /** The shapes in an Occlusion field, in order. */
     fun shapes(field: String): List<Shape> {
         val text = Entities.decode(field.replace(Regex("""<[^>]{0,200}>"""), " "))
         val out = ArrayList<Shape>()
         for (m in CLOZE.findAll(text)) {
             if (out.size >= MAX_SHAPES) break
-            val ordinal = m.groupValues[1].toIntOrNull() ?: continue
-            // A cloze may carry a hint after "::"; it isn't part of the shape.
-            val body = m.groupValues[3].substringBefore("::")
-            out.add(Shape(ordinal, m.groupValues[2].lowercase(), props(body)))
+            // As Anki reads the numbers: each once; 0 is a number of its own here.
+            val ordinals = m.groupValues[1].split(',').mapNotNull { it.toIntOrNull()?.takeIf { n -> n in 0..65_535 } }.distinct().sorted()
+            if (ordinals.isEmpty()) continue
+            // A cloze may carry a hint after an unescaped "::"; it isn't part of the shape.
+            val body = splitUnescaped(m.groupValues[3]).let { parts ->
+                // "a::b" splits as "a", "", "b": the shape is what comes before the first empty part.
+                val cut = parts.indexOfFirst { it.isEmpty() }.let { if (it < 0) parts.size else it }
+                parts.subList(0, cut)
+            }
+            out.add(Shape(ordinals, m.groupValues[2].lowercase(), props(body)))
         }
         return out
     }
 
-    /** "left=.1:top=.2:text=a:b" → {left=.1, top=.2, text=a:b}: a piece without '=' belongs to the value before it. */
-    internal fun props(body: String): Map<String, String> {
-        val map = LinkedHashMap<String, String>()
+    /** Splits on each ':' not escaped by an odd number of backslashes, as Anki does. */
+    internal fun splitUnescaped(text: String): List<String> {
+        val parts = ArrayList<String>()
+        var start = 0
+        for (i in text.indices) {
+            if (text[i] != ':') continue
+            var backslashes = 0
+            var k = i - 1
+            while (k >= 0 && text[k] == '\\') {
+                backslashes++
+                k--
+            }
+            if (backslashes % 2 == 0) {
+                parts.add(text.substring(start, i))
+                start = i + 1
+            }
+        }
+        parts.add(text.substring(start))
+        return parts
+    }
+
+    /** `\:` → `:` and `\\` → `\`, as Anki unescapes a value. */
+    internal fun unescape(value: String): String {
+        if ('\\' !in value) return value
+        val sb = StringBuilder(value.length)
+        var i = 0
+        while (i < value.length) {
+            val c = value[i]
+            if (c == '\\' && i + 1 < value.length && (value[i + 1] == '\\' || value[i + 1] == ':')) {
+                sb.append(value[i + 1])
+                i += 2
+            } else {
+                sb.append(c)
+                i++
+            }
+        }
+        return sb.toString()
+    }
+
+    /**
+     * The `name=value` properties, values unescaped. A piece without '=' (a ':' in text that
+     * an older Anki didn't escape) belongs to the value before it.
+     */
+    internal fun props(pieces: List<String>): Map<String, String> {
+        val raw = LinkedHashMap<String, String>()
         var lastKey: String? = null
-        for (piece in body.split(':')) {
+        for (piece in pieces) {
             val eq = piece.indexOf('=')
             val key = if (eq > 0) piece.substring(0, eq).trim() else null
             if (key != null && key.all { it.isLetterOrDigit() || it == '_' || it == '-' }) {
-                map[key] = piece.substring(eq + 1)
+                raw[key] = piece.substring(eq + 1)
                 lastKey = key
             } else if (lastKey != null) {
-                map[lastKey] = map[lastKey] + ":" + piece
+                raw[lastKey] = raw[lastKey] + ":" + piece
             }
         }
-        return map
+        return raw.mapValues { unescape(it.value) }
     }
+
+    internal fun props(body: String): Map<String, String> = props(splitUnescaped(body))
 
     /**
      * What to draw over the image for card [clozeNumber]'s [revealed] side, or null when the
@@ -86,13 +144,19 @@ object ImageOcclusion {
                 text(shape, h)?.let { texts.add(it) }
                 continue
             }
-            val active = shape.ordinal == clozeNumber
+            val asked = clozeNumber in shape.ordinals
+            val always = 0 in shape.ordinals
             val hideInactive = shape.props["oi"] == "1"
             val outline = outline(shape) ?: continue
+            val ordinal = if (asked) clozeNumber else shape.ordinal
             when {
-                active && !revealed -> drawn.add(VShape(outline, true, ACTIVE_FILL, BORDER, 0.002f * w, ShapeRole.ACTIVE, shape.ordinal))
-                active -> drawn.add(VShape(outline, true, null, ANSWER_OUTLINE, 0.006f * w, ShapeRole.ACTIVE, shape.ordinal))
-                hideInactive -> drawn.add(VShape(outline, true, INACTIVE_FILL, BORDER, 0.002f * w, ShapeRole.INACTIVE, shape.ordinal))
+                // Covered on the question side; on the answer side only a number-0 shape stays covered.
+                (asked && !revealed) || always -> drawn.add(VShape(outline, true, ACTIVE_FILL, BORDER, 0.002f * w, ShapeRole.ACTIVE, ordinal))
+                asked -> drawn.add(VShape(outline, true, null, ANSWER_OUTLINE, 0.006f * w, ShapeRole.ACTIVE, ordinal))
+                hideInactive -> {
+                    val fill = shape.props["fill"]?.let { Svg.parseColor(it) }?.takeIf { VectorArt.alpha(it) >= VectorArt.OPAQUE } ?: INACTIVE_FILL
+                    drawn.add(VShape(outline, true, fill, BORDER, 0.002f * w, ShapeRole.INACTIVE, ordinal))
+                }
             }
         }
         return VectorArt(w, h, drawn, texts)
@@ -130,13 +194,24 @@ object ImageOcclusion {
                 }
             }
             "polygon" -> {
-                val raw = shape.props["points"]?.let { Svg.numbers(it) } ?: return null
-                if (raw.size < 6) return null
-                if (raw.size % 2 == 0) raw else raw.copyOf(raw.size - 1)
+                // "x,y x,y …"; a pair that isn't two numbers is skipped, as Anki does.
+                val pairs = shape.props["points"].orEmpty().split(' ').mapNotNull { pair ->
+                    val comma = pair.indexOf(',')
+                    if (comma < 0) return@mapNotNull null
+                    val x = pair.substring(0, comma).trim().toFloatOrNull()
+                    val y = pair.substring(comma + 1).trim().toFloatOrNull()
+                    if (x == null || y == null || !x.isFinite() || !y.isFinite()) null else x to y
+                }
+                if (pairs.size < 3) return null
+                // Anki draws a polygon moved so that its points' top-left corner is at left/top.
+                val dx = if (shape.props.containsKey("left")) left - pairs.minOf { it.first } else 0f
+                val dy = if (shape.props.containsKey("top")) top - pairs.minOf { it.second } else 0f
+                FloatArray(pairs.size * 2) { i -> if (i % 2 == 0) pairs[i / 2].first + dx else pairs[i / 2].second + dy }
             }
             else -> return null
         }
-        val angle = f(shape, "angle") ?: 0f
+        // Polygons don't turn; rects and ellipses turn about their top-left corner.
+        val angle = f(shape, "angle")?.let { (it % ANGLE_STEPS) / ANGLE_STEPS * 360f } ?: 0f
         if (angle != 0f && shape.kind != "polygon") rotate(pts, left, top, angle)
         return pts.takeIf { p -> p.all { it.isFinite() } }
     }
@@ -160,7 +235,8 @@ object ImageOcclusion {
         val scale = f(shape, "scale")?.takeIf { it > 0f } ?: 1f
         // Font size as a fraction of the image height; Anki's default is about 4%.
         val size = (f(shape, "fs")?.takeIf { it > 0f } ?: (0.04f * artHeight)) * scale
-        return VText(left, top + size, size, text.take(200), TEXT_COLOR)
+        val color = shape.props["fill"]?.let { Svg.parseColor(it) } ?: TEXT_COLOR
+        return VText(left, top + size, size, text.take(200), color)
     }
 }
 
@@ -204,5 +280,6 @@ data class OcclusionCard(
     }
 
     /** Whether the question side must hide something: if it can't be drawn, the card can't be asked. */
-    val asksSomething: Boolean get() = if (shapes.isNotBlank()) ImageOcclusion.shapes(shapes).any { it.ordinal == clozeNumber && it.kind != "text" } else questionMask != null
+    val asksSomething: Boolean
+        get() = if (shapes.isNotBlank()) ImageOcclusion.shapes(shapes).any { clozeNumber in it.ordinals && it.kind != "text" } else questionMask != null
 }

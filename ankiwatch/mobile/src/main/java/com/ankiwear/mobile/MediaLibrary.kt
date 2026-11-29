@@ -3,12 +3,14 @@ package com.ankiwear.mobile
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.util.Log
 import com.ankiwatch.core.MediaFile
 import com.ankiwatch.core.MediaName
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -68,11 +70,16 @@ class MediaLibrary(private val context: Context) {
         null
     }
 
-    /** Several at once, each once, within [budget] bytes in order; what doesn't fit is left out. */
+    /**
+     * Several at once, each once, within [budget] bytes in order; what doesn't fit is left out.
+     * Once the budget is nearly spent the rest isn't even prepared (a big deck's download
+     * would otherwise shrink hundreds of images it then can't send).
+     */
     fun forWatch(srcs: List<String>, budget: Long): List<MediaFile> {
         val out = ArrayList<MediaFile>()
         var total = 0L
         for (src in srcs.distinct()) {
+            if (budget - total < MIN_ROOM) break
             val file = forWatch(src) ?: continue
             if (total + file.bytes.size > budget) continue
             total += file.bytes.size
@@ -92,13 +99,15 @@ class MediaLibrary(private val context: Context) {
         return card.copy(occlusion = o.copy(imageWidth = w, imageHeight = h))
     }
 
-    /** The original pixel size of the image [src] names, or null. */
+    /** The original pixel size of the image [src] names, as shown (turned upright), or null. */
     fun dimensions(src: String): Pair<Int, Int>? = try {
         MediaName.candidates(src).firstNotNullOfOrNull { name ->
-            val (_, read) = openSource(name) ?: return@firstNotNullOfOrNull null
+            val source = openSource(name) ?: return@firstNotNullOfOrNull null
+            val raw = source.read().use { readCapped(it, MAX_SOURCE_BYTES) } ?: return@firstNotNullOfOrNull null
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            read().use { BitmapFactory.decodeStream(it, null, bounds) }
-            if (bounds.outWidth > 0 && bounds.outHeight > 0) bounds.outWidth to bounds.outHeight else null
+            BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@firstNotNullOfOrNull null
+            if (turnsSideways(orientation(raw))) bounds.outHeight to bounds.outWidth else bounds.outWidth to bounds.outHeight
         }
     } catch (e: Exception) {
         null
@@ -107,33 +116,47 @@ class MediaLibrary(private val context: Context) {
     private fun prepare(src: String): MediaFile? {
         for (name in MediaName.candidates(src)) {
             val source = openSource(name) ?: continue
-            val (length, read) = source
             val key = sha1(name)
             val cached = File(cacheDir, key)
-            val meta = File(cacheDir, "$key.len")
-            if (cached.isFile && meta.isFile && meta.readText() == length.toString()) {
+            val meta = File(cacheDir, "$key.meta")
+            // A prepared copy counts only for the very file it was made from.
+            val stamp = "$CACHE_VERSION:${source.length}:${source.modified}"
+            if (cached.isFile && meta.isFile && meta.readText() == stamp) {
                 return MediaFile(src, cached.readBytes())
             }
-            val raw = read().use { readCapped(it, MAX_SOURCE_BYTES) } ?: return null
+            val raw = source.read().use { readCapped(it, MAX_SOURCE_BYTES) } ?: return null
             val bytes = if (MediaName.isSvg(name)) {
                 raw.takeIf { it.size <= MAX_SVG_BYTES }
             } else {
                 shrink(raw)
             } ?: return null
             cacheDir.mkdirs()
-            cached.writeBytes(bytes)
-            meta.writeText(length.toString())
+            // Written whole or not at all: two requests may prepare the same image at once.
+            writeAtomically(cached, bytes)
+            writeAtomically(meta, stamp.toByteArray())
             // Keyed by the name the card uses, so the watch finds it under the same name.
             return MediaFile(src, bytes)
         }
         return null
     }
 
-    /** The source's size and a way to read it, or null when no place has [name]. */
-    private fun openSource(name: String): Pair<Long, () -> InputStream>? {
+    private fun writeAtomically(target: File, bytes: ByteArray) {
+        val temp = File(target.parentFile, ".${target.name}.${System.nanoTime()}")
+        temp.writeBytes(bytes)
+        if (!temp.renameTo(target)) {
+            target.delete()
+            if (!temp.renameTo(target)) temp.delete()
+        }
+    }
+
+    /** A source file: its size and when it last changed, and a way to read it. */
+    private class Source(val length: Long, val modified: Long, val read: () -> InputStream)
+
+    /** Where [name] is, or null when no place has it. */
+    private fun openSource(name: String): Source? {
         val imported = File(importedDir, name)
         if (imported.isFile && imported.canonicalFile.parentFile == importedDir.canonicalFile) {
-            return imported.length() to { imported.inputStream() }
+            return Source(imported.length(), imported.lastModified()) { imported.inputStream() }
         }
         val tree = linkedFolder ?: return null
         val treeId = try {
@@ -144,16 +167,16 @@ class MediaLibrary(private val context: Context) {
         val resolver = context.contentResolver
         for (docId in listOf("$treeId/collection.media/$name", "$treeId/$name")) {
             val uri = DocumentsContract.buildDocumentUriUsingTree(tree, docId)
-            val size = try {
-                resolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_SIZE), null, null, null)?.use { c ->
-                    if (c.moveToFirst()) c.getLong(0) else null
-                }
-            } catch (e: FileNotFoundException) {
-                null
+            val found = try {
+                resolver.query(
+                    uri,
+                    arrayOf(DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED),
+                    null, null, null
+                )?.use { c -> if (c.moveToFirst()) c.getLong(0) to (if (c.isNull(1)) 0L else c.getLong(1)) else null }
             } catch (e: Exception) {
                 null
             } ?: continue
-            return size to { resolver.openInputStream(uri) ?: throw FileNotFoundException(docId) }
+            return Source(found.first, found.second) { resolver.openInputStream(uri) ?: throw FileNotFoundException(docId) }
         }
         return null
     }
@@ -169,6 +192,45 @@ class MediaLibrary(private val context: Context) {
         const val MAX_SVG_BYTES = 1024 * 1024
         /** Largest image (in pixels) decoded at once, after sampling down. */
         private const val MAX_DECODE_PIXELS = 16_000_000L
+        /** Changes whenever the way images are prepared does, so older copies are made again. */
+        private const val CACHE_VERSION = 2
+        /** Below this much room left in a budget, no more images are prepared for it. */
+        private const val MIN_ROOM = 8L * 1024
+
+        /** The EXIF orientation recorded in [raw] (a phone photo's), or normal when there is none. */
+        fun orientation(raw: ByteArray): Int = try {
+            ExifInterface(ByteArrayInputStream(raw)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        } catch (e: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        } catch (e: OutOfMemoryError) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+
+        /** Whether [orientation] turns the picture a quarter turn, swapping its width and height. */
+        fun turnsSideways(orientation: Int) = orientation == ExifInterface.ORIENTATION_ROTATE_90 ||
+            orientation == ExifInterface.ORIENTATION_ROTATE_270 || orientation == ExifInterface.ORIENTATION_TRANSPOSE ||
+            orientation == ExifInterface.ORIENTATION_TRANSVERSE
+
+        /**
+         * [bitmap] turned upright as [orientation] says, the way a browser (and so Anki, which
+         * draws occlusion masks on the upright picture) shows it.
+         */
+        private fun upright(bitmap: Bitmap, orientation: Int): Bitmap {
+            val m = android.graphics.Matrix()
+            when (orientation) {
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> m.setScale(-1f, 1f)
+                ExifInterface.ORIENTATION_ROTATE_180 -> m.setRotate(180f)
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> m.setScale(1f, -1f)
+                ExifInterface.ORIENTATION_TRANSPOSE -> { m.setRotate(90f); m.postScale(-1f, 1f) }
+                ExifInterface.ORIENTATION_ROTATE_90 -> m.setRotate(90f)
+                ExifInterface.ORIENTATION_TRANSVERSE -> { m.setRotate(-90f); m.postScale(-1f, 1f) }
+                ExifInterface.ORIENTATION_ROTATE_270 -> m.setRotate(-90f)
+                else -> return bitmap
+            }
+            val turned = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true)
+            if (turned !== bitmap) bitmap.recycle()
+            return turned
+        }
 
         /** [raw] (any format Android decodes) as WebP, at most [MAX_SIDE] px on the long side; null if it isn't an image. */
         fun shrink(raw: ByteArray, maxSide: Int = MAX_SIDE): ByteArray? {
@@ -187,11 +249,12 @@ class MediaLibrary(private val context: Context) {
                 Bitmap.createScaledBitmap(decoded, maxOf(1, (decoded.width * f).toInt()), maxOf(1, (decoded.height * f).toInt()), true)
                     .also { if (it !== decoded) decoded.recycle() }
             } else decoded
+            val upright = upright(scaled, orientation(raw))
             val out = ByteArrayOutputStream()
             @Suppress("DEPRECATION")
             val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
-            scaled.compress(format, QUALITY, out)
-            scaled.recycle()
+            upright.compress(format, QUALITY, out)
+            upright.recycle()
             return out.toByteArray().takeIf { it.isNotEmpty() }
         }
 

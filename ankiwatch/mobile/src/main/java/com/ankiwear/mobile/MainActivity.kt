@@ -173,12 +173,16 @@ class MainActivity : ComponentActivity() {
     private fun refreshImages(message: String? = uiState.imagesMessage) {
         val folder = mediaLibrary.linkedFolder
         uiState = uiState.copy(
-            importedImages = mediaLibrary.importedCount(),
             linkedFolder = folder?.let { uri ->
                 runCatching { android.provider.DocumentsContract.getTreeDocumentId(uri).substringAfter(':') }.getOrNull() ?: "linked"
             },
             imagesMessage = message
         )
+        // Counting thousands of files is slow: off the main thread.
+        lifecycleScope.launch {
+            val count = withContext(Dispatchers.IO) { mediaLibrary.importedCount() }
+            uiState = uiState.copy(importedImages = count)
+        }
     }
 
     private fun importImages(uri: android.net.Uri) {

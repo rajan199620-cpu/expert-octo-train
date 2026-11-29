@@ -8,7 +8,9 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.performRotaryScrollInput
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -214,6 +216,17 @@ class ImageReviewTest {
     }
 
     @Test
+    fun aMaskThatHidesNothingKeepsTheImageHidden() {
+        store.put("faint.png", picture())
+        // Only see-through shapes, and a kind of drawing this app doesn't read.
+        store.put("faint-Q.svg", """<svg width="500" height="200"><rect width="500" height="200" fill="#FF7E7E" fill-opacity="0.2"/>
+            <use href="#m"/></svg>""".toByteArray())
+        show(occlusionCard("faint.png", "", 0, "faint-Q.svg", null))
+        waitFor(ImageTags.MASK_MISSING)
+        assertEquals(0, rule.onAllNodes(hasTestTag(ImageTags.IMAGE)).fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun theZoomViewOpensZoomsAndClosesWithoutBurying() {
         store.put("zoom.png", picture())
         show(occlusionCard("zoom.png", "{{c1::image-occlusion:rect:left=.1:top=.3:width=.3:height=.4:oi=1}}", 1))
@@ -285,6 +298,60 @@ class ImageReviewTest {
             }
         }
         Log.i("AnkiWatchTest", "occlusion pixels: $checked shape centres checked")
+    }
+
+    /** Where the card list's image row is now (its top edge), or null when it has scrolled away. */
+    private fun imageTop(): Float? = rule.onAllNodes(hasTestTag(ImageTags.IMAGE)).fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y
+
+    @OptIn(ExperimentalTestApi::class)
+    private fun turnBezel() {
+        rule.onNodeWithTag(ReviewTags.CONTENT).performRotaryScrollInput { rotateToScrollVertically(300f) }
+        rule.waitForIdle()
+    }
+
+    /** The zoom view takes the bezel to zoom; once it closes, the bezel must scroll the card again. */
+    @Test
+    fun theBezelScrollsTheCardAgainAfterZooming() {
+        store.put("bezel.png", picture())
+        val lines = (1..40).joinToString("<br>") { "line $it of a long note" }
+        show(CardData(3, 0, "<div><img src=\"bezel.png\"></div>$lines", "", 4))
+        rule.waitUntil(10_000) { imageTop() != null }
+        // First, that the bezel scrolls the card at all here.
+        val start = imageTop()!!
+        turnBezel()
+        val moved = imageTop()
+        assertTrue("the bezel didn't scroll the card to begin with ($start → $moved)", moved == null || moved < start - 50f)
+        rule.scrollContentTo(hasTestTag(ImageTags.IMAGE))
+        // Zoom in and out, then the bezel again.
+        rule.onNodeWithTag(ImageTags.IMAGE).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(ImageTags.ZOOM_CLOSE).performClick()
+        rule.waitForIdle()
+        val before = imageTop()!!
+        turnBezel()
+        val after = imageTop()
+        assertTrue("after zooming the bezel no longer scrolls the card ($before → $after)", after == null || after < before - 50f)
+    }
+
+    /** A download's images stay when the store fills up with others; once it is gone they may go. */
+    @Test
+    fun offlineImagesSurviveTheStoreFillingUp() {
+        val dir = File(context.cacheDir, "pin-${System.nanoTime()}")
+        val images = ImageStore(File(context.cacheDir, "pin-media-${System.nanoTime()}"), capBytes = 60_000)
+        val offline = OfflineStore(dir, images)
+        val keep = ByteArray(20_000) { (it * 31).toByte() }
+        val card = PackCard(8, 0, 4, emptyList(), "<img src=\"keep.png\">", "")
+        offline.import(OfflinePackCodec.encode(OfflinePack(77, 9, "Pinned", 0, listOf(card), listOf(MediaFile("keep.png", keep)))))
+        assertEquals(setOf("keep.png"), offline.pinnedMedia())
+        repeat(40) { images.put("other$it.png", ByteArray(10_000) { k -> (k + it).toByte() }) }
+        assertTrue("an offline deck's image was dropped", images.has("keep.png"))
+        assertTrue("the store grew past its cap: ${images.bytes()}", images.bytes() <= 60_000)
+        // Gone from the watch's downloads, it is an ordinary image again.
+        offline.remove(9)
+        assertEquals(emptySet<String>(), offline.pinnedMedia())
+        repeat(40) { images.put("more$it.png", ByteArray(10_000) { k -> (k * it).toByte() }) }
+        assertTrue(!images.has("keep.png"))
+        dir.deleteRecursively()
     }
 
     @Test
