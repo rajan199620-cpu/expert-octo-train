@@ -44,6 +44,8 @@ import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -149,7 +151,7 @@ fun CardImage(name: String, art: VectorArt?, modifier: Modifier = Modifier, onCl
                 val aspect = (picture.width.toFloat() / picture.height).coerceIn(0.6f, 4f)
                 var m = Modifier.fillMaxWidth().aspectRatio(aspect)
                 if (onClick != null) m = m.clickable(onClick = onClick)
-                Canvas(m.testTag(ImageTags.IMAGE)) { drawPicture(picture, art) }
+                Canvas(m.testTag(ImageTags.IMAGE).semantics { contentDescription = name }) { drawPicture(picture, art) }
             }
         }
     }

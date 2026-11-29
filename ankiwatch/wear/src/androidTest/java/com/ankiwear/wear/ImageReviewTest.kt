@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -141,12 +142,22 @@ class ImageReviewTest {
     fun aClozeCardShowsItsImagesButNotTheOneItAsksFor() {
         store.put("always.png", picture())
         store.put("hidden.png", picture())
-        show(CardData(1, 0, "", "", 4, cloze = ClozeCard("""Heart <img src="always.png"> and {{c1::<img src="hidden.png">}}""", 1)))
+        show(CardData(1, 0, "", "", 4, cloze = ClozeCard("""Heart <img src="always.png"> and {{c1::<img src="hidden.png">}} chambers""", 1)))
         waitFor(ImageTags.IMAGE)
-        assertEquals(1, rule.onAllNodes(hasTestTag(ImageTags.IMAGE)).fetchSemanticsNodes().size)
+        rule.scrollContentTo(hasContentDescription("always.png"))
+        // The list only composes what is near the screen: walk to its end looking for the other.
+        repeat(6) {
+            assertEquals("the asked image shows on the question side", 0, rule.onAllNodes(hasContentDescription("hidden.png")).fetchSemanticsNodes().size)
+            rule.scrollContentBy(rule.contentViewport().height * 0.6f)
+        }
         reveal()
-        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(ImageTags.IMAGE)).fetchSemanticsNodes().size == 2 }
+        rule.waitUntil(10_000) {
+            rule.scrollContentTo(hasTestTag(ImageTags.IMAGE))
+            rule.onAllNodes(hasContentDescription("hidden.png")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.scrollContentTo(hasContentDescription("hidden.png"))
         rule.screenshot("image-cloze-answer")
+        rule.scrollContentTo(hasContentDescription("always.png"))
     }
 
     @Test
