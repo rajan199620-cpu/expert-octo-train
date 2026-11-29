@@ -29,7 +29,8 @@ object ImageOcclusion {
 
     private const val MAX_SHAPES = 2_000
     private const val ELLIPSE_STEPS = 48
-    private val CLOZE = Regex("""\{\{c(\d{1,4})::image-occlusion:([a-zA-Z]+):(.*?)}}""", RegexOption.DOT_MATCHES_ALL)
+    // Every brace escaped: Android's regex engine (ICU) rejects a bare "}".
+    private val CLOZE = Regex("""\{\{c(\d{1,4})::image-occlusion:([a-zA-Z]+):(.*?)\}\}""", RegexOption.DOT_MATCHES_ALL)
 
     /** One shape as the note stores it. */
     data class Shape(val ordinal: Int, val kind: String, val props: Map<String, String>)

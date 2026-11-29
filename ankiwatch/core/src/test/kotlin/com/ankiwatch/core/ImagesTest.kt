@@ -454,3 +454,27 @@ class ImagesTest {
         assertEquals(OfflinePack(5, 6, "Deck", 7, listOf(PackCard(9, 0, 2, listOf("1m"), "", "", "x {{c1::y}}", 1, emptyList(), "Cloze"))), p)
     }
 }
+
+/**
+ * Android's regex engine (ICU) refuses a bare `{` or `}` that the JVM's accepts, which crashed
+ * the Image Occlusion code on the first real device. Every Regex literal in the code is
+ * checked here: once escapes and `{n,m}` counts are removed, no brace may be left.
+ */
+class RegexPortabilityTest {
+    @Test
+    fun noRegexHasABareBrace() {
+        val roots = listOf("src/main/kotlin", "../mobile/src/main/java", "../wear/src/main/java").map { java.io.File(it) }.filter { it.isDirectory }
+        assertTrue("no sources found", roots.isNotEmpty())
+        val literal = Regex("""Regex\(\s*(""${'"'}(.*?)""${'"'}|"((?:\\.|[^"\\])*)")""", RegexOption.DOT_MATCHES_ALL)
+        var checked = 0
+        for (file in roots.flatMap { it.walkTopDown().filter { f -> f.extension == "kt" }.toList() }) {
+            for (m in literal.findAll(file.readText())) {
+                val raw = m.groupValues[2].ifEmpty { m.groupValues[3].replace("\\\\", "\\") }
+                val left = raw.replace(Regex("""\\[pP]\{\w+\}"""), "").replace(Regex("""\\."""), "").replace(Regex("""\{\d+(,\d*)?\}"""), "")
+                assertFalse("${file.name}: bare brace in ${m.value}", left.contains('{') || left.contains('}'))
+                checked++
+            }
+        }
+        assertTrue("found only $checked regexes", checked > 10)
+    }
+}
