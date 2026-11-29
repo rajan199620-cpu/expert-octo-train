@@ -5,7 +5,9 @@ import android.net.Uri
 import android.util.Log
 import com.ankiwatch.core.DeckListCodec
 import com.ankiwatch.core.Link
+import com.ankiwatch.core.OcclusionCard
 import com.ankiwatch.core.Wire
+import com.ankiwear.wear.media.ImageStore
 import com.ankiwear.wear.model.CardData
 import com.ankiwear.wear.model.ClozeCard
 import com.ankiwear.wear.model.DeckInfo
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
@@ -51,7 +54,9 @@ class DataLayerClient(
     /** How long an answer stays undoable ([HOLD_MS]); shorter in tests. */
     private val holdMs: Long = HOLD_MS,
     /** Stands in for the phone in tests: gets each message, says whether it was sent. */
-    private val sendToPhone: (suspend (path: String, data: ByteArray) -> Boolean)? = null
+    private val sendToPhone: (suspend (path: String, data: ByteArray) -> Boolean)? = null,
+    /** Where images that arrive with cards are kept; null drops them (tests). */
+    private val images: ImageStore? = null
 ) : DataClient.OnDataChangedListener,
     MessageClient.OnMessageReceivedListener {
 
@@ -211,6 +216,9 @@ class DataLayerClient(
 
         /** How long Undo stays possible after an answer, unless the next answer comes first. */
         const val HOLD_MS = 30_000L
+
+        /** Longest wait for one image that came with cards before showing them without it. */
+        const val MEDIA_TIMEOUT_MS = 20_000L
     }
 
     fun register() {
@@ -586,7 +594,20 @@ class DataLayerClient(
                     val map = DataMapItem.fromDataItem(event.dataItem).dataMap
                     ioScope.launch { applyDecks(map) }
                 }
-                PATH_RESPONSE_CARDS -> handleCardsResponse(DataMapItem.fromDataItem(event.dataItem).dataMap)
+                PATH_RESPONSE_CARDS -> {
+                    val map = DataMapItem.fromDataItem(event.dataItem).dataMap
+                    val names = map.getStringArray(Wire.KEY_MEDIA_NAMES)
+                    if (names.isNullOrEmpty() || images == null) {
+                        handleCardsResponse(map)
+                    } else {
+                        // The cards' images first (off the main thread), so a card is never
+                        // shown before its image is here.
+                        ioScope.launch {
+                            saveMedia(map, names)
+                            handleCardsResponse(map)
+                        }
+                    }
+                }
                 // Read the cards off the main thread; the event's item is only valid until
                 // this callback returns, hence the frozen copy.
                 Wire.PATH_OFFLINE_PACK -> {
@@ -657,7 +678,35 @@ class DataLayerClient(
         Log.d(TAG, "Received ${deckList.size} decks")
     }
 
+    /** Keeps the images that came with a cards response; one that can't be read is skipped. */
+    private suspend fun saveMedia(map: DataMap, names: Array<String>) {
+        val store = images ?: return
+        names.forEachIndexed { i, name ->
+            val asset = map.getAsset(Wire.mediaKey(i)) ?: return@forEachIndexed
+            try {
+                val bytes = withTimeoutOrNull(MEDIA_TIMEOUT_MS) {
+                    dataClient.getFdForAsset(asset).await().inputStream.use { it.readBytes() }
+                } ?: return@forEachIndexed
+                store.put(name, bytes)
+            } catch (e: Exception) {
+                Log.w(TAG, "Couldn't read image $name: ${e.message}")
+            }
+        }
+    }
+
+    // Responses with images are applied after their images are read, so an older one could
+    // finish after a newer one: only ever apply a response at least as new as the last.
+    private var lastCardsTime = Long.MIN_VALUE
+
     private fun handleCardsResponse(dataMap: DataMap) {
+        synchronized(this) {
+            val time = dataMap.getLong(KEY_TIMESTAMP, Long.MIN_VALUE)
+            if (time != Long.MIN_VALUE && time < lastCardsTime) {
+                Log.d(TAG, "Ignoring an older cards response")
+                return
+            }
+            lastCardsTime = maxOf(lastCardsTime, time)
+        }
         // #7: drop responses for a deck the user is no longer viewing.
         val respDeckId = dataMap.getLong(KEY_DECK_ID, -1L)
         val wantDeckId = activeDeckId
@@ -766,6 +815,21 @@ internal fun cardFromDataMap(map: DataMap): CardData {
             modelName = map.getString(DataLayerClient.KEY_MODEL_NAME, "")
         )
     } else null
+    val occlusion = map.getString(Wire.KEY_OCC_IMAGE)?.takeIf { it.isNotEmpty() }?.let { image ->
+        val labels = map.getStringArray(Wire.KEY_OCC_EXTRA_LABELS)?.toList().orEmpty()
+        val values = map.getStringArray(Wire.KEY_OCC_EXTRA_VALUES)?.toList().orEmpty()
+        OcclusionCard(
+            image = image,
+            shapes = map.getString(Wire.KEY_OCC_SHAPES, ""),
+            clozeNumber = map.getInt(Wire.KEY_OCC_CLOZE, 0),
+            questionMask = map.getString(Wire.KEY_OCC_QUESTION_MASK),
+            answerMask = map.getString(Wire.KEY_OCC_ANSWER_MASK),
+            header = map.getString(Wire.KEY_OCC_HEADER, ""),
+            extras = labels.zip(values),
+            imageWidth = map.getInt(Wire.KEY_OCC_IMAGE_WIDTH, 0),
+            imageHeight = map.getInt(Wire.KEY_OCC_IMAGE_HEIGHT, 0)
+        )
+    }
     return CardData(
         noteId = map.getLong(DataLayerClient.KEY_NOTE_ID),
         cardOrd = map.getInt(DataLayerClient.KEY_CARD_ORD),
@@ -774,6 +838,7 @@ internal fun cardFromDataMap(map: DataMap): CardData {
         buttonCount = map.getInt(DataLayerClient.KEY_BUTTON_COUNT),
         nextReviewTimes = map.getStringArray(DataLayerClient.KEY_NEXT_REVIEW_TIMES)?.toList()
             ?: emptyList(),
-        cloze = cloze
+        cloze = cloze,
+        occlusion = occlusion
     )
 }

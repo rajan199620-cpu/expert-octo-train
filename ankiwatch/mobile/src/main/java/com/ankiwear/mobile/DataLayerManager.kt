@@ -29,6 +29,7 @@ import java.util.UUID
 class DataLayerManager(context: Context) : AnswerQueue {
 
     private val dataClient: DataClient = Wearable.getDataClient(context)
+    private val mediaLibrary = MediaLibrary(context)
     private val messageClient: MessageClient = Wearable.getMessageClient(context)
     private val nodeClient: NodeClient = Wearable.getNodeClient(context)
     private val capabilityClient: CapabilityClient = Wearable.getCapabilityClient(context)
@@ -148,9 +149,13 @@ class DataLayerManager(context: Context) : AnswerQueue {
         deckId: Long,
         ackedAnswerUuid: String? = null
     ): String {
-        val fitted = fitToDataItem(cards)
+        val fitted = fitToDataItem(cards).map { mediaLibrary.sized(it) }
+        // The images these cards show, the first card's first, within the response's budget.
+        val media = mediaLibrary.forWatch(fitted.flatMap { it.media() }, Wire.LIVE_MEDIA_BYTES)
         val request = PutDataMapRequest.create(PATH_RESPONSE_CARDS).apply {
             dataMap.putDataMapArrayList(KEY_CARDS, ArrayList(fitted.map { cardToDataMap(it) }))
+            dataMap.putStringArray(Wire.KEY_MEDIA_NAMES, media.map { it.name }.toTypedArray())
+            media.forEachIndexed { i, file -> dataMap.putAsset(Wire.mediaKey(i), Asset.createFromBytes(file.bytes)) }
             dataMap.putInt(KEY_REMAINING, remaining)
             dataMap.putInt(KEY_NEW_REMAINING, newRemaining)
             dataMap.putInt(KEY_LEARN_REMAINING, learnRemaining)
@@ -161,8 +166,9 @@ class DataLayerManager(context: Context) : AnswerQueue {
         }
         request.setUrgent()
         dataClient.putDataItem(request.asPutDataRequest()).await()
-        Log.d(TAG, "Sent ${fitted.size}/${cards.size} cards to watch (deck=$deckId remaining=$remaining)")
-        return "sent ${fitted.size} card${if (fitted.size == 1) "" else "s"}, $remaining due"
+        Log.d(TAG, "Sent ${fitted.size}/${cards.size} cards to watch (deck=$deckId remaining=$remaining, ${media.size} images)")
+        val images = if (media.isEmpty()) "" else ", ${media.size} image${if (media.size == 1) "" else "s"}"
+        return "sent ${fitted.size} card${if (fitted.size == 1) "" else "s"}$images, $remaining due"
     }
 
     /**
@@ -327,8 +333,8 @@ class DataLayerManager(context: Context) : AnswerQueue {
 private fun CardData.toCardText() = PayloadBudget.CardText(
     question = question,
     answer = answer,
-    content = cloze?.content.orEmpty(),
-    extras = cloze?.extras.orEmpty()
+    content = cloze?.content.orEmpty() + occlusion?.shapes.orEmpty(),
+    extras = cloze?.extras.orEmpty() + occlusion?.let { o -> o.extras + ("header" to o.header) + ("image" to o.media.joinToString()) }.orEmpty()
 )
 
 /**
@@ -346,6 +352,8 @@ internal fun fitToDataItem(cards: List<CardData>): List<CardData> {
 
 /** The card itself, or shortened to fit one DataItem if it is too long on its own. */
 internal fun CardData.fitted(): CardData {
+    // An occlusion card is capped when it is built (forWatch) and always fits.
+    if (occlusion != null) return this
     val text = toCardText()
     if (text.byteSize() <= PayloadBudget.MAX_BYTES) return this
     val shrunk = PayloadBudget.shrink(text)
@@ -370,5 +378,18 @@ internal fun cardToDataMap(card: CardData): DataMap = DataMap().apply {
         putStringArray(DataLayerManager.KEY_EXTRA_LABELS, cloze.extras.map { it.first }.toTypedArray())
         putStringArray(DataLayerManager.KEY_EXTRA_VALUES, cloze.extras.map { it.second }.toTypedArray())
         putString(DataLayerManager.KEY_MODEL_NAME, cloze.modelName)
+    }
+    val occlusion = card.occlusion
+    if (occlusion != null) {
+        putString(Wire.KEY_OCC_IMAGE, occlusion.image)
+        putString(Wire.KEY_OCC_SHAPES, occlusion.shapes)
+        putInt(Wire.KEY_OCC_CLOZE, occlusion.clozeNumber)
+        occlusion.questionMask?.let { putString(Wire.KEY_OCC_QUESTION_MASK, it) }
+        occlusion.answerMask?.let { putString(Wire.KEY_OCC_ANSWER_MASK, it) }
+        putString(Wire.KEY_OCC_HEADER, occlusion.header)
+        putStringArray(Wire.KEY_OCC_EXTRA_LABELS, occlusion.extras.map { it.first }.toTypedArray())
+        putStringArray(Wire.KEY_OCC_EXTRA_VALUES, occlusion.extras.map { it.second }.toTypedArray())
+        putInt(Wire.KEY_OCC_IMAGE_WIDTH, occlusion.imageWidth)
+        putInt(Wire.KEY_OCC_IMAGE_HEIGHT, occlusion.imageHeight)
     }
 }

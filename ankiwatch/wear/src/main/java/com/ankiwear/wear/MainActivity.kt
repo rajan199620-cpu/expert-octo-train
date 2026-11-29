@@ -6,6 +6,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import java.io.File
+import com.ankiwear.wear.media.ImageStore
 import com.ankiwear.wear.offline.OfflineStore
 import com.ankiwear.wear.review.SideButtonTracker
 import com.ankiwear.wear.review.SideButtons
@@ -21,8 +22,9 @@ class MainActivity : ComponentActivity() {
         // lose their place mid-review. The flag is automatically ignored once the
         // activity goes to background (home button, app switch, etc.).
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val offlineStore = OfflineStore(File(filesDir, "offline"))
-        dataLayerClient = DataLayerClient(this, offlineStore)
+        val images = ImageStore.get(this)
+        val offlineStore = OfflineStore(File(filesDir, "offline"), images)
+        dataLayerClient = DataLayerClient(this, offlineStore, images = images)
         val prefs = ReviewPrefs(this)
         // Demo mode shows built-in sample decks without a phone: handy for trying the UI
         // and for the CI screenshot run (adb shell am start ... --ez demo true).

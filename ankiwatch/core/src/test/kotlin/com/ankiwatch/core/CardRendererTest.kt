@@ -230,8 +230,17 @@ class CardRendererTest {
     }
 
     @Test
-    fun imagesBecomePlaceholders() {
-        assertEquals("see [image] and [image: chart of sections]", render("see <img src=\"x.png\"> and <img alt=\"chart of sections\" src=\"data:...\">").text())
+    fun imagesWithoutAFileBecomePlaceholders() {
+        assertEquals("see [image] and [image: chart of sections]", render("see <img src=\"https://x/y.png\"> and <img alt=\"chart of sections\" src=\"data:...\">").text())
+    }
+
+    @Test
+    fun mediaImagesGetABlockOfTheirOwn() {
+        val r = render("Heart <img src=\"heart.png\" alt=\"the heart\"> valves")
+        assertEquals(listOf(BlockKind.TEXT, BlockKind.IMAGE, BlockKind.TEXT), r.blocks.map { it.kind })
+        assertEquals("heart.png", r.blocks[1].image)
+        assertEquals("[image: the heart]", r.blocks[1].text)
+        assertEquals("Heart\n[image: the heart]\nvalves", r.plainText())
     }
 
     @Test

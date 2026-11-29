@@ -113,4 +113,27 @@ object Wire {
     const val KEY_EXTRA_LABELS = "extra_labels"
     const val KEY_EXTRA_VALUES = "extra_values"
     const val KEY_MODEL_NAME = "model_name"
+
+    // Image Occlusion cards (see OcclusionCard).
+    const val KEY_OCC_IMAGE = "occ_image"
+    const val KEY_OCC_SHAPES = "occ_shapes"
+    const val KEY_OCC_CLOZE = "occ_cloze"
+    const val KEY_OCC_QUESTION_MASK = "occ_qmask"
+    const val KEY_OCC_ANSWER_MASK = "occ_amask"
+    const val KEY_OCC_HEADER = "occ_header"
+    const val KEY_OCC_EXTRA_LABELS = "occ_extra_labels"
+    const val KEY_OCC_EXTRA_VALUES = "occ_extra_values"
+    const val KEY_OCC_IMAGE_WIDTH = "occ_image_width"
+    const val KEY_OCC_IMAGE_HEIGHT = "occ_image_height"
+
+    /**
+     * Images travel next to the cards that show them: on a cards response, the names in
+     * [KEY_MEDIA_NAMES] and, for name i, an Asset at [mediaKey] (i).
+     */
+    const val KEY_MEDIA_NAMES = "media_names"
+    fun mediaKey(index: Int) = "media_$index"
+
+    /** Most image bytes sent with one cards response, and with one offline download. */
+    const val LIVE_MEDIA_BYTES = 4_000_000L
+    const val OFFLINE_MEDIA_BYTES = 24_000_000L
 }

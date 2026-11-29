@@ -49,5 +49,6 @@ fun PackCard.toCardData(labels: List<String> = nextReviewTimes): CardData = Card
     answer = answer,
     buttonCount = buttonCount,
     nextReviewTimes = labels,
-    cloze = if (clozeNumber > 0) ClozeCard(clozeContent, clozeNumber, extras, modelName) else null
+    cloze = if (clozeNumber > 0) ClozeCard(clozeContent, clozeNumber, extras, modelName) else null,
+    occlusion = occlusion
 )

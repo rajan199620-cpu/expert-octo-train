@@ -23,6 +23,8 @@ Based on [AnkiWatch](https://github.com/OleksandrShabaldas/AnkiWatch) by Oleksan
 | **↶ Undo** | Under the card (and on *Done!*). Takes back your last grade or Bury and shows that card again. The watch keeps your latest grade for up to 30 s, until your next grade or until you leave the review, and only then sends it: AnkiDroid can't undo a grade once it has it. One step back, live and offline. |
 | Whole note / Focus on cloze | Focus mode (default) shows only the part of a long note holding the tested cloze, plus its heading or parent list item. Either way a card opens scrolled so the tested cloze (then its answer) is fully on screen. |
 | Bezel / swipe | Scroll. Swipe right to leave the review. |
+| **Images** | Shown full width where the card has them (an image inside a cloze appears when that cloze opens). Tap one to see it on the whole screen: pinch or turn the bezel to zoom, drag to move, double-tap to zoom in or out; ✕ or the side button closes it. |
+| **Image Occlusion** | Anki's own Image Occlusion notes and Image Occlusion Enhanced notes. The question side covers the asked shape in red (and the others in yellow when the note hides them all); the answer side opens it, outlined. Tap the image to zoom. If the mask hasn't reached the watch, the image stays hidden on the question side rather than give the answer away. |
 
 The top (Home) button is reserved by Wear OS and is never sent to apps. Tip: Settings →
 Advanced features → Customize keys → *Double press* → AnkiWatch opens the app with a
@@ -30,6 +32,23 @@ double press of Home.
 
 If the bottom button doesn't grade, check that the same Customize keys screen has the Back
 key set to its default *Go back*.
+
+## Images
+
+AnkiDroid keeps its images where no other app may read them (Android/data on a Play Store
+install), so give AnkiWatch Phone a copy once, under **Images for the watch**:
+
+- **Import export file** (works for everyone): in AnkiDroid, open the deck list's menu →
+  **Export collection** (or a deck's **Export**), tick **Include media** and **Support older
+  Anki versions**, save it, then tap **Import export file** and pick it. Do it again after
+  adding new images.
+- **Link folder** (if AnkiDroid's folder is in shared storage, `/storage/emulated/0/AnkiDroid`,
+  as with AnkiDroid's full-storage build): pick that folder once; new images are then read
+  from it as you add them.
+
+The phone shrinks each image (to 960 px on its long side) and sends it with the cards that
+show it, and in offline downloads (up to 24 MB of images each). The watch keeps up to 200 MB
+of images and drops the least used first.
 
 ## Reviewing without your phone
 
@@ -223,6 +242,14 @@ Never commit the keystore; this repository is public.
   model of Anki's rules, step by step and label by label, SM-2 and FSRS, new and lapsed
   cards, cards downloaded part way through their steps, steps of a day or more, saved and
   restored mid-run; AnkiDroid's deck options JSON read exactly and junk refused.
+  Images: file names (never a path out of the media folder), images never shown from inside
+  a covered cloze (random notes), Image Occlusion over random notes of rectangles, ellipses,
+  polygons and rotated shapes (the asked shape is always covered on the question side and
+  open on the answer side; 359,000 shapes at the deepest setting), the SVG reader for Image
+  Occlusion Enhanced masks (every path command, transforms, styles; random and huge input
+  never throws or grows without bound), and offline downloads carrying images (damaged ones
+  refused). Importing an Anki export: names that would escape the folder, the newer export
+  format, damaged and random archives.
   Saying a deck: dozens of real phrasings, same-named decks told apart by their parents,
   several decks in one phrase, names with "and" in them, every deck of random collections
   found by its spoken name, random garbage, and 4,000 decks answered in milliseconds.
@@ -237,7 +264,10 @@ Never commit the keystore; this repository is public.
   mode, a 40-section note, malformed input. Every control on 192, 204 and 227 dp round
   screens at font sizes from 0.85× to 2×: labels whole and inside the circle up to 1.3×
   (the largest watch setting), the chips under the card wrapping instead of overlapping at
-  any size. Offline review with no phone and a fake clock (learning cards coming back with
+  any size. Images checked on the pixels drawn: an Image Occlusion card's asked shape painted
+  over on the question side and open on the answer side (25 random notes, both kinds), the
+  image never shown when its mask is missing, the zoom view (double taps there never bury),
+  and the image store's size cap. Offline review with no phone and a fake clock (learning cards coming back with
   their times on the buttons,
   waiting, *Show it now*, side button, Bury, a restart mid-session), a 100-card random
   offline session, the Offline screen's states, and the watch's download store (restarts,
@@ -250,7 +280,9 @@ Never commit the keystore; this repository is public.
   counts, answers landing in AnkiDroid's scheduler, Bury (the card leaves today's queue, its
   siblings stay; burying a whole deck empties today's queue; a stale or bogus bury fails
   cleanly), oversized notes trimmed under the Bluetooth payload limit, and a multi-deck
-  answer loop with buries mixed in. Offline review: a download is the deck in AnkiDroid's
+  answer loop with buries mixed in. Image Occlusion notes become occlusion cards with their
+  image shrunk for the watch, live and offline; shrinking on Android's own decoders (sizes,
+  transparency, junk, a 6000 px image). Offline review: a download is the deck in AnkiDroid's
   own order with labels the watch can read; the same grades given live on one deck and
   offline on its twin (applied later, delivered shuffled) leave identical schedules; a whole
   offline session asks for as many answers per card as AnkiDroid does live, and each card

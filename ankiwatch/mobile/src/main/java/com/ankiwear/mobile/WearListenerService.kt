@@ -232,7 +232,7 @@ class WearListenerService : WearableListenerService() {
                 return
             }
             answerSync.run(log = false)
-            val pack = buildOfflinePack(ankiHelper, deckId, deckName)
+            val pack = buildOfflinePack(ankiHelper, deckId, deckName, media = MediaLibrary(this))
             exchangeLog.outcome(dataLayerManager.sendOfflinePack(pack))
         } catch (e: Exception) {
             Log.e(TAG, "Error preparing the offline download", e)

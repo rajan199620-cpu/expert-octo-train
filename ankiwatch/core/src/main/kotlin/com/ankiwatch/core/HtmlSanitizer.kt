@@ -3,7 +3,8 @@ package com.ankiwatch.core
 /**
  * Shrinks card HTML before it crosses the Bluetooth link, without changing what the watch
  * renders: scripts, styles and comments are dropped (the watch never shows them) and images
- * keep only their alt text (an inline base64 image can be hundreds of kilobytes).
+ * keep only their media file name and alt text (an inline base64 image can be hundreds of
+ * kilobytes; media files travel separately).
  *
  * Every removed region is replaced by an empty `<b></b>`, so text on either side cannot fuse
  * into a cloze marker that was not there before (e.g. `}<!-- -->}` must not become `}}`).
@@ -37,8 +38,11 @@ object HtmlSanitizer {
                     val tag = scan.tag
                     if (tag.name == "img" && !tag.isEnd) {
                         val alt = tag.attrs["alt"]
-                        if (alt.isNullOrEmpty()) out.append("<img>")
-                        else out.append("<img alt=\"").append(escapeAttribute(alt)).append("\">")
+                        val src = tag.attrs["src"]?.takeIf { MediaName.isImageSrc(it) }
+                        out.append("<img")
+                        if (src != null) out.append(" src=\"").append(escapeAttribute(src)).append('"')
+                        if (!alt.isNullOrEmpty()) out.append(" alt=\"").append(escapeAttribute(alt)).append('"')
+                        out.append('>')
                     } else {
                         out.append(html, i, scan.end)
                     }

@@ -9,6 +9,8 @@ import android.util.Log
 import com.ankiwatch.core.DeckSteps
 import com.ankiwatch.core.HtmlSanitizer
 import com.ankiwatch.core.NotePlanner
+import com.ankiwatch.core.OcclusionCard
+import com.ankiwatch.core.SafeTruncate
 
 /**
  * Handles all communication with AnkiDroid's ContentProvider.
@@ -200,8 +202,10 @@ class AnkiDroidHelper(private val context: Context) {
         models: MutableMap<Long, ModelInfo?>,
         notes: MutableMap<Long, Pair<Long, List<String>>?> = HashMap()
     ): CardData {
-        val cloze = getClozePayload(noteId, cardOrd, models, notes)
-        val (question, answer) = if (cloze != null) "" to "" else getCardContent(noteId, cardOrd)
+        val plan = planFor(noteId, cardOrd, models, notes)
+        val cloze = (plan as? PlannedCard.Cloze)?.payload
+        val occlusion = (plan as? PlannedCard.Occlusion)?.card
+        val (question, answer) = if (cloze != null || occlusion != null) "" to "" else getCardContent(noteId, cardOrd)
         return CardData(
             noteId = noteId,
             cardOrd = cardOrd,
@@ -209,8 +213,42 @@ class AnkiDroidHelper(private val context: Context) {
             answer = answer,
             buttonCount = buttonCount,
             nextReviewTimes = nextReviewTimes,
-            cloze = cloze
+            cloze = cloze,
+            occlusion = occlusion
         )
+    }
+
+    /** How the watch shows a card, other than its template. */
+    private sealed class PlannedCard {
+        class Cloze(val payload: ClozePayload) : PlannedCard()
+        class Occlusion(val card: OcclusionCard) : PlannedCard()
+    }
+
+    private fun planFor(
+        noteId: Long,
+        cardOrd: Int,
+        models: MutableMap<Long, ModelInfo?>,
+        notes: MutableMap<Long, Pair<Long, List<String>>?>
+    ): PlannedCard? {
+        return try {
+            val (modelId, fields) = notes.getOrPut(noteId) { getNoteFields(noteId) } ?: return null
+            val model = models.getOrPut(modelId) { getModelInfo(modelId) } ?: return null
+            when (val plan = NotePlanner.plan(model.type, model.fieldNames, fields, cardOrd)) {
+                is NotePlanner.Plan.Cloze -> PlannedCard.Cloze(
+                    ClozePayload(
+                        content = HtmlSanitizer.forWatch(plan.content),
+                        clozeNumber = plan.clozeNumber,
+                        extras = plan.extras.map { (name, value) -> name to HtmlSanitizer.forWatch(value) },
+                        modelName = model.name
+                    )
+                )
+                is NotePlanner.Plan.Occlusion -> forWatch(plan.card)?.let { PlannedCard.Occlusion(it) }
+                NotePlanner.Plan.Text -> null
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't read raw fields for note $noteId — using the card template", e)
+            null
+        }
     }
 
     /** Raw-field payload for a cloze card, or null when the card should use its template. */
@@ -219,24 +257,7 @@ class AnkiDroidHelper(private val context: Context) {
         cardOrd: Int,
         models: MutableMap<Long, ModelInfo?> = HashMap(),
         notes: MutableMap<Long, Pair<Long, List<String>>?> = HashMap()
-    ): ClozePayload? {
-        return try {
-            val (modelId, fields) = notes.getOrPut(noteId) { getNoteFields(noteId) } ?: return null
-            val model = models.getOrPut(modelId) { getModelInfo(modelId) } ?: return null
-            when (val plan = NotePlanner.plan(model.type, model.fieldNames, fields, cardOrd)) {
-                is NotePlanner.Plan.Cloze -> ClozePayload(
-                    content = HtmlSanitizer.forWatch(plan.content),
-                    clozeNumber = plan.clozeNumber,
-                    extras = plan.extras.map { (name, value) -> name to HtmlSanitizer.forWatch(value) },
-                    modelName = model.name
-                )
-                NotePlanner.Plan.Text -> null
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Couldn't read raw fields for note $noteId — using the card template", e)
-            null
-        }
-    }
+    ): ClozePayload? = (planFor(noteId, cardOrd, models, notes) as? PlannedCard.Cloze)?.payload
 
     private fun getNoteFields(noteId: Long): Pair<Long, List<String>>? {
         val uri = Uri.parse(String.format(NOTE_URI_TEMPLATE, noteId))
@@ -536,8 +557,49 @@ data class CardData(
     val buttonCount: Int,
     /** Predicted next-review labels, one per ease button (e.g. "<1m", "10m", "1d"). */
     val nextReviewTimes: List<String> = emptyList(),
-    val cloze: ClozePayload? = null
-)
+    val cloze: ClozePayload? = null,
+    /** An Image Occlusion card, drawn by the watch; then [question]/[answer] are empty. */
+    val occlusion: OcclusionCard? = null
+) {
+    /** The media images the card shows, each once: what the watch must be sent with it. */
+    fun media(): List<String> {
+        val out = LinkedHashSet<String>()
+        occlusion?.let { o ->
+            out.addAll(o.media)
+            out.addAll(com.ankiwatch.core.MediaName.images(o.header))
+            o.extras.forEach { out.addAll(com.ankiwatch.core.MediaName.images(it.second)) }
+        }
+        cloze?.let { c ->
+            out.addAll(com.ankiwatch.core.MediaName.images(c.content))
+            c.extras.forEach { out.addAll(com.ankiwatch.core.MediaName.images(it.second)) }
+        }
+        out.addAll(com.ankiwatch.core.MediaName.images(question))
+        out.addAll(com.ankiwatch.core.MediaName.images(answer))
+        return out.toList()
+    }
+}
+
+/**
+ * An occlusion card trimmed for the Bluetooth link: header and extras sanitized and capped, so
+ * one card always fits a DataItem; null (the card keeps its template) if its shapes alone are
+ * too long to send.
+ */
+internal fun forWatch(card: OcclusionCard): OcclusionCard? {
+    if (com.ankiwatch.core.PayloadBudget.utf8Length(card.shapes) > MAX_SHAPES_BYTES) return null
+    var room = MAX_EXTRAS_BYTES
+    val extras = ArrayList<Pair<String, String>>()
+    for ((name, value) in card.extras) {
+        if (room < 200) break
+        val clean = SafeTruncate.truncate(HtmlSanitizer.forWatch(value), room)
+        room -= com.ankiwatch.core.PayloadBudget.utf8Length(clean)
+        extras.add(name to clean)
+    }
+    return card.copy(header = SafeTruncate.truncate(HtmlSanitizer.forWatch(card.header), MAX_HEADER_BYTES), extras = extras)
+}
+
+private const val MAX_SHAPES_BYTES = 50_000
+private const val MAX_HEADER_BYTES = 4_000
+private const val MAX_EXTRAS_BYTES = 16_000
 
 /** A cloze card as raw fields: the watch lays it out with the Enhanced Cloze rules. */
 data class ClozePayload(

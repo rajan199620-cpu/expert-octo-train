@@ -1,5 +1,7 @@
 package com.ankiwear.wear.model
 
+import com.ankiwatch.core.OcclusionCard
+
 /**
  * Represents a single flashcard received from the phone.
  */
@@ -18,7 +20,9 @@ data class CardData(
      */
     val nextReviewTimes: List<String> = emptyList(),
     /** Raw cloze field + tested cloze number; null for cards shown via their template. */
-    val cloze: ClozeCard? = null
+    val cloze: ClozeCard? = null,
+    /** An Image Occlusion card: an image with shapes over it, drawn by the watch. */
+    val occlusion: OcclusionCard? = null
 ) {
     /**
      * Infers the card's queue type from its button count.

@@ -5,6 +5,7 @@ import com.ankiwatch.core.CardKey
 import com.ankiwatch.core.OfflinePack
 import com.ankiwatch.core.OfflinePackCodec
 import com.ankiwatch.core.OfflineQueue
+import com.ankiwear.wear.media.ImageStore
 import java.io.File
 import java.io.IOException
 
@@ -17,7 +18,7 @@ import java.io.IOException
  * One download per deck: a new one for the same deck replaces it. Grades already given are
  * not stored here; they wait in the Data Layer until the phone has them.
  */
-class OfflineStore(private val dir: File) {
+class OfflineStore(private val dir: File, private val images: ImageStore? = null) {
 
     data class Summary(
         val deckId: Long,
@@ -66,11 +67,15 @@ class OfflineStore(private val dir: File) {
      */
     @Synchronized
     fun import(bytes: ByteArray): Summary {
-        val pack = OfflinePackCodec.decode(bytes)
+        val decoded = OfflinePackCodec.decode(bytes)
+        // The images go to the image store, where live cards find them too; the stored pack
+        // keeps only the cards, so opening it stays quick.
+        decoded.media.forEach { images?.put(it.name, it.bytes) }
+        val pack = decoded.copy(media = emptyList())
         val existing = pack(pack.deckId)
         if (existing?.id != pack.id) {
             stateFile(pack.deckId).delete()
-            write(packFile(pack.deckId), bytes)
+            write(packFile(pack.deckId), if (decoded.media.isEmpty()) bytes else OfflinePackCodec.encode(pack))
             packs[pack.deckId] = pack
         }
         return summary(open(pack.deckId)!!)

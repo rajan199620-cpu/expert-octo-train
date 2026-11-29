@@ -361,6 +361,47 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
         runs.clear()
     }
 
+    /**
+     * A media image as a block of its own: on a watch an image needs the full width. It sits
+     * where the `<img>` was, in the cloze around it (so a covered cloze never shows it: its
+     * content isn't rendered at all), and keeps [label] as text for anything that reads text.
+     */
+    private fun addImage(src: String, label: String) {
+        val mark = marks.lastOrNull()
+        val label0 = pendingLabel
+        flush()
+        if (pendingLabel == null) pendingLabel = label0
+        val index = blocks.size
+        blocks.add(
+            Block(
+                index = index,
+                runs = listOf(Run(label, Style.DIM, mark)),
+                kind = BlockKind.IMAGE,
+                depth = (lists.size - 1).coerceAtLeast(0),
+                label = null,
+                continuation = openLis.isNotEmpty(),
+                accent = Accent.NONE,
+                boxed = boxedDepth > 0,
+                containsGenuine = mark?.state?.isGenuine == true,
+                isAnswerStart = false,
+                context = buildContextForImage(),
+                image = src
+            )
+        )
+    }
+
+    private fun buildContextForImage(): List<Int> {
+        val ctx = ArrayList<Int>(4)
+        if (lastHeading >= 0) ctx.add(lastHeading)
+        if (lastSubheading >= 0) ctx.add(lastSubheading)
+        val from = (openLis.size - MAX_CONTEXT_ANCESTORS).coerceAtLeast(0)
+        for (k in from until openLis.size) {
+            val head = openLis[k].liHead
+            if (head >= 0) ctx.add(head)
+        }
+        return if (ctx.size <= 1) ctx else ctx.distinct().sorted()
+    }
+
     private fun addRule(isAnswer: Boolean) {
         flush()
         val last = blocks.lastOrNull()
@@ -403,7 +444,9 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
                 if (hiddenDepth == 0) {
                     val alt = tag.attrs["alt"]?.collapseWhitespace()?.trim().orEmpty()
                     val text = if (alt.isEmpty()) "[image]" else "[image: ${alt.take(MAX_ALT_LENGTH)}]"
-                    appendInline(text, currentStyle() or Style.DIM, marks.lastOrNull(), preserve = true)
+                    val src = tag.attrs["src"]
+                    if (MediaName.isImageSrc(src)) addImage(src!!, text)
+                    else appendInline(text, currentStyle() or Style.DIM, marks.lastOrNull(), preserve = true)
                 }
                 return
             }

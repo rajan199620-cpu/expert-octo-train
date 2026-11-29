@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,6 +61,18 @@ class MainActivity : ComponentActivity() {
 
     private var uiState by mutableStateOf(PhoneUiState())
 
+    private lateinit var mediaLibrary: MediaLibrary
+
+    /** Picks an Anki export (.apkg/.colpkg) to take the images from. */
+    private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importImages(uri)
+    }
+
+    /** Picks AnkiDroid's folder (when it is in shared storage) to read images from live. */
+    private val folderLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) linkFolder(uri)
+    }
+
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -71,10 +86,21 @@ class MainActivity : ComponentActivity() {
         dataLayerManager = DataLayerManager(this)
         exchangeLog = ExchangeLog(this)
         answerSync = AnswerSync(ankiHelper, dataLayerManager, AnswerDedupeStore(this), exchangeLog)
+        mediaLibrary = MediaLibrary(this)
+        refreshImages()
 
         setContent {
             MaterialTheme {
-                PhoneScreen(state = uiState, currentVersion = BuildConfig.VERSION_NAME)
+                PhoneScreen(
+                    state = uiState,
+                    currentVersion = BuildConfig.VERSION_NAME,
+                    images = ImageActions(
+                        onImport = { importLauncher.launch(arrayOf("*/*")) },
+                        onLinkFolder = { folderLauncher.launch(null) },
+                        onUnlinkFolder = { unlinkFolder() },
+                        onClear = { clearImages() }
+                    )
+                )
             }
         }
 
@@ -144,6 +170,70 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun refreshImages(message: String? = uiState.imagesMessage) {
+        val folder = mediaLibrary.linkedFolder
+        uiState = uiState.copy(
+            importedImages = mediaLibrary.importedCount(),
+            linkedFolder = folder?.let { uri ->
+                runCatching { android.provider.DocumentsContract.getTreeDocumentId(uri).substringAfter(':') }.getOrNull() ?: "linked"
+            },
+            imagesMessage = message
+        )
+    }
+
+    private fun importImages(uri: android.net.Uri) {
+        uiState = uiState.copy(importing = true, imagesMessage = "Taking the images out of the export…")
+        lifecycleScope.launch {
+            val message = withContext(Dispatchers.IO) {
+                try {
+                    val report = MediaImport(mediaLibrary.importedDir).run {
+                        contentResolver.openInputStream(uri) ?: throw java.io.IOException("The file can't be opened.")
+                    }
+                    // Prepared copies may be of older versions of these files.
+                    mediaLibrary.clearPrepared()
+                    val mb = report.bytes / (1024 * 1024)
+                    "Imported ${report.images} image${if (report.images == 1) "" else "s"} ($mb MB)" +
+                        if (report.skipped > 0) "; ${report.skipped} skipped (not images, or too large)." else "."
+                } catch (e: Exception) {
+                    e.message ?: "The import failed."
+                }
+            }
+            uiState = uiState.copy(importing = false)
+            refreshImages(message)
+        }
+    }
+
+    private fun linkFolder(uri: android.net.Uri) {
+        try {
+            contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (e: SecurityException) {
+            refreshImages("That folder can't be kept: pick it again.")
+            return
+        }
+        mediaLibrary.linkedFolder?.let { old ->
+            if (old != uri) runCatching { contentResolver.releasePersistableUriPermission(old, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
+        mediaLibrary.linkedFolder = uri
+        mediaLibrary.clearPrepared()
+        refreshImages("Linked. Cards' images are read from this folder's collection.media.")
+    }
+
+    private fun unlinkFolder() {
+        mediaLibrary.linkedFolder?.let { old ->
+            runCatching { contentResolver.releasePersistableUriPermission(old, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
+        mediaLibrary.linkedFolder = null
+        mediaLibrary.clearPrepared()
+        refreshImages("Folder unlinked.")
+    }
+
+    private fun clearImages() {
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { mediaLibrary.clearImported() }
+            refreshImages("Imported images removed.")
+        }
+    }
+
     private companion object {
         const val WATCH_CHECK_INTERVAL_MS = 3_000L
     }
@@ -158,12 +248,67 @@ data class PhoneUiState(
     val lastExchange: String? = null,
     /** Grades from the watch waiting to go into AnkiDroid. */
     val queuedGrades: Int = 0,
-    val decks: List<DeckData> = emptyList()
+    val decks: List<DeckData> = emptyList(),
+    /** Images imported from an Anki export. */
+    val importedImages: Int = 0,
+    /** The linked AnkiDroid folder's path, if one is linked. */
+    val linkedFolder: String? = null,
+    val imagesMessage: String? = null,
+    val importing: Boolean = false
 )
+
+/** What the Images section's buttons do. */
+class ImageActions(
+    val onImport: () -> Unit = {},
+    val onLinkFolder: () -> Unit = {},
+    val onUnlinkFolder: () -> Unit = {},
+    val onClear: () -> Unit = {}
+)
+
+/** Where the watch's images come from, and the buttons to set that up. */
+@Composable
+fun ImagesSection(state: PhoneUiState, actions: ImageActions) {
+    Card(modifier = Modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text("Images for the watch", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(4.dp))
+            val sources = buildList {
+                if (state.importedImages > 0) add("${state.importedImages} imported")
+                state.linkedFolder?.let { add("folder: $it") }
+            }
+            Text(
+                text = if (sources.isEmpty()) {
+                    "None yet. AnkiDroid keeps its images where other apps can't read them, so give " +
+                        "AnkiWatch a copy: in AnkiDroid, export your decks with \"Include media\" and " +
+                        "\"Support older Anki versions\" ticked, then tap Import below."
+                } else "Images from: " + sources.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall
+            )
+            state.imagesMessage?.let {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = actions.onImport, enabled = !state.importing) {
+                    Text(if (state.importing) "Importing…" else "Import export file")
+                }
+                if (state.linkedFolder == null) {
+                    OutlinedButton(onClick = actions.onLinkFolder, enabled = !state.importing) { Text("Link folder") }
+                } else {
+                    OutlinedButton(onClick = actions.onUnlinkFolder, enabled = !state.importing) { Text("Unlink folder") }
+                }
+            }
+            if (state.importedImages > 0) {
+                TextButton(onClick = actions.onClear, enabled = !state.importing) { Text("Remove imported images") }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PhoneScreen(state: PhoneUiState, currentVersion: String = "") {
+fun PhoneScreen(state: PhoneUiState, currentVersion: String = "", images: ImageActions = ImageActions()) {
     Scaffold(
         topBar = {
             TopAppBar(title = { Text("AnkiWatch Phone") })
@@ -218,7 +363,9 @@ fun PhoneScreen(state: PhoneUiState, currentVersion: String = "") {
                     fontWeight = FontWeight.Bold
                 )
             }
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+            ImagesSection(state, images)
+            Spacer(modifier = Modifier.height(16.dp))
 
             if (state.decks.isNotEmpty()) {
                 Text(

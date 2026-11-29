@@ -31,7 +31,9 @@ data class PackCard(
     val extras: List<Pair<String, String>> = emptyList(),
     val modelName: String = "",
     /** The learning settings of the card's deck; null when the phone couldn't read them. */
-    val steps: DeckSteps? = null
+    val steps: DeckSteps? = null,
+    /** An Image Occlusion card; then the question/cloze fields are empty. */
+    val occlusion: OcclusionCard? = null
 ) {
     val key: CardKey get() = CardKey(noteId, cardOrd)
 }
@@ -46,8 +48,17 @@ data class OfflinePack(
     val deckName: String,
     /** When the phone built it (epoch millis). */
     val createdAt: Long,
-    val cards: List<PackCard>
+    val cards: List<PackCard>,
+    /** The images the cards show, each once. */
+    val media: List<MediaFile> = emptyList()
 )
+
+/** A media file: its name as cards refer to it, and its bytes (an image ready for the watch, or SVG text). */
+class MediaFile(val name: String, val bytes: ByteArray) {
+    override fun equals(other: Any?): Boolean = other is MediaFile && other.name == name && other.bytes.contentEquals(bytes)
+    override fun hashCode(): Int = name.hashCode() * 31 + bytes.contentHashCode()
+    override fun toString(): String = "MediaFile($name, ${bytes.size} bytes)"
+}
 
 /**
  * The bytes an [OfflinePack] travels and is stored as. Every distinct string is written
@@ -58,15 +69,19 @@ data class OfflinePack(
 object OfflinePackCodec {
 
     private const val MAGIC = 0x41575031 // "AWP1"
-    /** 2 adds each card's deck learning settings; 1 is still read. */
-    private const val VERSION = 2
+    /** 3 adds Image Occlusion cards and media files, 2 each card's deck learning settings; 1 and 2 are still read. */
+    private const val VERSION = 3
+    private const val VERSION_WITH_STEPS = 2
     private const val VERSION_WITHOUT_STEPS = 1
 
     /** Limits on what a pack may claim, checked before anything is allocated. */
     const val MAX_CARDS = 20_000
     const val MAX_STRINGS = 200_000
     const val MAX_STRING_BYTES = 4_000_000
-    const val MAX_UNPACKED_BYTES = 32_000_000L
+    const val MAX_UNPACKED_BYTES = 80_000_000L
+    const val MAX_MEDIA_FILES = 5_000
+    const val MAX_IMAGE_SIDE = 1_000_000
+    const val MAX_MEDIA_BYTES = 40_000_000
     private const val MAX_LABELS = 16
     private const val MAX_EXTRAS = 64
     private const val MAX_SETTINGS = 4_096
@@ -80,7 +95,15 @@ object OfflinePackCodec {
             card.nextReviewTimes.forEach { ref(it) }
             ref(card.question); ref(card.answer); ref(card.clozeContent); ref(card.modelName)
             card.extras.forEach { (label, value) -> ref(label); ref(value) }
+            card.occlusion?.let { o ->
+                ref(o.image); ref(o.shapes); o.questionMask?.let { ref(it) }; o.answerMask?.let { ref(it) }; ref(o.header)
+                o.extras.forEach { (label, value) -> ref(label); ref(value) }
+            }
         }
+        pack.media.forEach { ref(it.name) }
+        require(pack.media.size <= MAX_MEDIA_FILES) { "too many media files (${pack.media.size})" }
+        require(pack.media.sumOf { it.bytes.size.toLong() } <= MAX_MEDIA_BYTES) { "media too large" }
+        require(pack.media.map { it.name }.toSet().size == pack.media.size) { "a media file twice" }
         require(pack.cards.size <= MAX_CARDS) { "too many cards (${pack.cards.size})" }
         require(strings.size <= MAX_STRINGS) { "too many distinct strings (${strings.size})" }
         // Each deck's settings once; cards refer to them by number, -1 for none.
@@ -132,6 +155,27 @@ object OfflinePackCodec {
                 card.extras.forEach { (label, value) -> out.writeInt(ref(label)); out.writeInt(ref(value)) }
                 out.writeInt(ref(card.modelName))
                 out.writeInt(card.steps?.let { settings.getValue(it) } ?: -1)
+                val o = card.occlusion
+                out.writeBoolean(o != null)
+                if (o != null) {
+                    require(o.extras.size <= MAX_EXTRAS) { "too many extras" }
+                    out.writeInt(ref(o.image))
+                    out.writeInt(ref(o.shapes))
+                    out.writeInt(o.clozeNumber)
+                    out.writeInt(o.questionMask?.let { ref(it) } ?: -1)
+                    out.writeInt(o.answerMask?.let { ref(it) } ?: -1)
+                    out.writeInt(ref(o.header))
+                    out.writeByte(o.extras.size)
+                    o.extras.forEach { (label, value) -> out.writeInt(ref(label)); out.writeInt(ref(value)) }
+                    out.writeInt(o.imageWidth)
+                    out.writeInt(o.imageHeight)
+                }
+            }
+            out.writeInt(pack.media.size)
+            for (file in pack.media) {
+                out.writeInt(ref(file.name))
+                out.writeInt(file.bytes.size)
+                out.write(file.bytes)
             }
         }
         return bytes.toByteArray()
@@ -141,8 +185,9 @@ object OfflinePackCodec {
         DataInputStream(Capped(GZIPInputStream(ByteArrayInputStream(bytes)), MAX_UNPACKED_BYTES)).use { input ->
             if (input.readInt() != MAGIC) throw corrupt("not an offline pack")
             val version = input.readUnsignedByte()
-            if (version != VERSION && version != VERSION_WITHOUT_STEPS) throw corrupt("unknown version $version")
-            val withSteps = version == VERSION
+            if (version !in VERSION_WITHOUT_STEPS..VERSION) throw corrupt("unknown version $version")
+            val withSteps = version >= VERSION_WITH_STEPS
+            val withMedia = version >= VERSION
             val id = input.readLong()
             val deckId = input.readLong()
             val createdAt = input.readLong()
@@ -194,12 +239,46 @@ object OfflinePackCodec {
                     in settings.indices -> settings[index]
                     else -> throw corrupt("deck settings $index of ${settings.size}")
                 }
+                val occlusion = if (withMedia && input.readBoolean()) {
+                    fun optional(): String? = when (val index = input.readInt()) {
+                        -1 -> null
+                        in strings.indices -> strings[index]
+                        else -> throw corrupt("string $index of ${strings.size}")
+                    }
+                    OcclusionCard(
+                        image = str(),
+                        shapes = str(),
+                        clozeNumber = input.readInt(),
+                        questionMask = optional(),
+                        answerMask = optional(),
+                        header = str(),
+                        extras = List(count(input.readUnsignedByte(), MAX_EXTRAS, "extras")) { str() to str() },
+                        imageWidth = count(input.readInt(), MAX_IMAGE_SIDE, "image width"),
+                        imageHeight = count(input.readInt(), MAX_IMAGE_SIDE, "image height")
+                    )
+                } else null
                 cards.add(
-                    PackCard(noteId, cardOrd, buttonCount, labels, question, answer, clozeContent, clozeNumber, extras, modelName, steps)
+                    PackCard(noteId, cardOrd, buttonCount, labels, question, answer, clozeContent, clozeNumber, extras, modelName, steps, occlusion)
                 )
             }
+            val media = ArrayList<MediaFile>()
+            if (withMedia) {
+                val files = count(input.readInt(), MAX_MEDIA_FILES, "media files")
+                var total = 0L
+                val names = HashSet<String>()
+                repeat(files) {
+                    val name = str()
+                    val size = count(input.readInt(), MAX_MEDIA_BYTES, "media bytes")
+                    total += size
+                    if (total > MAX_MEDIA_BYTES) throw corrupt("media too large")
+                    if (!names.add(name)) throw corrupt("media file $name twice")
+                    val bytes = ByteArray(size)
+                    input.readFully(bytes)
+                    media.add(MediaFile(name, bytes))
+                }
+            }
             if (input.read() != -1) throw corrupt("data after the last card")
-            OfflinePack(id, deckId, deckName, createdAt, cards)
+            OfflinePack(id, deckId, deckName, createdAt, cards, media)
         }
     } catch (e: IllegalArgumentException) {
         throw e

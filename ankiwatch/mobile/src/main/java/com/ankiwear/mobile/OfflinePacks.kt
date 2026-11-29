@@ -17,7 +17,9 @@ internal fun buildOfflinePack(
     deckId: Long,
     deckName: String,
     limit: Int = Wire.OFFLINE_CARD_LIMIT,
-    now: Long = System.currentTimeMillis()
+    now: Long = System.currentTimeMillis(),
+    /** Where the cards' images come from; null leaves them out. */
+    media: MediaLibrary? = null
 ): OfflinePack {
     anki.setSelectedDeck(deckId)
     val cards = anki.getScheduledCards(deckId, limit)
@@ -26,15 +28,18 @@ internal fun buildOfflinePack(
     val stepsByDeck = anki.getDeckSteps()
     // Usually every deck shares one preset: then no card needs looking up.
     val shared = stepsByDeck.values.distinct().let { if (it.size <= 1) it.firstOrNull() else null }
+    val fitted = cards.map { card -> card.fitted().let { media?.sized(it) ?: it } }
     return OfflinePack(
         id = Random.nextLong(),
         deckId = deckId,
         deckName = deckName,
         createdAt = now,
-        cards = cards.map { card ->
+        // The images in card order, until the download's budget is spent.
+        media = media?.forWatch(fitted.flatMap { it.media() }, Wire.OFFLINE_MEDIA_BYTES).orEmpty(),
+        cards = fitted.map { card ->
             val steps = if (stepsByDeck.size <= 1 || shared != null) shared
             else stepsByDeck[anki.getCardDeckId(card.noteId, card.cardOrd) ?: deckId] ?: stepsByDeck[deckId]
-            card.fitted().toPackCard(steps)
+            card.toPackCard(steps)
         }
     )
 }
@@ -50,5 +55,6 @@ internal fun CardData.toPackCard(steps: DeckSteps? = null) = PackCard(
     clozeNumber = cloze?.clozeNumber ?: 0,
     extras = cloze?.extras.orEmpty(),
     modelName = cloze?.modelName.orEmpty(),
-    steps = steps
+    steps = steps,
+    occlusion = occlusion
 )

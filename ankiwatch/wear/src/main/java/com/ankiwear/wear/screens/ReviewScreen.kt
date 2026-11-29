@@ -66,6 +66,7 @@ import com.ankiwatch.core.Block
 import com.ankiwatch.core.BlockKind
 import com.ankiwatch.core.CardRenderer
 import com.ankiwatch.core.ClozeParser
+import com.ankiwatch.core.OcclusionCard
 import com.ankiwatch.core.ParsedField
 import com.ankiwatch.core.RenderOptions
 import com.ankiwatch.core.RenderedField
@@ -185,9 +186,12 @@ fun ReviewScreen(
     val currentReveal by rememberUpdatedState(reveal)
     val currentGrade by rememberUpdatedState(grade)
     val currentLayout by rememberUpdatedState(layout)
+    // An image opened on the whole screen; the side button closes it first.
+    var zoom by remember(revisionKey) { mutableStateOf<ZoomTarget?>(null) }
     DisposableEffect(revisionKey) {
         val handler: (Press) -> Unit = { press ->
             when {
+                zoom != null -> zoom = null
                 hasAnswered -> Unit
                 !showAnswer -> currentReveal()
                 press == Press.LONG -> currentGrade(currentLayout.again)
@@ -205,6 +209,7 @@ fun ReviewScreen(
     val currentBury by rememberUpdatedState(bury)
 
     val insets = rememberScreenInsets()
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -255,6 +260,7 @@ fun ReviewScreen(
             insets = insets,
             // Under the answer rather than above the buttons: the card keeps the room.
             footer = if (showAnswer) layout.holdCaption(card.nextReviewTimes) else null,
+            onOpenImage = { zoom = it },
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -273,6 +279,10 @@ fun ReviewScreen(
         }
         Spacer(modifier = Modifier.height(insets.bottom))
     }
+    // On top, and taking every touch, so nothing on the card underneath (double tap = bury)
+    // reacts while zooming.
+    zoom?.let { target -> ZoomViewer(target, onClose = { zoom = null }) }
+    }
 }
 
 /** A card parsed once, rendered again for each side and toggle state. */
@@ -281,7 +291,8 @@ class ParsedCard private constructor(
     private val question: ParsedField?,
     private val answer: ParsedField?,
     private val clozeNumber: Int,
-    private val extras: List<Pair<String, ParsedField>>
+    private val extras: List<Pair<String, ParsedField>>,
+    private val occlusion: OcclusionCard? = null
 ) {
     fun render(showAnswer: Boolean, toggled: Set<Int>): CardView {
         val body = if (main != null) {
@@ -294,12 +305,25 @@ class ParsedCard private constructor(
             extras.map { (label, field) -> label to CardRenderer.render(field, RenderOptions(plainClozes = true)) }
                 .filter { it.second.blocks.isNotEmpty() }
         } else emptyList()
-        return CardView(body, shownExtras, isCloze = main != null)
+        return CardView(body, shownExtras, isCloze = main != null, occlusion = occlusion, revealed = showAnswer)
     }
 
     companion object {
         fun from(card: CardData): ParsedCard {
             val cloze = card.cloze
+            val occlusion = card.occlusion
+            if (occlusion != null) {
+                // The header above the image on both sides; the extras under the answer.
+                val header = ClozeParser.parse(occlusion.header)
+                return ParsedCard(
+                    main = null,
+                    question = header,
+                    answer = header,
+                    clozeNumber = 0,
+                    extras = occlusion.extras.map { (label, value) -> label to ClozeParser.parse(value) },
+                    occlusion = occlusion
+                )
+            }
             return if (cloze != null && cloze.content.isNotBlank()) {
                 ParsedCard(
                     main = ClozeParser.parse(cloze.content),
@@ -325,7 +349,10 @@ class ParsedCard private constructor(
 class CardView(
     val body: RenderedField,
     val extras: List<Pair<String, RenderedField>>,
-    val isCloze: Boolean
+    val isCloze: Boolean,
+    /** An Image Occlusion card's image and shapes, drawn under [body] (its header). */
+    val occlusion: OcclusionCard? = null,
+    val revealed: Boolean = false
 ) {
     val genuineIds: Set<Int> = body.blocks.flatMap { b ->
         b.runs.mapNotNull { r -> r.cloze?.takeIf { it.state.isGenuine }?.id }
@@ -367,6 +394,8 @@ private sealed class Line {
     class Extra(val extraIndex: Int, val block: Block) : Line()
     class Footer(val text: String) : Line()
     object Empty : Line()
+    /** An Image Occlusion card's image with its shapes. */
+    class Occlusion(val card: OcclusionCard, val revealed: Boolean) : Line()
 }
 
 @Composable
@@ -383,6 +412,8 @@ private fun CardBody(
     onUndo: (() -> Unit)?,
     insets: ScreenInsets,
     footer: String?,
+    /** Opens an image on the whole screen. */
+    onOpenImage: (ZoomTarget) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val body = rendered.body
@@ -396,7 +427,7 @@ private fun CardBody(
     var openExtras by remember(revisionKey) { mutableStateOf(emptySet<Int>()) }
     val rows = remember(rendered, focused, footer, canBury, canUndo, openExtras) {
         buildList {
-            if (body.blocks.isEmpty()) add(Line.Empty)
+            if (body.blocks.isEmpty() && rendered.occlusion == null) add(Line.Empty)
             if (focused) {
                 var previous = -1
                 for (i in focus!!) {
@@ -407,6 +438,7 @@ private fun CardBody(
             } else {
                 body.blocks.forEach { add(Line.Body(it)) }
             }
+            rendered.occlusion?.let { add(Line.Occlusion(it, rendered.revealed)) }
             if (canFocus || canBury || canUndo) {
                 add(Line.Actions(if (canFocus) body.blocks.size - focus!!.size else null, focused, canBury, canUndo))
             }
@@ -424,7 +456,7 @@ private fun CardBody(
     // divider. Null: read from the top.
     val span = remember(rows, showAnswer) {
         val answerStart = if (!rendered.isCloze && showAnswer) body.answerStartBlock() else -1
-        fun isTarget(row: Line) = row is Line.Body &&
+        fun isTarget(row: Line) = row is Line.Occlusion || row is Line.Body &&
             (if (answerStart >= 0) row.block.index >= answerStart else rendered.isCloze && row.block.containsGenuine)
         val first = rows.indexOfFirst(::isTarget)
         if (first < 0) null else first..rows.indexOfLast(::isTarget)
@@ -461,8 +493,11 @@ private fun CardBody(
     ) {
         items(rows) { row ->
             when (row) {
-                is Line.Body -> BlockView(row.block, onToggle, onTapContent, Modifier.testTag(ReviewTags.block(row.block.index)))
-                is Line.Extra -> BlockView(row.block, onToggle, null, Modifier.testTag(ReviewTags.extraBlock(row.extraIndex, row.block.index)), fontSize = 13)
+                is Line.Body -> BlockView(row.block, onToggle, onTapContent, Modifier.testTag(ReviewTags.block(row.block.index)), onOpenImage = onOpenImage)
+                is Line.Extra -> BlockView(row.block, onToggle, null, Modifier.testTag(ReviewTags.extraBlock(row.extraIndex, row.block.index)), fontSize = 13, onOpenImage = onOpenImage)
+                is Line.Occlusion -> OcclusionImage(row.card, row.revealed, Modifier.padding(vertical = 2.dp)) { art ->
+                    onOpenImage(ZoomTarget(row.card.image, art))
+                }
                 Line.Gap -> Text(
                     text = "⋯",
                     color = MaterialTheme.colors.onSurfaceVariant,
@@ -645,8 +680,14 @@ private fun BlockView(
     onToggle: (Int) -> Unit,
     onTap: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    fontSize: Int = 15
+    fontSize: Int = 15,
+    onOpenImage: (ZoomTarget) -> Unit = {}
 ) {
+    val image = block.image
+    if (block.kind == BlockKind.IMAGE && image != null) {
+        CardImage(image, null, modifier.padding(vertical = 2.dp)) { onOpenImage(ZoomTarget(image, null)) }
+        return
+    }
     if (block.kind == BlockKind.RULE) {
         Box(
             modifier = modifier

@@ -64,18 +64,49 @@ class NotePlannerTest {
     }
 
     @Test
-    fun imageOcclusionKeepsItsTemplate() {
+    fun imageOcclusionIsDrawnOnTheWatch() {
         // AnkiDroid's stock Image Occlusion type, as listed by its provider.
         val plan = NotePlanner.plan(
             NotePlanner.MODEL_TYPE_CLOZE,
             listOf("Occlusion", "Image", "Header", "Back Extra", "Comments"),
             listOf(
                 "{{c1::image-occlusion:rect:left=.1:top=.2:width=.3:height=.1:oi=1}}",
-                "<img src=\"diagram.png\">", "Organs", "", ""
+                "<img src=\"diagram.png\">", "Organs", "", "Seen in lab 3"
             ),
             cardOrd = 0
         )
+        assertEquals(
+            NotePlanner.Plan.Occlusion(OcclusionCard("diagram.png", "{{c1::image-occlusion:rect:left=.1:top=.2:width=.3:height=.1:oi=1}}", 1, null, null, "Organs", listOf("Comments" to "Seen in lab 3"))),
+            plan
+        )
+    }
+
+    @Test
+    fun imageOcclusionWithoutItsImageKeepsItsTemplate() {
+        val plan = NotePlanner.plan(
+            NotePlanner.MODEL_TYPE_CLOZE,
+            listOf("Occlusion", "Image", "Header"),
+            listOf("{{c1::image-occlusion:rect:left=.1:top=.2:width=.3:height=.1:oi=1}}", "", "Organs"),
+            cardOrd = 0
+        )
         assertTrue(plan is NotePlanner.Plan.Text)
+    }
+
+    @Test
+    fun imageOcclusionEnhancedUsesItsMasks() {
+        // The add-on's note type: a standard type with masks as SVG files.
+        val names = listOf("ID (hidden)", "Header", "Image", "Question Mask", "Footer", "Remarks", "Sources", "Extra 1", "Extra 2", "Answer Mask", "Original Mask")
+        val values = listOf(
+            "abc-1", "Heart", "<img src=\"heart.jpg\" />", "<img src=\"abc-1-Q.svg\" />", "", "Remember the valves", "", "", "",
+            "<img src=\"abc-1-A.svg\" />", "<img src=\"abc-O.svg\" />"
+        )
+        assertEquals(
+            NotePlanner.Plan.Occlusion(OcclusionCard("heart.jpg", "", 0, "abc-1-Q.svg", "abc-1-A.svg", "Heart", listOf("Remarks" to "Remember the valves"))),
+            NotePlanner.plan(NotePlanner.MODEL_TYPE_STANDARD, names, values, 0)
+        )
+        // Masks that aren't SVG files, or no image: the template.
+        assertTrue(NotePlanner.plan(0, names, values.toMutableList().also { it[2] = "" }, 0) is NotePlanner.Plan.Text)
+        assertTrue(NotePlanner.plan(0, names, values.toMutableList().also { it[3] = "<img src=x.png>"; it[9] = "" }, 0) is NotePlanner.Plan.Text)
     }
 
     @Test

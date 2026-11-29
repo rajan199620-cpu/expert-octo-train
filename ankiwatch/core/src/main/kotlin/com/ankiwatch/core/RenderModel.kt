@@ -1,7 +1,11 @@
 package com.ankiwatch.core
 
 /** What a block of rendered text is, so the watch can style it. */
-enum class BlockKind { TEXT, HEADING, SUBHEADING, RULE }
+enum class BlockKind {
+    TEXT, HEADING, SUBHEADING, RULE,
+    /** A media image ([Block.image]); its one run is the "[image]" label text tools read. */
+    IMAGE
+}
 
 /** Colour role of a heading, taken from the Enhanced Cloze layout classes. */
 enum class Accent { NONE, BLUE, RED, GREEN, YELLOW }
@@ -59,7 +63,9 @@ data class Block(
     /** The `<hr id=answer>` divider Anki puts between question and answer. */
     val isAnswerStart: Boolean,
     /** Earlier blocks that give this one its context: section heading, column title, parent list items. */
-    val context: List<Int>
+    val context: List<Int>,
+    /** An [BlockKind.IMAGE] block's media file name, as the card's `<img src>` gives it. */
+    val image: String? = null
 ) {
     val text: String get() = runs.joinToString("") { it.text }
 }

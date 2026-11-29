@@ -613,6 +613,102 @@ class AnkiDroidIntegrationTest {
         assertEquals(dueLabels(live), dueLabels(offline))
     }
 
+    /** A PNG of [w]×[h]: left half blue, right half see-through (as pasted diagrams often are). */
+    private fun png(w: Int, h: Int): ByteArray {
+        val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(bitmap).drawRect(0f, 0f, w / 2f, h.toFloat(), android.graphics.Paint().apply { color = 0xFF2040C0.toInt() })
+        val out = java.io.ByteArrayOutputStream()
+        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        return out.toByteArray()
+    }
+
+    private fun size(bytes: ByteArray): Pair<Int, Int> {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+        return o.outWidth to o.outHeight
+    }
+
+    /**
+     * An Image Occlusion note (Anki's own kind: shapes as clozes, the image in another field)
+     * reaches the watch as occlusion cards, one per shape, with its image shrunk for the watch,
+     * live and in an offline download; a cloze card's image goes along too.
+     */
+    @Test
+    fun imageOcclusionCardsAndImagesReachTheWatch() {
+        val nano = System.nanoTime()
+        val image = "io-ci-$nano.png"
+        val diagram = "diagram-ci-$nano.png"
+        val library = MediaLibrary(context)
+        library.importedDir.mkdirs()
+        java.io.File(library.importedDir, image).writeBytes(png(2400, 1600))
+        java.io.File(library.importedDir, diagram).writeBytes(png(300, 200))
+        val deckId = createDeck("AnkiWatch IO $nano")
+        val model = stockCloze()
+        val shapes = "{{c1::image-occlusion:rect:left=.1:top=.1:width=.3:height=.2:oi=1}}" +
+            "{{c2::image-occlusion:ellipse:left=.5:top=.5:rx=.1:ry=.1:oi=1}}"
+        val noteId = addNote(model, deckId, listOf(shapes, "<img src=\"$image\">") + List(model.fields.size - 2) { "" })
+        addNote(model, deckId, listOf("Heart <img src=\"$diagram\"> has {{c1::four}} chambers", "") + List(model.fields.size - 2) { "" })
+
+        helper.setSelectedDeck(deckId)
+        val cards = helper.getScheduledCards(deckId, limit = 10)
+        assertEquals(3, cards.size)
+        val io = cards.filter { it.noteId == noteId }
+        assertEquals(2, io.size)
+        for (card in io) {
+            val o = card.occlusion
+            assertNotNull("not an occlusion card: $card", o)
+            assertEquals(image, o!!.image)
+            assertEquals(card.cardOrd + 1, o.clozeNumber)
+            assertEquals(shapes, o.shapes)
+            assertTrue(o.asksSomething)
+            assertEquals(listOf(image), card.media())
+        }
+        val cloze = cards.single { it.noteId != noteId }
+        assertEquals(listOf(diagram), cloze.media())
+
+        val start = SystemClock.uptimeMillis()
+        val media = library.forWatch(cards.flatMap { it.media() }, Wire.LIVE_MEDIA_BYTES)
+        val firstMs = SystemClock.uptimeMillis() - start
+        assertEquals(setOf(image, diagram), media.map { it.name }.toSet())
+        val (w, h) = size(media.first { it.name == image }.bytes)
+        assertEquals(MediaLibrary.MAX_SIDE, w)
+        assertEquals(640, h)
+        // A second time comes from the prepared copy.
+        val again = SystemClock.uptimeMillis()
+        assertEquals(media, library.forWatch(cards.flatMap { it.media() }, Wire.LIVE_MEDIA_BYTES))
+        Log.i(TAG, "images: prepared in ${firstMs}ms, again in ${SystemClock.uptimeMillis() - again}ms, ${media.sumOf { it.bytes.size }} bytes")
+
+        val pack = buildOfflinePack(helper, deckId, "IO", media = library)
+        assertEquals(setOf(image, diagram), pack.media.map { it.name }.toSet())
+        assertEquals(2, pack.cards.count { it.occlusion != null })
+        assertEquals(pack, OfflinePackCodec.decode(OfflinePackCodec.encode(pack)))
+        // Without a library the download still works, just without images.
+        assertTrue(buildOfflinePack(helper, deckId, "IO").media.isEmpty())
+    }
+
+    /** Shrinking for the watch on Android's own decoders: sizes, transparency, junk, huge. */
+    @Test
+    fun imagesAreShrunkForTheWatch() {
+        val rnd = Random(3)
+        repeat(20) {
+            val w = rnd.nextInt(1, 3000)
+            val h = rnd.nextInt(1, 3000)
+            val out = MediaLibrary.shrink(png(w, h))!!
+            val (sw, sh) = size(out)
+            assertTrue("$w×$h → $sw×$sh", maxOf(sw, sh) <= MediaLibrary.MAX_SIDE)
+            if (maxOf(w, h) <= MediaLibrary.MAX_SIDE) assertEquals("$w×$h kept its size", w to h, sw to sh)
+            // The shape is kept (within a pixel of rounding).
+            assertTrue("$w×$h → $sw×$sh", kotlin.math.abs(sw.toFloat() / sh - w.toFloat() / h) <= maxOf(w.toFloat() / h, 1f) * 0.05f + 1f / minOf(sw, sh))
+        }
+        for (junk in listOf(ByteArray(0), ByteArray(100) { it.toByte() }, "<svg/>".toByteArray(), png(10, 10).copyOf(30))) {
+            assertEquals(null, MediaLibrary.shrink(junk))
+        }
+        val start = SystemClock.uptimeMillis()
+        val huge = MediaLibrary.shrink(png(6000, 4000))!!
+        assertEquals(MediaLibrary.MAX_SIDE, size(huge).first)
+        Log.i(TAG, "6000×4000 shrunk in ${SystemClock.uptimeMillis() - start}ms to ${huge.size} bytes")
+    }
+
     @Test
     fun queuedGradesGoInOnceAndInTheOrderGiven() {
         val deck = deckWith("AnkiWatch order ${System.nanoTime()}", listOf("x {{c1::one}}", "y {{c1::two}}", "z {{c1::three}}"))
