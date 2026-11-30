@@ -298,7 +298,9 @@ fun ImagesSection(state: PhoneUiState, actions: ImageActions) {
                     "None yet. AnkiDroid keeps its images where other apps can't read them, so give " +
                         "AnkiWatch a copy: in AnkiDroid, export your decks with \"Include media\" and " +
                         "\"Support older Anki versions\" ticked, then tap Import below."
-                } else "Images from: " + sources.joinToString(" · "),
+                } else "Images from: " + sources.joinToString(" · ") +
+                    // A linked folder is read live; imported images are only those of that export.
+                    if (state.linkedFolder == null) ". Images of cards you add later come with your next import." else "",
                 style = MaterialTheme.typography.bodySmall
             )
             state.imagesMessage?.let {

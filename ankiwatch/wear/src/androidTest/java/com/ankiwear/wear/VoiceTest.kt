@@ -289,6 +289,86 @@ class VoiceTest {
         }
     }
 
+    private suspend fun packItems(): Int {
+        val buffer = data.getDataItems(packPath).await()
+        return try {
+            buffer.count
+        } finally {
+            buffer.release()
+        }
+    }
+
+    /**
+     * A big download takes minutes, and the watch screen goes off meanwhile, pausing the app:
+     * the download lands while nobody listens. It is stored when the app comes back.
+     */
+    @Test
+    fun aDownloadThatArrivedWhilePausedIsStoredOnReturn() {
+        assumeTrue("The Wear OS Data Layer isn't available on this device", dataLayerHere())
+        runBlocking {
+            data.deleteDataItems(packPath).await()
+            val store = OfflineStore(dir)
+            val client = DataLayerClient(context, store, sendToPhone = { _, _ -> true })
+            try {
+                client.requestOfflinePack(decks[0])
+                assertTrue(client.download.value is Download.Waiting)
+                // Lands while the app is paused: its listener isn't registered.
+                sendPack(decks[0], packId = 700)
+                // Back on screen.
+                client.register()
+                waitUntil("the download stored on return") { client.download.value is Download.Ready }
+                assertEquals(listOf(700L), store.summaries().map { it.packId })
+                val until = SystemClock.uptimeMillis() + 20_000
+                while (packItems() > 0) {
+                    assertTrue("the download's item stayed in the Data Layer", SystemClock.uptimeMillis() < until)
+                    delay(50)
+                }
+                // Coming back again finds nothing new.
+                client.unregister()
+                client.register()
+                delay(300)
+                assertTrue("${client.download.value}", client.download.value is Download.Ready)
+                assertEquals(listOf(700L), store.summaries().map { it.packId })
+            } finally {
+                client.unregister()
+            }
+        }
+    }
+
+    /**
+     * On a cold start the app both comes back (resume) and starts up (the stored Data Layer
+     * read): each finds a download that landed meanwhile. It is stored once, and the next
+     * queued deck asked for once, since two downloads in flight would overwrite each other.
+     */
+    @Test
+    fun aDownloadFoundTwiceAtStartIsStoredOnceAndTheNextAskedForOnce() {
+        assumeTrue("The Wear OS Data Layer isn't available on this device", dataLayerHere())
+        runBlocking {
+            data.deleteDataItems(packPath).await()
+            val asked = Collections.synchronizedList(mutableListOf<Long>())
+            val store = OfflineStore(dir)
+            val client = DataLayerClient(context, store, sendToPhone = { path, bytes ->
+                if (path == Wire.PATH_REQUEST_OFFLINE) asked += DataMap.fromByteArray(bytes).getLong(Wire.KEY_DECK_ID)
+                true
+            })
+            try {
+                val wanted = decks.take(3)
+                client.requestOfflinePacks(wanted)
+                assertEquals(listOf(wanted[0].id), asked.toList())
+                sendPack(wanted[0], packId = 800)
+                client.register()
+                client.loadCachedData()
+                waitUntil("the request for the second deck") { asked.size >= 2 }
+                delay(500)
+                assertEquals(wanted.take(2).map { it.id }, asked.toList())
+                assertEquals(listOf(800L), store.summaries().map { it.packId })
+                assertTrue("${client.download.value}", client.download.value is Download.Waiting)
+            } finally {
+                client.unregister()
+            }
+        }
+    }
+
     @Test
     fun aFailedDownloadStopsTheRestAndSaysHowMany() {
         runBlocking {

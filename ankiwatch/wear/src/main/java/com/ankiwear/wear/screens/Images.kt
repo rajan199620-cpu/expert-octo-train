@@ -140,7 +140,8 @@ fun CardImage(name: String, art: VectorArt?, modifier: Modifier = Modifier, onCl
         when (picture) {
             Picture.Loading -> Box(Modifier.fillMaxWidth().aspectRatio(2f))
             Picture.Missing -> Text(
-                text = "🖼 Image not on the watch yet",
+                // It may never come: the phone only has the images of its last import.
+                text = "🖼 Image not on the watch yet. Still missing later? Import a new export in the phone app.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -185,7 +186,7 @@ fun OcclusionImage(card: OcclusionCard, revealed: Boolean, modifier: Modifier = 
             val art = m.art
             if (!revealed && card.asksSomething && art?.coversSomething() != true) {
                 Text(
-                    text = "The mask for this card isn't on the watch yet, so its image stays hidden. Show the answer, or open the deck with the phone nearby.",
+                    text = "This card's mask isn't on the watch, so its image stays hidden. Show the answer, or open the deck with the phone nearby. Still missing then? Import a new export in the phone app.",
                     fontSize = 11.sp,
                     color = MaterialTheme.colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,

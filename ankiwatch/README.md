@@ -56,7 +56,8 @@ For a walk, the gym or a class: download a deck while the phone is near, then re
 the watch for as long as you like, with the phone at home or switched off.
 
 1. **Download** (phone nearby): Decks → **Offline review** → **Download a deck**, and pick
-   the deck (a parent deck brings its subdecks). It takes a few seconds.
+   the deck (a parent deck brings its subdecks). It takes a few seconds, or a minute or two
+   for a deck with many images; the watch screen may go off meanwhile.
    Or tap **🎤 Say a deck** and say it: *"prelims DPSP"* downloads Prelims' DPSP, never
    Mains'; *"both DPSP from prelims and mains"* or *"GS1 and GS4"* downloads each of them, one
    after another. Number words, "G S", "general studies" and roman numerals are understood
@@ -253,7 +254,9 @@ Never commit the keystore; this repository is public.
   Occlusion Enhanced masks (every path command, transforms, styles; random and huge input
   never throws or grows without bound), and offline downloads carrying images (damaged ones
   refused). Importing an Anki export: names that would escape the folder, the newer export
-  format, damaged and random archives.
+  format, damaged and random archives; the import kept by the app, not the screen (the phone
+  turned mid-import), one at a time. A card's images and masks go to the watch together or
+  not at all, whatever room is left (2,000 random budgets).
   Saying a deck: dozens of real phrasings, same-named decks told apart by their parents,
   several decks in one phrase, names with "and" in them, every deck of random collections
   found by its spoken name, random garbage, and 4,000 decks answered in milliseconds.
@@ -272,7 +275,10 @@ Never commit the keystore; this repository is public.
   over on the question side and open on the answer side (25 random notes, both kinds), the
   image never shown when its mask is missing or hides nothing, the zoom view (double taps
   there never bury; the bezel scrolls the card again after it closes), and the image store's
-  size cap, which never drops an offline download's images. Offline review with no phone and a fake clock (learning cards coming back with
+  size cap, which never drops an offline download's images. A download that can't be saved
+  (the watch full) leaves the previous one whole: its cards, its progress and its images. A
+  download that lands while the app is paused (the screen off) is stored when it comes back,
+  once, even when found twice at start-up, with the next queued deck asked for once. Offline review with no phone and a fake clock (learning cards coming back with
   their times on the buttons,
   waiting, *Show it now*, side button, Bury, a restart mid-session), a 100-card random
   offline session, the Offline screen's states, and the watch's download store (restarts,

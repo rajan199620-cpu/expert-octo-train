@@ -163,6 +163,10 @@ class DataLayerClient(
     val heldAnswer: StateFlow<HeldAnswer?> = _heldAnswer.asStateFlow()
     private val holdLock = Mutex()
     private val decksLock = Mutex()
+
+    /** One download stored at a time; [lastPackDigest] is the last one's, so none is stored twice. */
+    private val packLock = Mutex()
+    private var lastPackDigest: String? = null
     private var decksShownTime = Long.MIN_VALUE
     private var holdJob: Job? = null
 
@@ -229,6 +233,25 @@ class DataLayerClient(
     fun register() {
         dataClient.addListener(this)
         messageClient.addListener(this)
+        // Listeners only hear of changes while registered: a download that came while the app
+        // was paused (a big one takes minutes, and the screen goes off meanwhile) is taken now.
+        if (offlineStore != null) ioScope.launch { importArrivedPacks() }
+    }
+
+    /** Stores any download waiting in the Data Layer: one that arrived while nobody listened. */
+    private suspend fun importArrivedPacks() {
+        val items = try {
+            val buffer = dataClient.getDataItems(prefixUri(Wire.PATH_OFFLINE_PACK)).await()
+            try {
+                buffer.map { it.freeze() }
+            } finally {
+                buffer.release()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't look for downloads that arrived meanwhile: ${e.message}")
+            return
+        }
+        items.forEach { importPack(it) }
     }
 
     fun unregister() {
@@ -416,31 +439,52 @@ class DataLayerClient(
     private fun prefixUri(path: String): Uri =
         Uri.Builder().scheme(PutDataRequest.WEAR_URI_SCHEME).path(path).build()
 
-    /** Stores a download from the phone and removes its DataItem (the cards can be large). */
+    /**
+     * Stores a download from the phone and removes its DataItem (the cards can be large). The
+     * same one can come twice, as it arrives and again when the app comes back (or starts):
+     * it is stored once.
+     */
     private suspend fun importPack(item: DataItem) {
-        val store = offlineStore ?: return
-        val waited: Boolean
-        try {
-            val map = DataMapItem.fromDataItem(item).dataMap
-            val asset = map.getAsset(Wire.KEY_PACK) ?: throw IOException("the download holds no cards")
-            val bytes = dataClient.getFdForAsset(asset).await().inputStream.use { it.readBytes() }
-            val summary = store.import(bytes)
-            Log.d(TAG, "Stored offline download for ${summary.deckName}: ${summary.total} cards")
-            waited = _download.value is Download.Waiting
-            if (waited) _download.value = Download.Ready(summary)
-            offlineChanged()
+        packLock.withLock {
+            val store = offlineStore ?: return
+            val waited: Boolean
             try {
-                dataClient.deleteDataItems(item.uri).await()
+                val map = DataMapItem.fromDataItem(item).dataMap
+                val asset = map.getAsset(Wire.KEY_PACK) ?: throw IOException("the download holds no cards")
+                if (asset.digest != null && asset.digest == lastPackDigest) return
+                val bytes = dataClient.getFdForAsset(asset).await().inputStream.use { it.readBytes() }
+                val summary = store.import(bytes)
+                lastPackDigest = asset.digest
+                Log.d(TAG, "Stored offline download for ${summary.deckName}: ${summary.total} cards")
+                waited = _download.value is Download.Waiting
+                if (waited) _download.value = Download.Ready(summary)
+                offlineChanged()
+                try {
+                    dataClient.deleteDataItems(item.uri).await()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Couldn't remove the download's DataItem: ${e.message}")
+                }
             } catch (e: Exception) {
-                Log.w(TAG, "Couldn't remove the download's DataItem: ${e.message}")
+                Log.e(TAG, "Offline download failed", e)
+                // A damaged download never becomes readable: dropped, rather than read again
+                // each time the app comes back (the watch full, it stays, to be tried again).
+                if (e is IllegalArgumentException) {
+                    try {
+                        dataClient.deleteDataItems(item.uri).await()
+                    } catch (d: Exception) {
+                        Log.w(TAG, "Couldn't remove the damaged download: ${d.message}")
+                    }
+                }
+                // Said only to someone waiting for one: a leftover found in passing (perhaps
+                // stored meanwhile by the app's previous screen) is no news to them.
+                if (_download.value is Download.Waiting) {
+                    failDownload("The download didn't arrive intact (${e.message ?: e.javaClass.simpleName}). Try again.")
+                }
+                return
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Offline download failed", e)
-            failDownload("The download didn't arrive intact (${e.message ?: e.javaClass.simpleName}). Try again.")
-            return
+            // Its DataItem is gone, so the next download can't be mistaken for this one.
+            if (waited) fetchNext()
         }
-        // Its DataItem is gone, so the next download can't be mistaken for this one.
-        if (waited) fetchNext()
     }
 
     /**
