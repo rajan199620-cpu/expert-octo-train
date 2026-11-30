@@ -177,7 +177,8 @@ version has to be removed first. Your reviews are safe in AnkiDroid, but removin
 app also deletes its offline downloads and any grades that haven't reached the phone yet, so
 the script asks first: check that the watch's Offline review screen doesn't say *grades
 waiting for your phone*, then type `y`. (`-Yes`, or `--yes` for `install.sh`, skips the
-question.)
+question.) Removing the phone app likewise deletes the images it imported: import your
+export again afterwards, and download your offline decks again on the watch.
 
 To make updates install in place without that, give the builds a permanent key once:
 create a keystore (`keytool -genkeypair -keystore ankiwatch.p12 -alias ankiwatch -keyalg RSA
