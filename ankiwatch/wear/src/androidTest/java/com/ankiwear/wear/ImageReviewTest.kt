@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ankiwatch.core.CardKey
 import com.ankiwatch.core.ImageOcclusion
 import com.ankiwatch.core.MediaFile
 import com.ankiwatch.core.OcclusionCard
@@ -38,12 +39,14 @@ import com.ankiwear.wear.screens.ReviewTags
 import com.ankiwear.wear.theme.AnkiWearTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.random.Random
@@ -351,6 +354,38 @@ class ImageReviewTest {
         assertEquals(emptySet<String>(), offline.pinnedMedia())
         repeat(40) { images.put("more$it.png", ByteArray(10_000) { k -> (k * it).toByte() }) }
         assertTrue(!images.has("keep.png"))
+        dir.deleteRecursively()
+    }
+
+    /**
+     * A new download that can't be saved (the watch full, say) leaves the deck's previous one
+     * whole: its cards, how far its review got, and its images, still kept from being trimmed.
+     */
+    @Test
+    fun aDownloadThatCantBeSavedLeavesThePreviousOneWhole() {
+        val dir = File(context.cacheDir, "fail-${System.nanoTime()}")
+        val images = ImageStore(File(context.cacheDir, "fail-media-${System.nanoTime()}"), capBytes = 60_000)
+        val offline = OfflineStore(dir, images)
+        val first = listOf(PackCard(8, 0, 4, emptyList(), "<img src=\"old.png\">", ""), PackCard(10, 0, 4, emptyList(), "b", ""))
+        offline.import(OfflinePackCodec.encode(OfflinePack(1, 9, "Deck", 0, first, listOf(MediaFile("old.png", ByteArray(20_000) { (it * 7).toByte() })))))
+        offline.open(9)!!.also { it.answer(CardKey(8, 0), 3, 0); offline.save(it) }
+        // The next download's cards can't be written: something already sits where they go.
+        File(dir, "pack-9.bin.tmp").mkdirs()
+        val second = listOf(PackCard(11, 0, 4, emptyList(), "<img src=\"new.png\">", ""))
+        try {
+            offline.import(OfflinePackCodec.encode(OfflinePack(2, 9, "Deck", 0, second, listOf(MediaFile("new.png", ByteArray(20_000) { (it * 3).toByte() })))))
+            fail("a download was stored over a file that can't be written")
+        } catch (e: IOException) {
+            // as it should
+        }
+        for (store in listOf(offline, OfflineStore(dir, images))) {
+            val queue = store.open(9)!!
+            assertEquals(1L, queue.pack.id)
+            assertEquals("the review of the previous download was reset", 1, queue.state.answers)
+        }
+        assertTrue("old.png" in offline.pinnedMedia())
+        repeat(40) { images.put("other$it.png", ByteArray(10_000) { k -> (k + it).toByte() }) }
+        assertTrue("the previous download's image was trimmed away", images.has("old.png"))
         dir.deleteRecursively()
     }
 

@@ -5,7 +5,6 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import java.io.File
 import com.ankiwear.wear.media.ImageStore
 import com.ankiwear.wear.offline.OfflineStore
 import com.ankiwear.wear.review.SideButtonTracker
@@ -23,7 +22,7 @@ class MainActivity : ComponentActivity() {
         // activity goes to background (home button, app switch, etc.).
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val images = ImageStore.get(this)
-        val offlineStore = OfflineStore(File(filesDir, "offline"), images)
+        val offlineStore = OfflineStore.get(this)
         dataLayerClient = DataLayerClient(this, offlineStore, images = images)
         val prefs = ReviewPrefs(this)
         // Demo mode shows built-in sample decks without a phone: handy for trying the UI

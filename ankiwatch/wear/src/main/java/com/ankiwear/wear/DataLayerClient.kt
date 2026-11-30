@@ -686,7 +686,6 @@ class DataLayerClient(
         Log.d(TAG, "Received ${deckList.size} decks")
     }
 
-    /** Keeps the images that came with a cards response; one that can't be read is skipped. */
     /**
      * Keeps the images that came with a cards response, all read at once and given
      * [MEDIA_TIMEOUT_MS] together: an image that hasn't arrived by then is left out (the

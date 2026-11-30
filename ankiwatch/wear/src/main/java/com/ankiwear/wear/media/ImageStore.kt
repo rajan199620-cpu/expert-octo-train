@@ -79,11 +79,25 @@ class ImageStore(private val dir: File, private val capBytes: Long = DEFAULT_CAP
         texts.get(name)?.let { return it }
         val file = fileFor(name).takeIf { MediaName.isMediaFile(name) && it.isFile } ?: return null
         if (file.length() > MAX_SVG_BYTES) return null
+        val seen = _version.value
         return try {
-            file.readText().also { texts.put(name, it); file.setLastModified(System.currentTimeMillis()) }
+            file.readText().also {
+                keepIfCurrent(seen) { texts.put(name, it) }
+                file.setLastModified(System.currentTimeMillis())
+            }
         } catch (e: Exception) {
             null
         }
+    }
+
+    /**
+     * Runs [keep] (caching what was just read) unless an image arrived since [seen]: what was
+     * read may be the very file that one replaced, and a stale copy would then be shown for
+     * good. Under the store's lock, so it can't slip in between a [put] and its clearing.
+     */
+    @Synchronized
+    private fun keepIfCurrent(seen: Int, keep: () -> Unit) {
+        if (_version.value == seen) keep()
     }
 
     /**
@@ -94,6 +108,7 @@ class ImageStore(private val dir: File, private val capBytes: Long = DEFAULT_CAP
         val key = "$name\u0000$maxSide"
         bitmaps.get(key)?.let { return it }
         val file = fileFor(name).takeIf { MediaName.isMediaFile(name) && it.isFile } ?: return null
+        val seen = _version.value
         return try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.path, bounds)
@@ -102,7 +117,7 @@ class ImageStore(private val dir: File, private val capBytes: Long = DEFAULT_CAP
             while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
             val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
             file.setLastModified(System.currentTimeMillis())
-            bitmaps.put(key, bitmap)
+            keepIfCurrent(seen) { bitmaps.put(key, bitmap) }
             bitmap
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't decode $name", e)

@@ -104,6 +104,23 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // The image import belongs to the app, not to this screen: show it running, then how it went.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    ImageImports.running.collect { running ->
+                        uiState = uiState.copy(importing = running)
+                        if (running) uiState = uiState.copy(imagesMessage = "Taking the images out of the export…")
+                    }
+                }
+                launch {
+                    ImageImports.finished.collect { done ->
+                        if (done != null && ImageImports.consume(done)) refreshImages(done.message)
+                    }
+                }
+            }
+        }
+
         // Keep the watch row live while this screen is open, so installing or opening the
         // watch app (or reconnecting Bluetooth) shows up without reopening the phone app.
         lifecycleScope.launch {
@@ -186,25 +203,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun importImages(uri: android.net.Uri) {
-        uiState = uiState.copy(importing = true, imagesMessage = "Taking the images out of the export…")
-        lifecycleScope.launch {
-            val message = withContext(Dispatchers.IO) {
-                try {
-                    val report = MediaImport(mediaLibrary.importedDir).run {
-                        contentResolver.openInputStream(uri) ?: throw java.io.IOException("The file can't be opened.")
-                    }
-                    // Prepared copies may be of older versions of these files.
-                    mediaLibrary.clearPrepared()
-                    val mb = report.bytes / (1024 * 1024)
-                    "Imported ${report.images} image${if (report.images == 1) "" else "s"} ($mb MB)" +
-                        if (report.skipped > 0) "; ${report.skipped} skipped (not images, or too large)." else "."
-                } catch (e: Exception) {
-                    e.message ?: "The import failed."
-                }
+        // The app's context, not this screen's: the import outlives a screen turned meanwhile.
+        val app = applicationContext
+        val started = ImageImports.start {
+            val library = MediaLibrary(app)
+            val report = MediaImport(library.importedDir).run {
+                app.contentResolver.openInputStream(uri) ?: throw java.io.IOException("The file can't be opened.")
             }
-            uiState = uiState.copy(importing = false)
-            refreshImages(message)
+            // Prepared copies may be of older versions of these files.
+            library.clearPrepared()
+            val mb = report.bytes / (1024 * 1024)
+            "Imported ${report.images} image${if (report.images == 1) "" else "s"} ($mb MB)" +
+                if (report.skipped > 0) "; ${report.skipped} skipped (not images, or too large)." else "."
         }
+        if (!started) refreshImages("An import is already running.")
     }
 
     private fun linkFolder(uri: android.net.Uri) {
@@ -232,6 +244,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun clearImages() {
+        if (ImageImports.running.value) return
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { mediaLibrary.clearImported() }
             refreshImages("Imported images removed.")

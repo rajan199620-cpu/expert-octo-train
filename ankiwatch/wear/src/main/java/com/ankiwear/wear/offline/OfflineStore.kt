@@ -1,5 +1,6 @@
 package com.ankiwear.wear.offline
 
+import android.content.Context
 import android.util.Log
 import com.ankiwatch.core.CardKey
 import com.ankiwatch.core.OfflinePack
@@ -60,6 +61,11 @@ class OfflineStore(private val dir: File, private val images: ImageStore? = null
 
     private fun mediaFile(deckId: Long) = File(dir, "$MEDIA$deckId$TXT")
 
+    private fun mediaList(deckId: Long): List<String> =
+        read(mediaFile(deckId))?.toString(Charsets.UTF_8)?.lines()?.filter { it.isNotEmpty() }.orEmpty()
+
+    private fun lines(names: List<String>) = names.joinToString("\n").toByteArray(Charsets.UTF_8)
+
     /** Every downloaded deck, newest download first. */
     @Synchronized
     fun summaries(): List<Summary> = deckIds()
@@ -92,14 +98,23 @@ class OfflineStore(private val dir: File, private val images: ImageStore? = null
         val pack = decoded.copy(media = emptyList())
         val existing = pack(pack.deckId)
         if (existing?.id != pack.id) {
-            // Which images it needs first, so none it brings is trimmed away while saving.
-            write(mediaFile(pack.deckId), decoded.media.joinToString("\n") { it.name }.toByteArray())
+            val names = decoded.media.map { it.name }
+            // Which images it needs first, so none it brings is trimmed away while saving; the
+            // previous download's stay too, until this one is safely stored in its place.
+            write(mediaFile(pack.deckId), lines((mediaList(pack.deckId) + names).distinct()))
             // The images go to the image store, where live cards find them too; the stored
             // pack keeps only the cards, so opening it stays quick.
             decoded.media.forEach { images?.put(it.name, it.bytes) }
-            stateFile(pack.deckId).delete()
             write(packFile(pack.deckId), if (decoded.media.isEmpty()) bytes else OfflinePackCodec.encode(pack))
             packs[pack.deckId] = pack
+            // Only now that the new pack is in: had saving failed (the watch full), the previous
+            // download would still be there whole, with its review where it was left.
+            stateFile(pack.deckId).delete()
+            try {
+                write(mediaFile(pack.deckId), lines(names))
+            } catch (e: IOException) {
+                Log.w(TAG, "Couldn't shorten the image list of deck ${pack.deckId}; the old images stay a while", e)
+            }
         }
         return summary(open(pack.deckId)!!)
     }
@@ -164,18 +179,32 @@ class OfflineStore(private val dir: File, private val images: ImageStore? = null
         val tmp = File(dir, file.name + TMP)
         tmp.writeBytes(bytes)
         if (!tmp.renameTo(file)) {
+            // The old file goes only for a new copy that is there to take its place.
+            if (!tmp.isFile) throw IOException("couldn't save ${file.name}: its new copy is gone")
             file.delete()
             if (!tmp.renameTo(file)) throw IOException("couldn't save ${file.name}")
         }
     }
 
-    private companion object {
-        const val TAG = "OfflineStore"
-        const val PACK = "pack-"
-        const val STATE = "state-"
-        const val BIN = ".bin"
-        const val MEDIA = "media-"
-        const val TXT = ".txt"
-        const val TMP = ".tmp"
+    companion object {
+        private const val TAG = "OfflineStore"
+        private const val PACK = "pack-"
+        private const val STATE = "state-"
+        private const val BIN = ".bin"
+        private const val MEDIA = "media-"
+        private const val TXT = ".txt"
+        private const val TMP = ".tmp"
+
+        @Volatile
+        private var shared: OfflineStore? = null
+
+        /**
+         * The app's store: one for the whole process. The screen is made afresh each time the
+         * app is opened (the process often lives on), and a store per screen would clear away
+         * the half-written files of one still saving, and keep its own stale copy of a deck.
+         */
+        fun get(context: Context): OfflineStore = shared ?: synchronized(this) {
+            shared ?: OfflineStore(File(context.applicationContext.filesDir, "offline"), ImageStore.get(context)).also { shared = it }
+        }
     }
 }
