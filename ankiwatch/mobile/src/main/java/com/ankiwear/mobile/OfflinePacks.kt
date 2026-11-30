@@ -35,7 +35,7 @@ internal fun buildOfflinePack(
         deckName = deckName,
         createdAt = now,
         // The images in card order, until the download's budget is spent.
-        media = media?.forWatch(fitted.flatMap { it.media() }, Wire.OFFLINE_MEDIA_BYTES).orEmpty(),
+        media = media?.forWatch(fitted, Wire.OFFLINE_MEDIA_BYTES).orEmpty(),
         cards = fitted.map { card ->
             val steps = if (stepsByDeck.size <= 1 || shared != null) shared
             else stepsByDeck[anki.getCardDeckId(card.noteId, card.cardOrd) ?: deckId] ?: stepsByDeck[deckId]

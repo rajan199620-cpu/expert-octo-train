@@ -667,7 +667,7 @@ class AnkiDroidIntegrationTest {
         assertEquals(listOf(diagram), cloze.media())
 
         val start = SystemClock.uptimeMillis()
-        val media = library.forWatch(cards.flatMap { it.media() }, Wire.LIVE_MEDIA_BYTES)
+        val media = library.forWatch(cards, Wire.LIVE_MEDIA_BYTES)
         val firstMs = SystemClock.uptimeMillis() - start
         assertEquals(setOf(image, diagram), media.map { it.name }.toSet())
         val (w, h) = size(media.first { it.name == image }.bytes)
@@ -675,7 +675,7 @@ class AnkiDroidIntegrationTest {
         assertEquals(640, h)
         // A second time comes from the prepared copy.
         val again = SystemClock.uptimeMillis()
-        assertEquals(media, library.forWatch(cards.flatMap { it.media() }, Wire.LIVE_MEDIA_BYTES))
+        assertEquals(media, library.forWatch(cards, Wire.LIVE_MEDIA_BYTES))
         Log.i(TAG, "images: prepared in ${firstMs}ms, again in ${SystemClock.uptimeMillis() - again}ms, ${media.sumOf { it.bytes.size }} bytes")
 
         val pack = buildOfflinePack(helper, deckId, "IO", media = library)

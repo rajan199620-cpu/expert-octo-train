@@ -71,22 +71,11 @@ class MediaLibrary(private val context: Context) {
     }
 
     /**
-     * Several at once, each once, within [budget] bytes in order; what doesn't fit is left out.
-     * Once the budget is nearly spent the rest isn't even prepared (a big deck's download
-     * would otherwise shrink hundreds of images it then can't send).
+     * The images [cards] need, card by card, within [budget] bytes: each card's files together
+     * or not at all ([MediaBudget]).
      */
-    fun forWatch(srcs: List<String>, budget: Long): List<MediaFile> {
-        val out = ArrayList<MediaFile>()
-        var total = 0L
-        for (src in srcs.distinct()) {
-            if (budget - total < MIN_ROOM) break
-            val file = forWatch(src) ?: continue
-            if (total + file.bytes.size > budget) continue
-            total += file.bytes.size
-            out.add(file)
-        }
-        return out
-    }
+    fun forWatch(cards: List<CardData>, budget: Long): List<MediaFile> =
+        MediaBudget.pick(cards.map { it.media() }, budget, MIN_ROOM) { forWatch(it) }
 
     /**
      * [card] with its occlusion image's original size filled in when its shapes are in that

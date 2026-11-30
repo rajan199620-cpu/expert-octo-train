@@ -151,7 +151,7 @@ class DataLayerManager(context: Context) : AnswerQueue {
     ): String {
         val fitted = fitToDataItem(cards).map { mediaLibrary.sized(it) }
         // The images these cards show, the first card's first, within the response's budget.
-        val media = mediaLibrary.forWatch(fitted.flatMap { it.media() }, Wire.LIVE_MEDIA_BYTES)
+        val media = mediaLibrary.forWatch(fitted, Wire.LIVE_MEDIA_BYTES)
         val request = PutDataMapRequest.create(PATH_RESPONSE_CARDS).apply {
             dataMap.putDataMapArrayList(KEY_CARDS, ArrayList(fitted.map { cardToDataMap(it) }))
             dataMap.putStringArray(Wire.KEY_MEDIA_NAMES, media.map { it.name }.toTypedArray())
