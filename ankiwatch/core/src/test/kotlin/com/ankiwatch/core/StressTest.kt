@@ -121,11 +121,27 @@ class StressTest {
                     sb.append("</p></div>")
                 }
                 3 -> {
-                    sb.append("<table><tr><td>")
-                    inline(0, null, false)
-                    sb.append("</td><td>")
-                    inline(0, null, false)
-                    sb.append("</td></tr></table>")
+                    // Tables of every shape: a title row or not (th, thead, bold, plain), spans,
+                    // end tags left out, a table inside a cell.
+                    val cols = 1 + rnd.nextInt(4)
+                    sb.append("<table>")
+                    when (rnd.nextInt(4)) {
+                        0 -> { sb.append("<tr>"); repeat(cols) { sb.append("<th>"); words(1 + rnd.nextInt(3)); sb.append("</th>") }; sb.append("</tr>") }
+                        1 -> { sb.append("<thead><tr>"); repeat(cols) { sb.append("<td>"); words(1 + rnd.nextInt(3)) }; sb.append("</thead>") }
+                        2 -> { sb.append("<tr>"); repeat(cols) { sb.append("<td><b>"); words(1); sb.append("</b></td>") }; sb.append("</tr>") }
+                        else -> Unit
+                    }
+                    repeat(1 + rnd.nextInt(4)) {
+                        sb.append("<tr>")
+                        repeat(cols) {
+                            sb.append(if (rnd.nextInt(8) == 0) "<td colspan=\"2\">" else if (rnd.nextInt(8) == 0) "<td rowspan=\"2\">" else "<td>")
+                            inline(0, null, false)
+                            if (depth < 2 && rnd.nextInt(10) == 0) block(depth + 1)
+                            if (rnd.nextBoolean()) sb.append("</td>")
+                        }
+                        if (rnd.nextBoolean()) sb.append("</tr>")
+                    }
+                    if (rnd.nextInt(5) != 0) sb.append("</table>")
                 }
                 4 -> sb.append("<hr>")
                 5 -> {
@@ -260,7 +276,8 @@ class StressTest {
     private fun checkInvariants(seed: Long, html: String, r: RenderedField) {
         for ((k, b) in r.blocks.withIndex()) {
             assertEquals("seed=$seed index", k, b.index)
-            for (c in b.context) assertTrue("seed=$seed context $c of $k\n$html", c in 0 until k)
+            // Context points back, except to the other cells of a table row.
+            for (c in b.context) assertTrue("seed=$seed context $c of $k\n$html", c in r.blocks.indices && c != k)
             if (b.kind != BlockKind.RULE) {
                 assertTrue("seed=$seed empty block $k\n$html", b.runs.isNotEmpty())
                 assertTrue("seed=$seed blank block $k: '${b.text}'\n$html", b.text.isNotBlank())
@@ -444,6 +461,25 @@ class StressTest {
     }
 
     @Test(timeout = 20_000)
+    fun bigAndDeepTablesStayLinear() {
+        val start = System.nanoTime()
+        // 20 000 rows under a title row: every row labelled, the title row taken out.
+        val rows = "<table><tr><th>No.</th><th>Name</th><th>State</th></tr>" +
+            "<tr><td>1</td><td>Kawal</td><td>{{c1::Telangana}}</td></tr>".repeat(20_000) + "</table>"
+        val r = CardRenderer.render(rows, RenderOptions(activeOrd = 1))
+        assertEquals(60_000, r.blocks.size)
+        assertEquals("No.:", r.blocks[59_997].label)
+        // Cells deep inside other markup, with their end tags left out.
+        val deep = "<table><tr>" + "<div>".repeat(50_000) + "<td>x".repeat(50_000)
+        CardRenderer.render(deep, RenderOptions())
+        // Tables nested in tables.
+        val nested = "<table><tr><th>a</th><th>b</th></tr><tr><td>".repeat(5_000) + "x"
+        CardRenderer.render(nested, RenderOptions())
+        val ms = (System.nanoTime() - start) / 1_000_000
+        assertTrue("took ${ms}ms", ms < 5_000)
+    }
+
+    @Test
     fun manyTinyTokensStayLinear() {
         val html = "<b>a</b> ".repeat(100_000)
         val start = System.nanoTime()

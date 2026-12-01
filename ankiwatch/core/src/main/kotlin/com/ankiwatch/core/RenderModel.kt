@@ -65,7 +65,12 @@ data class Block(
     /** Earlier blocks that give this one its context: section heading, column title, parent list items. */
     val context: List<Int>,
     /** An [BlockKind.IMAGE] block's media file name, as the card's `<img src>` gives it. */
-    val image: String? = null
+    val image: String? = null,
+    /**
+     * The first block of a table row. A table is laid out row by row, one cell per line
+     * (a watch is too narrow for columns), so the watch marks where each row begins.
+     */
+    val rowStart: Boolean = false
 ) {
     val text: String get() = runs.joinToString("") { it.text }
 }

@@ -224,9 +224,120 @@ class CardRendererTest {
         assertEquals(listOf(0, 1), r.focusIndices())
     }
 
+    // ── Tables ───────────────────────────────────────────────────────────────────────────
+
     @Test
-    fun tablesBecomeRows() {
-        assertEquals("a │ b\nc │ d", render("<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>").text())
+    fun aTableWithoutTitlesIsLaidOutRowByRowOneCellPerLine() {
+        val r = render("<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>")
+        assertEquals("a\nb\nc\nd", r.text())
+        assertEquals(listOf(true, false, true, false), r.blocks.map { it.rowStart })
+        assertTrue(r.blocks.all { it.label == null })
+    }
+
+    private val reserves = "<b>Tiger reserves</b>" +
+        "<table><tr><th>S.No.</th><th>Tiger Reserve</th><th>State</th><th>Year</th></tr>" +
+        "<tr><td>40</td><td>Biligiri Ranganatha Temple</td><td>{{c1::Karnataka::state}}</td><td>{{c2::2010}}</td></tr>" +
+        "<tr><td>41</td><td>Kawal</td><td>{{c3::Telangana}}</td><td>2012</td></tr></table>after"
+
+    @Test
+    fun eachCellIsLabelledWithItsColumnTitle() {
+        val r = render(reserves, ord = 1)
+        assertEquals(
+            "Tiger reserves\nS.No.: 40\nTiger Reserve: Biligiri Ranganatha Temple\nState: [state]\nYear: […]\n" +
+                "S.No.: 41\nTiger Reserve: Kawal\nState: […]\nYear: 2012\nafter",
+            r.text()
+        )
+        // The title row itself isn't shown; each row begins under a line.
+        assertEquals(listOf(1, 5), r.blocks.filter { it.rowStart }.map { it.index })
+        assertEquals(r.blocks.indices.toList(), r.blocks.map { it.index })
+    }
+
+    @Test
+    fun focusModeShowsTheWholeRowOfTheTestedCloze() {
+        // The bold line above is the table's title, then the row holding c1: nothing of row 41.
+        assertEquals(listOf(0, 1, 2, 3, 4), render(reserves, ord = 1).focusIndices())
+        assertEquals(listOf(0, 5, 6, 7, 8), render(reserves, ord = 3).focusIndices())
+    }
+
+    @Test
+    fun aPlainFirstRowIsTakenAsTitlesOnlyOverRowsWithClozes() {
+        val plain = "<table><tr><td>Act</td><td>Year</td></tr><tr><td>NDPS</td><td>1985</td></tr></table>"
+        assertEquals("Act\nYear\nNDPS\n1985", render(plain).text())
+        val tested = "<table><tr><td>Act</td><td>Year</td></tr><tr><td>NDPS</td><td>{{c1::1985}}</td></tr></table>"
+        assertEquals("Act: NDPS\nYear: […]", render(tested, ord = 1).text())
+        assertEquals("Act: NDPS\nYear: 1985", render(tested, ord = 1, answer = true).text())
+    }
+
+    @Test
+    fun aFirstRowWithAClozeOrAnImageIsNotTitles() {
+        val cloze = "<table><tr><th>{{c1::Act}}</th><th>Year</th></tr><tr><td>NDPS</td><td>1985</td></tr></table>"
+        assertEquals("[…]\nYear\nNDPS\n1985", render(cloze, ord = 1).text())
+        val image = "<table><tr><th><img src=\"a.png\"></th><th>Year</th></tr><tr><td>NDPS</td><td>1985</td></tr></table>"
+        assertEquals("[image]\nYear\nNDPS\n1985", render(image).text())
+    }
+
+    @Test
+    fun aTableInsideAnAlwaysOpenClozeKeepsItsTitles() {
+        val html = "{{c2::#<table><tr><th>Act</th><th>Year</th></tr><tr><td>NDPS</td><td>{{c1::1985}}</td></tr></table>}}"
+        assertEquals("Act: NDPS\nYear: […]", render(html, ord = 1).text())
+    }
+
+    @Test
+    fun aTableOfOnlyTitlesIsShownAsItIs() {
+        assertEquals("Act\nYear", render("<table><tr><th>Act</th><th>Year</th></tr></table>").text())
+    }
+
+    @Test
+    fun spansKeepCellsUnderTheirOwnColumn() {
+        val html = "<table><thead><tr><td>Offence</td><td>Section</td><td>Punishment</td></tr></thead>" +
+            "<tr><td rowspan=\"2\">Theft</td><td>303</td><td>3 years</td></tr>" +
+            "<tr><td>304</td><td>{{c1::5 years}}</td></tr>" +
+            "<tr><td colspan=\"2\">Robbery 309</td><td>10 years</td></tr></table>"
+        assertEquals(
+            "Offence: Theft\nSection: 303\nPunishment: 3 years\nSection: 304\nPunishment: […]\nOffence: Robbery 309\nPunishment: 10 years",
+            render(html, ord = 1).text()
+        )
+    }
+
+    @Test
+    fun endTagsLeftOutStillMakeRowsAndCells() {
+        val html = "<table><tr><th>A<th>B<tr><td>1<td>{{c1::2}}<tr><td>3<td>4"
+        assertEquals("A: 1\nB: […]\nA: 3\nB: 4", render(html, ord = 1).text())
+    }
+
+    @Test
+    fun aCellOverSeveralLinesIsLabelledOnceAndAListKeepsItsMarkers() {
+        val html = "<table><tr><th>Name</th><th>Points</th></tr>" +
+            "<tr><td>X</td><td>one<br>{{c1::two}}</td></tr>" +
+            "<tr><td>Y</td><td><ul><li>p</li><li>q</li></ul></td></tr></table>"
+        assertEquals("Name: X\nPoints: one\n[…]\nName: Y\nPoints: • p\n• q", render(html, ord = 1).text())
+    }
+
+    @Test
+    fun longTitlesAreShortened() {
+        val title = "Area of the core or critical tiger habitat in square kilometres"
+        val r = render("<table><tr><th>Name</th><th>$title</th></tr><tr><td>X</td><td>{{c1::574}}</td></tr></table>", ord = 1)
+        val label = r.blocks[1].label!!
+        assertTrue(label, label.length <= 42 && label.endsWith("…:"))
+        // Bracketed units go first.
+        val units = render("<table><tr><th>Name</th><th>Area of the core/critical tiger habitat (In Sq. Kms.)</th></tr>" +
+            "<tr><td>X</td><td>{{c1::574}}</td></tr></table>", ord = 1)
+        assertEquals("Area of the core/critical tiger habitat:", units.blocks[1].label)
+        assertEquals("Short (km):", render("<table><tr><th>N</th><th>Short (km)</th></tr><tr><td>X</td><td>{{c1::5}}</td></tr></table>", ord = 1).blocks[1].label)
+    }
+
+    @Test
+    fun aTableInsideAListOrAnotherTableKeepsEveryPointerValid() {
+        val html = "<h3>Top</h3><ol><li><table><tr><th>K</th><th>V</th></tr><tr><td>a</td><td>" +
+            "<table><tr><th>X</th><th>Y</th></tr><tr><td>{{c1::x}}</td><td>y</td></tr></table>" +
+            "</td></tr></table>tail {{c2::z}}</li></ol>end"
+        for (ord in 1..2) {
+            val r = render(html, ord = ord)
+            assertEquals(r.blocks.indices.toList(), r.blocks.map { it.index })
+            for (b in r.blocks) for (c in b.context) assertTrue("block ${b.index} context $c", c in r.blocks.indices && c != b.index)
+        }
+        val r = render(html, ord = 1)
+        assertEquals("Top\n1. K: a\nV: X: […]\nY: y\ntail […]\nend", r.text())
     }
 
     @Test
@@ -262,7 +373,7 @@ class CardRendererTest {
     }
 
     @Test
-    fun contextIndicesAlwaysPointBackwards() {
+    fun contextIndicesPointBackwardsOutsideTables() {
         val r = render(Fixtures.LAW_SECTION + Fixtures.ANTHRO_SKELETON, ord = 2)
         for (b in r.blocks) for (c in b.context) assertTrue("block ${b.index} context $c", c < b.index)
         assertEquals(r.blocks.indices.toList(), r.blocks.map { it.index })

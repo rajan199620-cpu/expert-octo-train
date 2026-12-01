@@ -35,7 +35,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -703,8 +705,10 @@ private fun BlockView(
     onOpenImage: (ZoomTarget) -> Unit = {}
 ) {
     val image = block.image
+    // A table row starts under a thin line, so each row reads as one record.
+    val row = if (block.rowStart) Modifier.tableRowLine() else Modifier
     if (block.kind == BlockKind.IMAGE && image != null) {
-        CardImage(image, null, modifier.padding(vertical = 2.dp)) { onOpenImage(ZoomTarget(image, null)) }
+        CardImage(image, null, row.then(modifier).padding(vertical = 2.dp)) { onOpenImage(ZoomTarget(image, null)) }
         return
     }
     if (block.kind == BlockKind.RULE) {
@@ -720,7 +724,7 @@ private fun BlockView(
     val accent = accentColor(block.accent)
     val indent = (block.depth * 8 + if (block.continuation) 12 else 0).dp
     val text = remember(block) { blockText(block, onToggle) }
-    var textModifier = Modifier
+    var textModifier = row
         .fillMaxWidth()
         .padding(start = indent)
     if (block.boxed) {
@@ -745,6 +749,14 @@ private fun BlockView(
         lineHeight = (fontSize + 4).sp
     )
 }
+
+private val TableRowLine = Color(0xFF4A4A4A)
+
+private fun Modifier.tableRowLine(): Modifier = this
+    .drawBehind {
+        drawLine(TableRowLine, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx())
+    }
+    .padding(top = 5.dp)
 
 @Composable
 private fun ShowAnswerButton(onClick: () -> Unit) {

@@ -22,6 +22,7 @@ Based on [AnkiWatch](https://github.com/OleksandrShabaldas/AnkiWatch) by Oleksan
 | **Bury** | Under the card (scroll down), or double-tap anywhere on the card. Hides this card until tomorrow, as Bury does in AnkiDroid; its sibling cards stay. A double tap that buries by mistake: ↶ Undo. |
 | **↶ Undo** | Under the card (and on *Done!*). Takes back your last grade or Bury and shows that card again. The watch keeps your latest grade for up to 30 s, until your next grade or until you leave the review, and only then sends it: AnkiDroid can't undo a grade once it has it. One step back, live and offline. |
 | Whole note / Focus on cloze | Focus mode (default) shows only the part of a long note holding the tested cloze, plus its heading or parent list item. Either way a card opens scrolled so the tested cloze (then its answer) is fully on screen. |
+| **Tables** | Laid out row by row, one cell per line, each row under a thin line, since a watch is too narrow for columns. When the table's first row holds column titles (bold, `<th>`, or a plain row over rows with clozes), each cell carries its column's title, `State: [hint]`, and the title row itself isn't repeated. In focus mode you see just the tested cloze's whole row. |
 | Bezel / swipe | Scroll. Swipe right to leave the review. |
 | **Images** | Shown full width where the card has them (an image inside a cloze appears when that cloze opens). Tap one to see it on the whole screen: pinch or turn the bezel to zoom, drag to move, double-tap to zoom in or out; ✕ or the side button closes it. |
 | **Image Occlusion** | Anki's own Image Occlusion notes and Image Occlusion Enhanced notes (also with renamed fields: recognised from their layout). Drawn as Anki's reviewer draws them: the question side covers the asked shape in red (and the others in yellow when the note hides them all), shapes asked on several cards and turned shapes included; the answer side opens it, outlined. Tap the image to zoom. If the mask hasn't reached the watch, or holds nothing that hides anything, the image stays hidden on the question side rather than give the answer away. Phone photos are turned upright as Anki shows them, so masks land where they were drawn. A double tap that starts on an image zooms rather than buries. |
@@ -258,6 +259,10 @@ Never commit the keystore; this repository is public.
   format, damaged and random archives; the import kept by the app, not the screen (the phone
   turned mid-import), one at a time. A card's images and masks go to the watch together or
   not at all, whatever room is left (2,000 random budgets).
+  Tables: column titles found (bold, `<th>`, `<thead>`, plain over clozes) or not (a title
+  row with a cloze or an image), `rowspan`/`colspan`, end tags left out, lists and tables
+  inside cells, 20,000-row and 5,000-deep tables in linear time, random tables in the
+  answer-visibility oracle.
   Saying a deck: dozens of real phrasings, same-named decks told apart by their parents,
   several decks in one phrase, names with "and" in them, every deck of random collections
   found by its spoken name, random garbage, and 4,000 decks answered in milliseconds.

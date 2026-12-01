@@ -159,6 +159,40 @@ class ReviewScreenTest {
     }
 
     /**
+     * A table on a watch: each cell on its own line under its column's title, so a covered
+     * cloze says which column it is; focus mode shows just the tested cloze's row.
+     */
+    @Test
+    fun aTableShowsEachCellUnderItsColumnTitle() {
+        val rows = (30..45).joinToString("") { n ->
+            "<tr><td>$n</td><td>Reserve $n</td><td>{{c${if (n == 40) 1 else 2}::State$n::state}}</td><td>${1970 + n}</td></tr>"
+        }
+        val html = "<table><tbody><tr><td><b>S.No.</b></td><td><b>Tiger Reserve</b></td><td><b>State</b></td>" +
+            "<td><b>Year</b></td></tr>$rows</tbody></table>"
+        val card = CardData(
+            noteId = 77L, cardOrd = 0, question = "", answer = "", buttonCount = 4,
+            nextReviewTimes = listOf("<1m", "6m", "1d", "4d"),
+            cloze = ClozeCard(html, 1, emptyList())
+        )
+        show(card, focus = true)
+        rule.assertOnScreen("State: [state]")
+        val text = rule.allText()
+        for (line in listOf("S.No.: 40", "Tiger Reserve: Reserve 40", "Year: 2010")) assertTrue("$line missing:\n$text", text.contains(line))
+        assertFalse("focus mode should show only the tested row:\n$text", text.contains("Reserve 41"))
+        assertFalse("covered:\n$text", text.contains("State40"))
+        rule.screenshot("table-focus-question")
+        rule.onNodeWithTag(ReviewTags.SHOW_ANSWER).performClick()
+        rule.waitForIdle()
+        rule.assertOnScreen("State: State40")
+
+        // The whole table: every row labelled, the tested one opened on.
+        rule.runOnIdle { focusState.value = false }
+        rule.waitForIdle()
+        rule.assertOnScreen("State: State40")
+        rule.screenshot("table-whole-answer")
+    }
+
+    /**
      * Whatever the note's length, each side opens with the tested cloze on screen: covered on
      * the question side, its answer on the answer side. Checked by geometry, not by text
      * merely existing in the composition.

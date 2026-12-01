@@ -35,7 +35,7 @@ private val BLOCK_TAGS = setOf(
     "address", "article", "aside", "blockquote", "caption", "center", "dd", "details", "dialog",
     "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2",
     "h3", "h4", "h5", "h6", "header", "hgroup", "li", "main", "menu", "nav", "ol", "p", "pre",
-    "section", "summary", "table", "tbody", "tfoot", "thead", "tr", "ul"
+    "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul"
 )
 
 private val VOID_TAGS = setOf(
@@ -47,8 +47,33 @@ private val HIDDEN_TAGS = setOf("head", "rp", "select", "option", "button", "aud
 private const val MAX_CONTEXT_ANCESTORS = 6
 private const val MAX_ALT_LENGTH = 40
 private const val ELLIPSIS = "…"
+private const val MAX_HEADER_LABEL = 40
+private const val MAX_SPAN = 64
+private val BRACKETED = Regex("""\s*[(\[][^()\[\]]*[)\]]""")
+/** Rows with more blocks than this don't list each other as context (that grows as the square). */
+private const val MAX_ROW_CONTEXT = 48
 
 private class ListCtx(val ordered: Boolean, var counter: Int, val type: Char, val bulletLevel: Int)
+
+/** One cell: the column it starts in, how many it spans, and its first block. */
+private class CellInfo(val col: Int, val span: Int, val start: Int)
+
+private class RowInfo(val start: Int, val inHead: Boolean) {
+    val cells = ArrayList<CellInfo>()
+    var end = -1
+    var col = 0
+}
+
+private class TableCtx {
+    val rows = ArrayList<RowInfo>()
+    var row: RowInfo? = null
+    /** The open `<tr>`, `<td>`/`<th>` and `<thead>` elements, so closing one needs no search. */
+    var rowElem: Elem? = null
+    var cellElem: Elem? = null
+    var headElem: Elem? = null
+    /** Columns still covered by a cell of an earlier row (`rowspan`), and for how many more rows. */
+    val occupied = HashMap<Int, Int>()
+}
 
 private class Elem(
     val name: String,
@@ -60,9 +85,13 @@ private class Elem(
     val boxed: Boolean,
     val pre: Boolean,
     val list: ListCtx?,
-    val isLi: Boolean
+    val isLi: Boolean,
+    val table: TableCtx? = null,
+    val row: RowInfo? = null
 ) {
     var liHead = -1
+    /** Where it sits on the element stack. */
+    var pos = -1
 }
 
 private class Cursor(val nodes: List<Node>, val popsMark: Boolean) {
@@ -102,6 +131,7 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
     private val accents = ArrayList<Accent>()
     private val lists = ArrayList<ListCtx>()
     private val openLis = ArrayList<Elem>()
+    private val tables = ArrayList<TableCtx>()
     private var lastHeading = -1
     private var lastSubheading = -1
     /** Set once the field uses real heading markup; bold-only lines then stop acting as titles. */
@@ -144,6 +174,8 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
             }
         }
         flush()
+        // A table the field never closes is still laid out.
+        if (tables.isNotEmpty()) popTo(0)
         return RenderedField(blocks, field.clozeCount)
     }
 
@@ -289,7 +321,8 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
      */
     private fun isBoldTitle(): Boolean {
         if (sawExplicitHeading || curKind != BlockKind.TEXT || curLabel != null || curContinuation || curDepth != 0) return false
-        if (lists.isNotEmpty()) return false
+        // A bold table cell is a column title or a row's name, not a title for what follows.
+        if (lists.isNotEmpty() || tables.isNotEmpty()) return false
         var sawText = false
         for (run in runs) {
             if (run.cloze != null) return false
@@ -453,8 +486,15 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
         }
         if (name in VOID_TAGS) return
 
-        if ((name == "td" || name == "th") && open && hiddenDepth == 0) {
-            appendInline(" │ ", Style.DIM, null, preserve = true)
+        // Rows and cells end where the next begins, as in a browser.
+        tables.lastOrNull()?.let { t ->
+            if (name == "tr") closeIfOpen(t.rowElem)
+            if (name == "td" || name == "th") {
+                val cell = t.cellElem
+                val row = t.rowElem
+                // Not past a row opened inside the cell.
+                if (cell != null && (row == null || !isOpen(row) || cell.pos > row.pos)) closeIfOpen(cell)
+            }
         }
         if (name == "li") closeOpenListItem()
         if (name == "p") closeOpenParagraph()
@@ -503,6 +543,9 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
             )
             else -> null
         }
+        val table = if (name == "table") TableCtx() else null
+        val row = if (name == "tr") startRow() else null
+        if (name == "td" || name == "th") startCell(tag.attrs)
         val elem = Elem(
             name = name,
             isBlock = isBlock,
@@ -513,9 +556,18 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
             boxed = boxed,
             pre = name == "pre",
             list = list,
-            isLi = name == "li"
+            isLi = name == "li",
+            table = table,
+            row = row
         )
         push(elem)
+        tables.lastOrNull()?.let { t ->
+            when (name) {
+                "tr" -> if (row != null) t.rowElem = elem
+                "td", "th" -> t.cellElem = elem
+                "thead" -> t.headElem = elem
+            }
+        }
 
         if ("column" in classes) lastSubheading = -1
         if (elem.isLi && hiddenDepth == 0) {
@@ -525,6 +577,7 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
     }
 
     private fun push(e: Elem) {
+        e.pos = elems.size
         elems.add(e)
         for (b in 0 until 7) if (e.styleBits and (1 shl b) != 0) styleCount[b]++
         if (e.hidden) hiddenDepth++
@@ -535,6 +588,7 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
         if (e.accent != Accent.NONE) accents.add(e.accent)
         if (e.list != null) lists.add(e.list)
         if (e.isLi) openLis.add(e)
+        if (e.table != null) tables.add(e.table)
     }
 
     private fun popTo(index: Int) {
@@ -557,6 +611,15 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
                 }
             }
             if (e.isBlock) closedBlock = true
+            if (e.row != null) {
+                flush()
+                endRow(e.row)
+            }
+            if (e.table != null) {
+                flush()
+                tables.removeAt(tables.size - 1)
+                layOutTable(e.table)
+            }
         }
         if (closedBlock) flush()
     }
@@ -586,6 +649,155 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
                 return
             }
             if (n == "ol" || n == "ul" || n == "menu" || n == "dir") return
+        }
+    }
+
+    private fun isOpen(e: Elem): Boolean = elems.getOrNull(e.pos) === e
+
+    private fun closeIfOpen(e: Elem?) {
+        if (e == null || !isOpen(e)) return
+        flush()
+        popTo(e.pos)
+    }
+
+    // ── Tables ───────────────────────────────────────────────────────────────────────────
+    //
+    // A watch is too narrow for columns: a row of cells side by side wraps into a jumble in
+    // which nobody can tell which column a covered cloze is in. So each row is laid out on
+    // its own, one cell per line, and when the table has a row of column titles each cell is
+    // labelled with its column's title ("State: [...]") and that title row isn't shown.
+
+    private fun startRow(): RowInfo? {
+        val table = tables.lastOrNull() ?: return null
+        val row = RowInfo(blocks.size, table.headElem?.let(::isOpen) == true)
+        table.rows.add(row)
+        table.row = row
+        return row
+    }
+
+    private fun startCell(attrs: Map<String, String>) {
+        val table = tables.lastOrNull() ?: return
+        val row = table.row ?: return
+        while ((table.occupied[row.col] ?: 0) > 0) row.col++
+        val span = attrs["colspan"]?.trim()?.toIntOrNull()?.coerceIn(1, MAX_SPAN) ?: 1
+        val rowSpan = attrs["rowspan"]?.trim()?.toIntOrNull()?.coerceIn(1, MAX_SPAN) ?: 1
+        row.cells.add(CellInfo(row.col, span, blocks.size))
+        if (rowSpan > 1) for (c in row.col until row.col + span) table.occupied[c] = rowSpan
+        row.col += span
+    }
+
+    private fun endRow(row: RowInfo) {
+        row.end = blocks.size
+        val table = tables.lastOrNull() ?: return
+        if (table.row === row) table.row = null
+        val it = table.occupied.entries.iterator()
+        while (it.hasNext()) {
+            val e = it.next()
+            if (e.value <= 1) it.remove() else e.setValue(e.value - 1)
+        }
+    }
+
+    private fun cellEnd(row: RowInfo, k: Int): Int =
+        if (k + 1 < row.cells.size) row.cells[k + 1].start else row.end
+
+    private fun hasCloze(from: Int, to: Int): Boolean =
+        (from until to).any { i -> blocks[i].runs.any { it.cloze != null && it.cloze.state != ClozeState.CONTEXT } }
+
+    /**
+     * The first row's cells as column titles, by column, or null when it isn't a title row:
+     * it must have at least two titles, no image and no cloze, and be marked as titles
+     * (`<th>`, `<thead>`, bold) or sit over rows that do hold clozes.
+     */
+    private fun columnTitles(table: TableCtx): Map<Int, String>? {
+        val rows = table.rows.filter { it.end >= 0 }
+        if (rows.size < 2) return null
+        val first = rows[0]
+        if (first.end <= first.start || first.cells.size < 2) return null
+        val own = blocks.subList(first.start, first.end)
+        // An always-open cloze around the whole table hides nothing; any other would be given away.
+        if (own.any { it.kind == BlockKind.IMAGE || it.runs.any { r -> r.cloze != null && r.cloze.state != ClozeState.CONTEXT } }) return null
+        val marked = first.inHead || own.all { b ->
+            b.kind == BlockKind.HEADING || b.kind == BlockKind.SUBHEADING ||
+                b.runs.all { it.text.isBlank() || it.style and Style.BOLD != 0 }
+        }
+        if (!marked && !hasCloze(first.end, blocks.size)) return null
+        val titles = HashMap<Int, String>()
+        for ((k, cell) in first.cells.withIndex()) {
+            val text = blocks.subList(cell.start, cellEnd(first, k)).joinToString(" ") { it.text }
+                .collapseWhitespace().trim().removeSuffix(":").trim()
+            if (text.isEmpty()) continue
+            for (c in cell.col until cell.col + cell.span) titles.putIfAbsent(c, shortTitle(text))
+        }
+        return if (titles.values.distinct().size >= 2) titles else null
+    }
+
+    /** A long column title loses its bracketed units first ("Area (in sq. km)"), then its end. */
+    private fun shortTitle(text: String): String {
+        if (text.length <= MAX_HEADER_LABEL) return text
+        val bare = text.replace(BRACKETED, "").trim()
+        val t = if (bare.length >= 3) bare else text
+        return if (t.length <= MAX_HEADER_LABEL) t else t.take(MAX_HEADER_LABEL - 1).trimEnd() + ELLIPSIS
+    }
+
+    private fun layOutTable(table: TableCtx) {
+        val rows = table.rows.filter { it.end >= 0 }
+        if (rows.isEmpty()) return
+        val titles = columnTitles(table)
+        for ((r, row) in rows.withIndex()) {
+            if (titles != null && r == 0) continue
+            val ids = (row.start until row.end).toList()
+            for (i in ids) {
+                var b = blocks[i]
+                if (i == row.start) b = b.copy(rowStart = true)
+                // Every cell of a row is context for the others: focus mode shows the whole row.
+                if (ids.size in 2..MAX_ROW_CONTEXT) b = b.copy(context = (b.context + ids.filter { it != i }).distinct().sorted())
+                blocks[i] = b
+            }
+            if (titles == null) continue
+            for ((k, cell) in row.cells.withIndex()) {
+                val title = titles[cell.col] ?: continue
+                val at = (cell.start until cellEnd(row, k)).firstOrNull { blocks[it].kind != BlockKind.IMAGE && blocks[it].kind != BlockKind.RULE }
+                    ?: continue
+                // A list in the cell keeps its marker after the title: "Points: • p".
+                val marker = blocks[at].label
+                blocks[at] = blocks[at].copy(label = if (marker == null) "$title:" else "$title: $marker")
+            }
+        }
+        if (titles != null) removeBlocks(rows[0].start, rows[0].end)
+    }
+
+    /** Takes blocks [from] until [to] out, renumbering the rest and every pointer to them. */
+    private fun removeBlocks(from: Int, to: Int) {
+        val n = to - from
+        if (n <= 0) return
+        fun map(i: Int): Int = when {
+            i < from -> i
+            i < to -> -1
+            else -> i - n
+        }
+        val tail = ArrayList<Block>(blocks.size - to)
+        for (k in to until blocks.size) {
+            val b = blocks[k]
+            // What pointed at a removed line (the list item it opened) points at the line now first.
+            val context = b.context.map { c -> if (c in from until to) from else map(c) }.filter { it != b.index - n }.distinct().sorted()
+            tail.add(b.copy(index = b.index - n, context = context))
+        }
+        // A list marker on the first removed line ("1." of a table that opens a list item)
+        // moves to the line that now comes first.
+        val marker = blocks[from].label
+        while (blocks.size > from) blocks.removeAt(blocks.size - 1)
+        blocks.addAll(tail)
+        val next = if (from < blocks.size) from else -1
+        if (marker != null && next >= 0) {
+            val b = blocks[next]
+            blocks[next] = b.copy(label = if (b.label == null) marker else "$marker ${b.label}", continuation = false)
+        }
+        lastHeading = if (lastHeading < 0) -1 else map(lastHeading)
+        lastSubheading = if (lastSubheading < 0) -1 else map(lastSubheading)
+        for (e in elems) if (e.liHead >= 0) e.liHead = map(e.liHead).let { if (it < 0 && e.liHead in from until to) next else it }
+        for (t in tables) for (row in t.rows) {
+            // Only rows of a table around this one can sit after it; their starts are earlier.
+            for (c in row.cells.indices) if (row.cells[c].start >= to) row.cells[c] = CellInfo(row.cells[c].col, row.cells[c].span, row.cells[c].start - n)
         }
     }
 
