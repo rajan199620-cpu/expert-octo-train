@@ -69,6 +69,22 @@ class MediaImportTest {
     }
 
     @Test
+    fun picturesWithAnUnusualNameAreImportedByTheirContent() {
+        val into = dir()
+        val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + ByteArray(200) { 7 }
+        val png = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte()) + ByteArray(50)
+        val report = run(into, legacy(mapOf(
+            "map.jfif" to jpeg, "diagram" to png, "notes.bin" to ByteArray(40) { 1 }, "tiny" to byteArrayOf(1), "song.mp3" to jpeg
+        )))
+        assertEquals(2, report.images)
+        assertEquals(3, report.skipped)
+        // Written whole: the bytes read to tell what it is come first.
+        assertArrayEquals(jpeg, File(into, "map.jfif").readBytes())
+        assertArrayEquals(png, File(into, "diagram").readBytes())
+        assertEquals(setOf("map.jfif", "diagram"), into.list()!!.toSet())
+    }
+
+    @Test
     fun leftoversOfACutOffImportAreCleared() {
         val into = dir()
         File(into, ".import-123").writeBytes(ByteArray(10))

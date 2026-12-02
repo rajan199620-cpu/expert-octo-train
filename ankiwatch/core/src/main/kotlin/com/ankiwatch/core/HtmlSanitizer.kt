@@ -38,7 +38,9 @@ object HtmlSanitizer {
                     val tag = scan.tag
                     if (tag.name == "img" && !tag.isEnd) {
                         val alt = tag.attrs["alt"]
-                        val src = tag.attrs["src"]?.takeIf { MediaName.isImageSrc(it) }?.let { MediaName.fromSrc(it) }
+                        val raw = tag.attrs["src"]
+                        // A web address or a written-in picture gets a file name the phone fills (ImageSources).
+                        val src = raw?.takeIf { MediaName.isImageSrc(it) }?.let { MediaName.fromSrc(it) } ?: ImageSources.nameFor(raw)
                         out.append("<img")
                         if (src != null) out.append(" src=\"").append(escapeAttribute(src)).append('"')
                         if (!alt.isNullOrEmpty()) out.append(" alt=\"").append(escapeAttribute(alt)).append('"')

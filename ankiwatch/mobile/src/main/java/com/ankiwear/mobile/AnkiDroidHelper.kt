@@ -23,6 +23,9 @@ import com.ankiwatch.core.SafeTruncate
  */
 class AnkiDroidHelper(private val context: Context) {
 
+    /** Pictures written into cards or given as web addresses: noted as cards are read. */
+    private val cardImages = CardImages.of(context)
+
     private val contentResolver: ContentResolver = context.contentResolver
 
     // ── AnkiDroid ContentProvider constants (inlined from FlashCardsContract) ──
@@ -246,13 +249,13 @@ class AnkiDroidHelper(private val context: Context) {
             when (val plan = NotePlanner.plan(model.type, model.fieldNames, fields, cardOrd)) {
                 is NotePlanner.Plan.Cloze -> PlannedCard.Cloze(
                     ClozePayload(
-                        content = HtmlSanitizer.forWatch(plan.content),
+                        content = cardImages.clean(plan.content),
                         clozeNumber = plan.clozeNumber,
-                        extras = plan.extras.map { (name, value) -> name to HtmlSanitizer.forWatch(value) },
+                        extras = plan.extras.map { (name, value) -> name to cardImages.clean(value) },
                         modelName = model.name
                     )
                 )
-                is NotePlanner.Plan.Occlusion -> forWatch(plan.card)?.let { PlannedCard.Occlusion(it) }
+                is NotePlanner.Plan.Occlusion -> forWatch(plan.card, cardImages::clean)?.let { PlannedCard.Occlusion(it) }
                 NotePlanner.Plan.Text -> null
             }
         } catch (e: Exception) {
@@ -318,8 +321,8 @@ class AnkiDroidHelper(private val context: Context) {
                 if (it.moveToFirst()) {
                     val qIdx = it.getColumnIndex(CARD_QUESTION)
                     val aIdx = it.getColumnIndex(CARD_ANSWER)
-                    val question = if (qIdx >= 0) HtmlSanitizer.forWatch(it.getString(qIdx).orEmpty()) else ""
-                    val answer = if (aIdx >= 0) HtmlSanitizer.forWatch(it.getString(aIdx).orEmpty()) else ""
+                    val question = if (qIdx >= 0) cardImages.clean(it.getString(qIdx).orEmpty()) else ""
+                    val answer = if (aIdx >= 0) cardImages.clean(it.getString(aIdx).orEmpty()) else ""
                     return Pair(question, answer)
                 }
             }
@@ -594,17 +597,17 @@ data class CardData(
  * one card always fits a DataItem; null (the card keeps its template) if its shapes alone are
  * too long to send.
  */
-internal fun forWatch(card: OcclusionCard): OcclusionCard? {
+internal fun forWatch(card: OcclusionCard, clean: (String) -> String = HtmlSanitizer::forWatch): OcclusionCard? {
     if (com.ankiwatch.core.PayloadBudget.utf8Length(card.shapes) > MAX_SHAPES_BYTES) return null
     var room = MAX_EXTRAS_BYTES
     val extras = ArrayList<Pair<String, String>>()
     for ((name, value) in card.extras) {
         if (room < 200) break
-        val clean = SafeTruncate.truncate(HtmlSanitizer.forWatch(value), room)
-        room -= com.ankiwatch.core.PayloadBudget.utf8Length(clean)
-        extras.add(name to clean)
+        val cleaned = SafeTruncate.truncate(clean(value), room)
+        room -= com.ankiwatch.core.PayloadBudget.utf8Length(cleaned)
+        extras.add(name to cleaned)
     }
-    return card.copy(header = SafeTruncate.truncate(HtmlSanitizer.forWatch(card.header), MAX_HEADER_BYTES), extras = extras)
+    return card.copy(header = SafeTruncate.truncate(clean(card.header), MAX_HEADER_BYTES), extras = extras)
 }
 
 private const val MAX_SHAPES_BYTES = 50_000

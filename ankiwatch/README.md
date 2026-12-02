@@ -47,6 +47,13 @@ install), so give AnkiWatch Phone a copy once, under **Images for the watch**:
   as with AnkiDroid's full-storage build): pick that folder once; new images are then read
   from it as you add them.
 
+Two kinds of picture need neither: a picture **given as a web address** (common in text
+pasted from websites; the card's HTML says `src="https://…"`), which the phone downloads
+while online (a few seconds per batch of cards when reviewing live, up to two minutes for an
+offline download; one that fails is tried again after 10 minutes), and a picture **written
+into the card itself** (`src="data:image/…;base64,…"`), which the phone saves as a file.
+Pictures with an unusual extension (`.jfif`) or none are recognised by their content.
+
 The phone shrinks each image (to 960 px on its long side) and sends it with the cards that
 show it, and in offline downloads (up to 24 MB of images each). The watch keeps up to 200 MB
 of images and drops the least used first, but never one an offline download still needs.
@@ -263,6 +270,11 @@ Never commit the keystore; this repository is public.
   row with a cloze or an image), `rowspan`/`colspan`, end tags left out, lists and tables
   inside cells, 20,000-row and 5,000-deep tables in linear time, random tables in the
   answer-visibility oracle.
+  Pictures from the web and written into cards: one name per address, the same in the
+  card and on the phone, local addresses and other schemes left alone, base64 across lines,
+  undecodable ones skipped, pictures told by their first bytes; on the emulator, a download
+  through a redirect, a sign-in page and a missing file refused, a dead address not holding
+  up the cards.
   Saying a deck: dozens of real phrasings, same-named decks told apart by their parents,
   several decks in one phrase, names with "and" in them, every deck of random collections
   found by its spoken name, random garbage, and 4,000 decks answered in milliseconds.

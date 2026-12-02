@@ -37,6 +37,8 @@ class DataLayerManager(context: Context) : AnswerQueue {
 
     companion object {
         private const val TAG = "DataLayerManager"
+        /** How long a live reply may spend downloading the web pictures its cards show. */
+        const val LIVE_DOWNLOAD_MS = 6_000L
 
         private const val KEY_LAST_ACK_PRUNE = "last_ack_prune"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
@@ -151,7 +153,8 @@ class DataLayerManager(context: Context) : AnswerQueue {
     ): String {
         val fitted = fitToDataItem(cards).map { mediaLibrary.sized(it) }
         // The images these cards show, the first card's first, within the response's budget.
-        val media = mediaLibrary.forWatch(fitted, Wire.LIVE_MEDIA_BYTES)
+        // Web pictures get a few seconds: the watch is waiting. The rest come with later cards.
+        val media = mediaLibrary.forWatch(fitted, Wire.LIVE_MEDIA_BYTES, LIVE_DOWNLOAD_MS)
         val request = PutDataMapRequest.create(PATH_RESPONSE_CARDS).apply {
             dataMap.putDataMapArrayList(KEY_CARDS, ArrayList(fitted.map { cardToDataMap(it) }))
             dataMap.putStringArray(Wire.KEY_MEDIA_NAMES, media.map { it.name }.toTypedArray())

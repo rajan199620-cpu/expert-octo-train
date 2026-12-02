@@ -27,12 +27,12 @@ class ImagesTest {
 
     @Test
     fun onlyPlainFileNamesAreMedia() {
-        for (ok in listOf("a.png", "paste-123abc.jpg", "my%20diagram.png", "Ünïcødé.webp", "a b.gif", "x.SVG", "-1.jpeg")) {
+        for (ok in listOf("a.png", "paste-123abc.jpg", "my%20diagram.png", "Ünïcødé.webp", "a b.gif", "x.SVG", "-1.jpeg", "map.jfif", "noext", "scan.dat")) {
             assertTrue(ok, MediaName.isImageSrc(ok))
         }
         for (bad in listOf(
             null, "", " ", "../a.png", "a/b.png", "a\\b.png", "C:x.png", "https://x.org/a.png", "data:image/png;base64,AA",
-            ".hidden.png", " a.png", "a.png ", "a\u0000.png", "a\n.png", "notes.txt", "noext", "x".repeat(300) + ".png", "a.png/"
+            ".hidden.png", " a.png", "a.png ", "a\u0000.png", "a\n.png", "notes.txt", "song.mp3", "clip.MP4", "x".repeat(300) + ".png", "a.png/"
         )) {
             assertFalse(bad.toString(), MediaName.isImageSrc(bad))
         }
@@ -63,10 +63,76 @@ class ImagesTest {
     @Test
     fun theSanitizerKeepsMediaNamesOnly() {
         assertEquals("""<img src="a.png" alt="x &quot;y&quot;">""", HtmlSanitizer.forWatch("""<img src="a.png" alt='x "y"' onerror="evil()">"""))
-        assertEquals("<img>", HtmlSanitizer.forWatch("""<img src="data:image/png;base64,${"A".repeat(5000)}">"""))
+        // A picture written into the card leaves its bytes behind, named for the phone to fill.
+        val inline = HtmlSanitizer.forWatch("""<img src="data:image/png;base64,${"A".repeat(5000)}">""")
+        assertTrue(inline, Regex("""<img src="inline-[0-9a-f]{16}\.png">""").matches(inline))
         assertEquals("<img>", HtmlSanitizer.forWatch("""<img src="../../etc/x.png">"""))
         // An image-only field isn't blank: Image Occlusion's Image field is just that.
         assertFalse(HtmlSanitizer.isBlank("""<img src="a.png">"""))
+    }
+
+    // ── Pictures from the web or written into the card ───────────────────────────────────
+
+    @Test
+    fun webAndWrittenInPicturesGetFileNamesOfTheirOwn() {
+        val web = ImageSources.nameFor("https://upload.wikimedia.org/a/b/India_map.PNG?width=500")!!
+        assertTrue(web, Regex("""web-[0-9a-f]{16}\.png""").matches(web))
+        assertTrue(MediaName.isImageSrc(web))
+        assertTrue(ImageSources.isWebName(web))
+        // The same address, the same name; another address, another.
+        assertEquals(web, ImageSources.nameFor("  https://upload.wikimedia.org/a/b/India_map.PNG?width=500 "))
+        assertFalse(web == ImageSources.nameFor("https://upload.wikimedia.org/a/b/India_map.PNG?width=600"))
+        assertTrue(ImageSources.nameFor("//cdn.x.org/p")!!.endsWith(".img"))
+        assertTrue(ImageSources.nameFor("http://x.org/p.svg")!!.endsWith(".svg"))
+        assertTrue(ImageSources.nameFor("data:image/jpeg;base64,/9j/4AAQ")!!.matches(Regex("""inline-[0-9a-f]{16}\.jpg""")))
+        assertTrue(ImageSources.nameFor("data:image/svg+xml;utf8,<svg></svg>")!!.endsWith(".svg"))
+        // Not pictures to fetch: media files, the phone's own server, other schemes, non-images.
+        for (src in listOf(
+            null, "a.png", "http://127.0.0.1:8080/a.png", "http://localhost/x", "http://[::1]:9/x", "file:///x/y.png",
+            "javascript:alert(1)", "ftp://x.org/a.png", "data:text/html;base64,AAAA", "data:image/png;base64", "https://",
+            "https://user@evil.org/a.png", "https://x.org/a\n.png", "https://x.org/" + "a".repeat(5000)
+        )) {
+            assertEquals(src.toString(), null, ImageSources.nameFor(src))
+        }
+    }
+
+    @Test
+    fun thePhoneGetsEachPictureOnceWithItsBytes() {
+        val png = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 1, 2, 3)
+        val b64 = java.util.Base64.getEncoder().encodeToString(png)
+        // Base64 as Anki writes it, wrapped over lines; an entity in the address.
+        val html = """<img src="data:image/png;base64,${b64.chunked(4).joinToString("\n")}"> <img src="https://x.org/a.png?a=1&amp;b=2">
+            <img src="data:image/png;base64,${b64.chunked(4).joinToString("\n")}"> <img src="local.png">
+            <img src="data:image/svg+xml,%3Csvg%3E%3C/svg%3E"> <img src="data:image/png;base64,!!!!">"""
+        val sources = ImageSources.sources(html)
+        assertEquals(3, sources.size) // the repeat once, the undecodable one left out
+        val inline = sources[0] as ImageSources.Source.Inline
+        assertArrayEquals(png, inline.bytes)
+        assertEquals((sources[1] as ImageSources.Source.Web).url, "https://x.org/a.png?a=1&b=2")
+        assertEquals("<svg></svg>", String((sources[2] as ImageSources.Source.Inline).bytes))
+        // The names are the sanitizer's: what the watch is told is what the phone saves.
+        val clean = HtmlSanitizer.forWatch(html)
+        val shown = MediaName.images(clean)
+        assertEquals(5, shown.size) // the undecodable one too: its name then finds no file
+        assertTrue(shown.containsAll(sources.map { it.name } + "local.png"))
+        assertFalse(clean, clean.contains("base64") || clean.contains("x.org"))
+        assertEquals(emptyList<ImageSources.Source>(), ImageSources.sources("plain <b>text</b> with a.png"))
+    }
+
+    @Test
+    fun picturesAreToldByTheirFirstBytes() {
+        fun b(vararg x: Int) = ByteArray(x.size) { x[it].toByte() }
+        assertTrue(MediaName.looksLikeImage(b(0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, 'J'.code, 'F'.code, 'I'.code, 'F'.code)))
+        assertTrue(MediaName.looksLikeImage(b(0x89, 'P'.code, 'N'.code, 'G'.code, 13, 10)))
+        assertTrue(MediaName.looksLikeImage("GIF89a".toByteArray()))
+        assertTrue(MediaName.looksLikeImage("RIFF\u0000\u0000\u0000\u0000WEBPVP8 ".toByteArray(Charsets.ISO_8859_1)))
+        assertTrue(MediaName.looksLikeImage("\u0000\u0000\u0000\u001cftypavif".toByteArray(Charsets.ISO_8859_1)))
+        assertTrue(MediaName.looksLikeImage("  <?xml version=\"1.0\"?><svg".toByteArray()))
+        assertTrue(MediaName.looksLikeImage("<SVG xmlns=".toByteArray()))
+        for (not in listOf("", "<html><body>Login</body>", "ID3\u0004", "%PDF-1.4", "\u0000\u0000\u0000\u0018ftypmp42", "{\"a\":1}")) {
+            assertFalse(not, MediaName.looksLikeImage(not.toByteArray(Charsets.ISO_8859_1)))
+        }
+        assertFalse(MediaName.looksLikeImage(ByteArray(0)))
     }
 
     // ── Image blocks ─────────────────────────────────────────────────────────────────────

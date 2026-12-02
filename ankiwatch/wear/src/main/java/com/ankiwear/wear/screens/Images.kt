@@ -55,6 +55,7 @@ import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CompactChip
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.ankiwatch.core.ImageSources
 import com.ankiwatch.core.MediaName
 import com.ankiwatch.core.OcclusionCard
 import com.ankiwatch.core.Svg
@@ -140,8 +141,13 @@ fun CardImage(name: String, art: VectorArt?, modifier: Modifier = Modifier, onCl
         when (picture) {
             Picture.Loading -> Box(Modifier.fillMaxWidth().aspectRatio(2f))
             Picture.Missing -> Text(
-                // It may never come: the phone only has the images of its last import.
-                text = "🖼 Image not on the watch yet. Still missing later? Import a new export in the phone app.",
+                // It may never come: the phone only has the images of its last import, and a
+                // picture from the web only once the phone could download it.
+                text = if (ImageSources.isWebName(name)) {
+                    "🖼 A picture from the web: the phone hasn't downloaded it yet. Open the deck again with the phone online."
+                } else {
+                    "🖼 Image not on the watch yet. Still missing later? Import a new export in the phone app."
+                },
                 fontSize = 11.sp,
                 color = MaterialTheme.colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,

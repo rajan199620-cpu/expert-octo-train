@@ -14,6 +14,7 @@ import androidx.test.uiautomator.Until
 import com.google.android.gms.wearable.DataMap
 import kotlinx.coroutines.runBlocking
 import com.ankiwatch.core.CardRenderer
+import com.ankiwatch.core.ImageSources
 import com.ankiwatch.core.IntervalLabel
 import com.ankiwatch.core.LearningPlan
 import com.ankiwatch.core.OfflinePackCodec
@@ -684,6 +685,96 @@ class AnkiDroidIntegrationTest {
         assertEquals(pack, OfflinePackCodec.decode(OfflinePackCodec.encode(pack)))
         // Without a library the download still works, just without images.
         assertTrue(buildOfflinePack(helper, deckId, "IO").media.isEmpty())
+    }
+
+    /**
+     * Pictures that aren't media files: one written into a card (base64, as some notes made
+     * outside Anki have it), one given as a web address. Each gets a file name of its own on
+     * the phone and reaches the watch like any other image; the card's text loses the bytes.
+     */
+    @Test
+    fun webAndWrittenInPicturesReachTheWatch() {
+        val nano = System.nanoTime()
+        val deckId = createDeck("AnkiWatch pictures $nano")
+        val bytes = png(400, 300)
+        val data = "data:image/png;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.DEFAULT)
+        val basic = addNote(stockBasic(), deckId, listOf("National parks <img src=\"$data\">", "Back"))
+        val model = stockCloze()
+        // Nothing answers at this address: the card comes without the picture, and quickly.
+        val cloze = addNote(model, deckId, listOf("Map <img src=\"https://example.invalid/ci-$nano/map.png\"> of {{c1::parks}}", "") +
+            List(model.fields.size - 2) { "" })
+        helper.setSelectedDeck(deckId)
+        val cards = helper.getScheduledCards(deckId, limit = 10)
+
+        val written = cards.single { it.noteId == basic }
+        assertFalse("the bytes went into the card's text", written.question.contains("base64"))
+        val inline = written.media().single()
+        assertTrue(inline, inline.startsWith(ImageSources.INLINE_PREFIX) && inline.endsWith(".png"))
+        val library = MediaLibrary(context)
+        val sent = library.forWatch(listOf(written), Wire.LIVE_MEDIA_BYTES).single()
+        assertEquals(inline, sent.name)
+        assertEquals(400 to 300, size(sent.bytes))
+
+        val web = cards.single { it.noteId == cloze }
+        val webName = web.media().single()
+        assertTrue(webName, ImageSources.isWebName(webName))
+        val start = SystemClock.uptimeMillis()
+        assertTrue(library.forWatch(listOf(web), Wire.LIVE_MEDIA_BYTES, DataLayerManager.LIVE_DOWNLOAD_MS).isEmpty())
+        assertTrue("took ${SystemClock.uptimeMillis() - start}ms", SystemClock.uptimeMillis() - start < DataLayerManager.LIVE_DOWNLOAD_MS + 3_000)
+    }
+
+    /** A web picture is downloaded, through redirects; a page that isn't a picture is refused. */
+    @Test
+    fun webPicturesAreDownloaded() {
+        val picture = png(200, 100)
+        val server = java.net.ServerSocket(0, 10, java.net.InetAddress.getByName("127.0.0.1"))
+        val serving = Thread {
+            while (!server.isClosed) {
+                val socket = try { server.accept() } catch (e: java.io.IOException) { break }
+                socket.use { s ->
+                    val path = s.getInputStream().bufferedReader().readLine().orEmpty().split(' ').getOrElse(1) { "/" }
+                    val out = s.getOutputStream()
+                    fun reply(head: String, body: ByteArray = ByteArray(0)) {
+                        out.write("$head\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
+                        out.write(body)
+                        out.flush()
+                    }
+                    when (path) {
+                        "/moved" -> reply("HTTP/1.1 302 Found\r\nLocation: /map.png")
+                        "/map.png" -> reply("HTTP/1.1 200 OK\r\nContent-Type: image/png", picture)
+                        "/login" -> reply("HTTP/1.1 200 OK\r\nContent-Type: text/html", "<html>Sign in</html>".toByteArray())
+                        else -> reply("HTTP/1.1 404 Not Found")
+                    }
+                }
+            }
+        }.apply { isDaemon = true; start() }
+        try {
+            val library = MediaLibrary(context)
+            val nano = System.nanoTime()
+            fun web(path: String): String {
+                val name = "${ImageSources.WEB_PREFIX}ci$nano${path.filter { it.isLetter() }}.png"
+                library.cardImages.dir.mkdirs()
+                java.io.File(library.cardImages.dir, "$name.url").writeText("http://127.0.0.1:${server.localPort}$path")
+                return name
+            }
+            val moved = web("/moved")
+            val file = library.forWatch(moved, System.currentTimeMillis() + 10_000)
+            assertNotNull("not downloaded", file)
+            assertEquals(200 to 100, size(file!!.bytes))
+            // A page that isn't a picture, or a missing one, gives nothing, and isn't asked for again soon.
+            for (path in listOf("/login", "/gone")) {
+                val name = web(path)
+                assertEquals(null, library.forWatch(name, System.currentTimeMillis() + 10_000))
+                val again = SystemClock.uptimeMillis()
+                assertEquals(null, library.forWatch(name, System.currentTimeMillis() + 10_000))
+                assertTrue(SystemClock.uptimeMillis() - again < 500)
+            }
+            // Out of time: not even tried.
+            assertEquals(null, library.forWatch(web("/map.png"), System.currentTimeMillis() - 1))
+        } finally {
+            server.close()
+            serving.join(2_000)
+        }
     }
 
     /**

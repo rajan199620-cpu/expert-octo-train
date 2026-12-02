@@ -335,6 +335,12 @@ class StressTest {
 
     // ── Sanitizer must not change what the watch shows ───────────────────────────────────
 
+    private fun withPicturesNamed(html: String): String =
+        Regex("""src=(["'])((?:data:|https?:|//)[^"']*)\1""").replace(html) { m ->
+            val name = ImageSources.nameFor(Entities.decode(m.groupValues[2]))
+            if (name == null) m.value else "src=\"$name\""
+        }
+
     private fun withNoise(rnd: Random, html: String): String {
         // Sprinkle in things the sanitizer removes or rewrites.
         val noise = listOf(
@@ -342,6 +348,8 @@ class StressTest {
             "<style>.c > b { color: red }</style>",
             "<!-- comment {{c2::y}} -->",
             "<img src=\"data:image/png;base64,${"A".repeat(500)}\" alt='a \"quoted\" alt'>",
+            "<img src=\"https://upload.example.org/wiki/m%C3%A4p.jpg?w=300\">",
+            "<img src=\"//cdn.example.org/a\">",
             "<img src=x.png>",
             "<img src=\"file:///storage/emulated/0/AnkiDroid/collection.media/y.png\">",
             "<img src='http://127.0.0.1:8765/z%20q.png' alt=z>",
@@ -366,12 +374,15 @@ class StressTest {
             val rnd = Random(seed)
             val html = withNoise(rnd, generate(rnd).html)
             val clean = HtmlSanitizer.forWatch(html)
+            // Web and written-in pictures come out as the file names the phone fills: as if
+            // the card had named those files all along.
+            val named = withPicturesNamed(html)
             assertTrue("seed=$seed sanitizer grew input", clean.length <= html.length + 7 * 8)
             assertFalse("seed=$seed script survived", clean.contains("<script", ignoreCase = true))
             assertFalse("seed=$seed base64 survived", clean.contains("base64"))
             for (active in 0..3) {
                 val options = RenderOptions(activeOrd = active, showAnswer = rnd.nextBoolean())
-                val before = CardRenderer.render(html, options)
+                val before = CardRenderer.render(named, options)
                 val after = CardRenderer.render(clean, options)
                 if (before.blocks != after.blocks) {
                     fail("seed=$seed sanitizer changed rendering\nIN:  $html\nOUT: $clean\nBEFORE: ${before.plainText()}\nAFTER:  ${after.plainText()}")

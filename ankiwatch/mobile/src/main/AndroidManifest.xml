@@ -5,6 +5,8 @@
     <!-- Held briefly while the listener service applies an answer / builds a response so
          the phone can't doze mid-operation and truncate the AnkiDroid write. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Cards whose pictures are web addresses: the phone downloads them for the watch. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Android 11+ hides other apps unless declared: without this AnkiDroid looks
          "not installed" and its provider can't be resolved. -->
@@ -22,7 +24,8 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AnkiWear">
+        android:theme="@style/Theme.AnkiWear"
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"

@@ -40,7 +40,14 @@ class MediaImport(private val into: File, private val maxFileBytes: Long = MAX_F
                 val entry = nextEntry(zip) ?: break
                 val name = map[entry.name] ?: continue
                 if (entry.isDirectory) continue
-                if (!MediaName.isMediaFile(name) || !MediaName.isImage(name)) {
+                if (!MediaName.isMediaFile(name) || !MediaName.mayBeImage(name)) {
+                    skipped++
+                    continue
+                }
+                // A name without a picture's extension (".jfif", none at all) counts when its
+                // first bytes are a picture's.
+                val head = readHead(zip)
+                if (!MediaName.isImage(name) && !MediaName.looksLikeImage(head)) {
                     skipped++
                     continue
                 }
@@ -52,7 +59,10 @@ class MediaImport(private val into: File, private val maxFileBytes: Long = MAX_F
                 }
                 val temp = File(into, ".import-${System.nanoTime()}")
                 val written = try {
-                    temp.outputStream().use { out -> copyCapped(zip, out, maxFileBytes) }
+                    temp.outputStream().use { out ->
+                        out.write(head)
+                        head.size + copyCapped(zip, out, maxFileBytes - head.size)
+                    }
                 } catch (e: TooLarge) {
                     temp.delete()
                     skipped++
@@ -123,6 +133,22 @@ class MediaImport(private val into: File, private val maxFileBytes: Long = MAX_F
         throw IOException("The export is damaged: ${e.message}")
     }
 
+    /** Up to [HEAD_BYTES] bytes from the start of the current entry. */
+    private fun readHead(input: InputStream): ByteArray {
+        val buf = ByteArray(HEAD_BYTES)
+        var n = 0
+        try {
+            while (n < buf.size) {
+                val r = input.read(buf, n, buf.size - n)
+                if (r < 0) break
+                n += r
+            }
+        } catch (e: IOException) {
+            throw IOException("The export is damaged: ${e.message}")
+        }
+        return buf.copyOf(n)
+    }
+
     private fun copyCapped(input: InputStream, out: java.io.OutputStream, max: Long): Long {
         val buf = ByteArray(64 * 1024)
         var total = 0L
@@ -151,6 +177,7 @@ class MediaImport(private val into: File, private val maxFileBytes: Long = MAX_F
     companion object {
         const val MAX_FILE_BYTES = 50L * 1024 * 1024
         const val MAX_MAP_BYTES = 64 * 1024 * 1024
+        private const val HEAD_BYTES = 32
 
         /** zstd's frame magic number, little-endian. */
         internal fun isZstd(b: ByteArray) = b.size >= 4 &&

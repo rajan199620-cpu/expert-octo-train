@@ -20,10 +20,11 @@ import java.security.MessageDigest
 /**
  * Where the phone finds the images cards show, and how they are made ready for the watch.
  *
- * Two places, in this order:
+ * Three places, in this order:
  * - images imported from an Anki export ([MediaImport]) into the app's own folder;
  * - a folder the user linked once with the system picker: AnkiDroid's folder when it lives
- *   in shared storage (`/storage/emulated/0/AnkiDroid`), read live from its collection.media.
+ *   in shared storage (`/storage/emulated/0/AnkiDroid`), read live from its collection.media;
+ * - pictures written into a card or given as a web address ([CardImages]), downloaded then.
  *
  * AnkiDroid's own content provider can't hand out media, and its default folder
  * (Android/data/com.ichi2.anki) can't be read by any other app, hence these two.
@@ -36,6 +37,7 @@ class MediaLibrary(private val context: Context) {
     private val prefs = context.getSharedPreferences("media", Context.MODE_PRIVATE)
     val importedDir: File = File(context.filesDir, "media")
     private val cacheDir = File(context.cacheDir, "watch-media")
+    val cardImages = CardImages.of(context)
 
     var linkedFolder: Uri?
         get() = prefs.getString(KEY_TREE, null)?.let { Uri.parse(it) }
@@ -49,6 +51,7 @@ class MediaLibrary(private val context: Context) {
     /** Forgets every imported image and every prepared copy. */
     fun clearImported() {
         importedDir.listFiles()?.forEach { it.delete() }
+        cardImages.clear()
         clearPrepared()
     }
 
@@ -58,10 +61,10 @@ class MediaLibrary(private val context: Context) {
 
     /**
      * The file [src] (an `<img src>` value) names, ready for the watch, or null when it can't
-     * be found or read. Never throws.
+     * be found or read. A picture from the web is downloaded until [deadline]. Never throws.
      */
-    fun forWatch(src: String): MediaFile? = try {
-        prepare(src)
+    fun forWatch(src: String, deadline: Long = 0L): MediaFile? = try {
+        prepare(src, deadline)
     } catch (e: Exception) {
         Log.w(TAG, "Couldn't prepare $src for the watch", e)
         null
@@ -72,10 +75,13 @@ class MediaLibrary(private val context: Context) {
 
     /**
      * The images [cards] need, card by card, within [budget] bytes: each card's files together
-     * or not at all ([MediaBudget]).
+     * or not at all ([MediaBudget]). Pictures from the web are downloaded for up to
+     * [downloadMs] in all; those not downloaded by then come with a later request.
      */
-    fun forWatch(cards: List<CardData>, budget: Long): List<MediaFile> =
-        MediaBudget.pick(cards.map { it.media() }, budget, MIN_ROOM) { forWatch(it) }
+    fun forWatch(cards: List<CardData>, budget: Long, downloadMs: Long = 0L): List<MediaFile> {
+        val deadline = System.currentTimeMillis() + downloadMs
+        return MediaBudget.pick(cards.map { it.media() }, budget, MIN_ROOM) { forWatch(it, deadline) }
+    }
 
     /**
      * [card] with its occlusion image's original size filled in when its shapes are in that
@@ -102,9 +108,9 @@ class MediaLibrary(private val context: Context) {
         null
     }
 
-    private fun prepare(src: String): MediaFile? {
+    private fun prepare(src: String, deadline: Long): MediaFile? {
         for (name in MediaName.candidates(src)) {
-            val source = openSource(name) ?: continue
+            val source = openSource(name, deadline) ?: continue
             val key = sha1(name)
             val cached = File(cacheDir, key)
             val meta = File(cacheDir, "$key.meta")
@@ -141,11 +147,14 @@ class MediaLibrary(private val context: Context) {
     /** A source file: its size and when it last changed, and a way to read it. */
     private class Source(val length: Long, val modified: Long, val read: () -> InputStream)
 
-    /** Where [name] is, or null when no place has it. */
-    private fun openSource(name: String): Source? {
+    /** Where [name] is (downloading a web picture until [deadline]), or null when no place has it. */
+    private fun openSource(name: String, deadline: Long = 0L): Source? {
         val imported = File(importedDir, name)
         if (imported.isFile && imported.canonicalFile.parentFile == importedDir.canonicalFile) {
             return Source(imported.length(), imported.lastModified()) { imported.inputStream() }
+        }
+        (cardImages.file(name) ?: cardImages.download(name, deadline))?.let { file ->
+            return Source(file.length(), file.lastModified()) { file.inputStream() }
         }
         val tree = linkedFolder ?: return null
         val treeId = try {
