@@ -509,6 +509,54 @@ class OfflineReviewTest {
         rule.waitForIdle()
     }
 
+    /**
+     * Subdecks that share a name ("00 Covered" under each topic) are told apart by the decks
+     * they sit in, on a line of their own that fits inside the chip, at every font size.
+     */
+    @Test
+    fun downloadedSubdecksOfTheSameNameAreToldApart() {
+        val now = 1_700_000_000_000L
+        val packs = listOf(
+            OfflineStore.Summary(1, "UPSC::GS1::Geography::00 Covered", 30, now, 30, 30, 0),
+            OfflineStore.Summary(2, "UPSC::GS2::Polity::00 Covered", 20, now, 20, 20, 0),
+            OfflineStore.Summary(3, "Law::BNS::Chapter VI — Of offences affecting the human body::00 Covered", 9, now, 9, 9, 0),
+            OfflineStore.Summary(4, "00 Covered", 5, now, 5, 5, 0)
+        )
+        val font = mutableStateOf(1f)
+        rule.setContent {
+            WatchSize(null, font.value) {
+                AnkiWearTheme {
+                    OfflineScreen(
+                        packs = packs, pendingGrades = 0, download = Download.Idle, phoneReachable = true, now = now,
+                        onReview = {}, onDownload = {}, onRemove = {}, onDismissDownload = {}
+                    )
+                }
+            }
+        }
+        val expected = mapOf(1L to "… › GS1 › Geography", 2L to "… › GS2 › Polity", 3L to "… › BNS › Chapter VI — Of offences affecting the human body")
+        for (scale in listOf(1f, 1.3f)) {
+            rule.runOnIdle { font.value = scale }
+            rule.waitForIdle()
+            for ((id, above) in expected) {
+                scrollOfflineTo(OfflineTags.pack(id))
+                rule.onNodeWithTag(OfflineTags.parents(id), useUnmergedTree = true).assertTextEquals(above)
+                // The parent line and the count under it both sit inside the chip, neither cut off.
+                val chip = rule.onNodeWithTag(OfflineTags.pack(id)).fetchSemanticsNode().boundsInRoot
+                val line = rule.onNodeWithTag(OfflineTags.parents(id), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val count = rule.onNode(hasText("left · ", substring = true) and hasAnyAncestor(hasTestTag(OfflineTags.pack(id))), useUnmergedTree = true)
+                    .fetchSemanticsNode().boundsInRoot
+                for (r in listOf(line, count)) {
+                    assertTrue("pack $id at ${scale}x: $r outside $chip", r.top >= chip.top - 1 && r.bottom <= chip.bottom + 1 && r.height > 0)
+                }
+                assertTrue("pack $id at ${scale}x: count overlaps the parent line", count.top >= line.bottom - 1)
+            }
+            // A top-level deck has no such line.
+            scrollOfflineTo(OfflineTags.pack(4))
+            rule.onNodeWithTag(OfflineTags.parents(4), useUnmergedTree = true).assertDoesNotExist()
+        }
+        rule.screenshot("offline-subdecks")
+    }
+
     @Test
     fun theOfflineScreenShowsDownloadsAndWhatTheyWaitFor() {
         val now = 1_700_000_000_000L
@@ -535,8 +583,9 @@ class OfflineReviewTest {
         }
         rule.onNodeWithTag(OfflineTags.SYNC).assertTextEquals("3 grades waiting for your phone")
         scrollOfflineTo(OfflineTags.pack(1))
-        rule.onNodeWithText("example act").assertExists()
-        rule.onNodeWithText("7 left · 2 h ago").assertExists()
+        rule.onNodeWithText("example act", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag(OfflineTags.parents(1), useUnmergedTree = true).assertTextEquals("law")
+        rule.onNodeWithText("7 left · 2 h ago", useUnmergedTree = true).assertExists()
         rule.screenshot("offline-screen")
         // A new download waits until the phone has the grades already given.
         scrollOfflineTo(OfflineTags.DOWNLOAD)
@@ -556,7 +605,7 @@ class OfflineReviewTest {
 
         rule.runOnIdle { state.download.value = Download.Waiting("law::example act", now) }
         scrollOfflineTo(OfflineTags.DOWNLOAD_STATUS)
-        rule.onNodeWithText("Getting example act…").assertExists()
+        rule.onNodeWithText("Getting law › example act…").assertExists()
         scrollOfflineTo(OfflineTags.DOWNLOAD)
         rule.onNodeWithTag(OfflineTags.DOWNLOAD).assertIsNotEnabled()
         rule.runOnIdle { state.download.value = Download.Waiting("law::example act", now - 61_000) }

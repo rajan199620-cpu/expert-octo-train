@@ -74,7 +74,9 @@ the watch for as long as you like, with the phone at home or switched off.
    downloads only what you tick.
 2. **Review** (no phone needed): open AnkiWatch. The *Phone not connected* screen offers
    **Review offline**; the deck list has **Offline review**. Tap the deck and review as usual:
-   buttons, side button, Bury.
+   buttons, side button, Bury. Each downloaded deck shows its own name and, under it, the
+   decks it sits in (*… › GS1 › Geography*): the nearest two, or as many as it takes to tell
+   apart subdecks of the same name, such as a *00 Covered* under every topic.
 3. **Back home**: your grades go into AnkiDroid by themselves, in the order you gave them.
    The Offline screen shows how many are still waiting for the phone, and says *All grades
    are in AnkiDroid* within moments of the phone confirming it has them. Opening AnkiWatch
@@ -275,6 +277,8 @@ Never commit the keystore; this repository is public.
   undecodable ones skipped, pictures told by their first bytes; on the emulator, a download
   through a redirect, a sign-in page and a missing file refused, a dead address not holding
   up the cards.
+  Deck names: subdecks of the same name told apart by the decks above them, however deep
+  (random collections; 30-level paths).
   Saying a deck: dozens of real phrasings, same-named decks told apart by their parents,
   several decks in one phrase, names with "and" in them, every deck of random collections
   found by its spoken name, random garbage, and 4,000 decks answered in milliseconds.

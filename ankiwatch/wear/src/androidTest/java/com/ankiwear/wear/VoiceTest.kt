@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
@@ -31,7 +32,6 @@ import com.ankiwear.wear.screens.VoiceChooseScreen
 import com.ankiwear.wear.screens.VoiceNothingScreen
 import com.ankiwear.wear.screens.VoiceOutcome
 import com.ankiwear.wear.screens.VoiceTags
-import com.ankiwear.wear.screens.parentsOf
 import com.ankiwear.wear.theme.AnkiWearTheme
 import com.google.android.gms.wearable.Asset
 import com.google.android.gms.wearable.DataMap
@@ -90,8 +90,6 @@ class VoiceTest {
         assertEquals(emptyList<String>(), polity.download)
         assertTrue(polity.result is DeckMatcher.Result.Choose)
         assertTrue(outcome("banana").result is DeckMatcher.Result.None)
-        assertEquals("UPSC › Prelims › Polity", parentsOf("UPSC::Prelims::Polity::DPSP"))
-        assertEquals(null, parentsOf("Relations"))
     }
 
     @Test
@@ -109,6 +107,8 @@ class VoiceTest {
         scrollTo(VoiceTags.choice("UPSC::Mains::GS4"))
         rule.onNodeWithTag(VoiceTags.choice("UPSC::Mains::GS4")).assertIsOn()
         scrollTo(VoiceTags.choice("UPSC::Prelims::Polity"))
+        // Each choice says which decks it sits in.
+        rule.onNodeWithTag(VoiceTags.parents("UPSC::Prelims::Polity"), useUnmergedTree = true).assertTextEquals("UPSC › Prelims")
         rule.onNodeWithTag(VoiceTags.choice("UPSC::Prelims::Polity")).assertIsOff().performClick()
         rule.onNodeWithTag(VoiceTags.choice("UPSC::Prelims::Polity")).assertIsOn()
         scrollTo(VoiceTags.DOWNLOAD)

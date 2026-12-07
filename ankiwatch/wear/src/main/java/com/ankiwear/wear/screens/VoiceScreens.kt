@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -29,6 +31,7 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.ToggleChip
 import androidx.wear.compose.material.ToggleChipDefaults
 import com.ankiwatch.core.DeckMatcher
+import com.ankiwatch.core.DeckPath
 
 /** Test tags for saying which deck to download. */
 object VoiceTags {
@@ -38,6 +41,7 @@ object VoiceTags {
     const val AGAIN = "voice-again"
     const val PICK = "voice-pick"
     fun choice(name: String) = "voice-choice:$name"
+    fun parents(name: String) = "voice-parents:$name"
 }
 
 /** Asking the watch's speech input for a deck name, and reading back what it heard. */
@@ -75,10 +79,6 @@ data class VoiceOutcome(val result: DeckMatcher.Result?, val decksKnown: Boolean
     }
 }
 
-/** "UPSC::Prelims::Polity::DPSP" → "UPSC › Prelims › Polity", or null at the top. */
-internal fun parentsOf(name: String): String? =
-    name.split("::").dropLast(1).takeIf { it.isNotEmpty() }?.joinToString(" › ")
-
 /**
  * More than one deck fits what was [heard] (or only some of it was understood): the user
  * ticks the ones meant, starting from [chosen], and downloads them.
@@ -93,6 +93,8 @@ fun VoiceChooseScreen(
 ) {
     var ticked by rememberSaveable(names, chosen) { mutableStateOf(ArrayList(chosen)) }
     val listState = rememberScalingLazyListState()
+    // The nearest decks above each one, as many as tell apart those of the same name.
+    val parents = remember(names) { names.zip(DeckPath.parentLabels(names)).toMap() }
     ScalingLazyColumn(modifier = Modifier.fillMaxSize().testTag(VoiceTags.LIST), state = listState) {
         item { ListHeader { Text("Which deck?", style = MaterialTheme.typography.title3) } }
         item { Heard(heard) }
@@ -101,8 +103,10 @@ fun VoiceChooseScreen(
             ToggleChip(
                 checked = on,
                 onCheckedChange = { ticked = ArrayList(if (it) ticked + name else ticked - name) },
-                label = { Text(name.substringAfterLast("::"), maxLines = 2) },
-                secondaryLabel = parentsOf(name)?.let { p -> { Text(p, maxLines = 1) } },
+                label = { Text(DeckPath.leaf(name), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                secondaryLabel = parents[name]?.let { p ->
+                    { Text(p, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag(VoiceTags.parents(name))) }
+                },
                 toggleControl = { Icon(imageVector = ToggleChipDefaults.checkboxIcon(on), contentDescription = if (on) "Ticked" else "Not ticked") },
                 modifier = Modifier.fillMaxWidth().testTag(VoiceTags.choice(name))
             )

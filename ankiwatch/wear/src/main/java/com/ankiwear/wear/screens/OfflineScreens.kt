@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -38,6 +39,7 @@ import androidx.wear.compose.material.CompactChip
 import androidx.wear.compose.material.ListHeader
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.ankiwatch.core.DeckPath
 import com.ankiwatch.core.OfflineQueue
 import com.ankiwatch.core.PackCard
 import com.ankiwear.wear.offline.Download
@@ -57,6 +59,8 @@ object OfflineTags {
     const val DONE = "offline-done"
     fun pack(deckId: Long) = "offline-pack-$deckId"
     fun remove(deckId: Long) = "offline-remove-$deckId"
+    /** The line naming the decks a downloaded deck sits in. */
+    fun parents(deckId: Long) = "offline-parents-$deckId"
 }
 
 /**
@@ -79,6 +83,11 @@ fun OfflineScreen(
 ) {
     val listState = rememberScalingLazyListState()
     var confirmRemove by remember { mutableStateOf<Long?>(null) }
+    // Each deck's own name, and above it the decks it sits in: enough of them to tell apart
+    // subdecks that share a name ("00 Covered" under several topics).
+    val parents = remember(packs) {
+        packs.map { it.deckId }.zip(DeckPath.parentLabels(packs.map { it.deckName })).toMap()
+    }
     ScalingLazyColumn(modifier = Modifier.fillMaxSize().testTag(OfflineTags.LIST), state = listState) {
         item {
             ListHeader { Text("Offline", style = MaterialTheme.typography.title3) }
@@ -108,9 +117,15 @@ fun OfflineScreen(
                 Chip(
                     onClick = { onReview(pack) },
                     colors = ChipDefaults.primaryChipColors(),
-                    label = { Text(pack.deckName.substringAfterLast("::"), maxLines = 1) },
+                    label = { Text(DeckPath.leaf(pack.deckName), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     secondaryLabel = {
-                        Text("${if (pack.remaining == 0) "done" else "${pack.remaining} left"} · ${age(now - pack.createdAt)}", maxLines = 1)
+                        Column {
+                            parents[pack.deckId]?.let { above ->
+                                // Two lines: cut at the end, one would lose the nearest deck, the one that tells it apart.
+                                Text(above, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag(OfflineTags.parents(pack.deckId)))
+                            }
+                            Text("${if (pack.remaining == 0) "done" else "${pack.remaining} left"} · ${age(now - pack.createdAt)}", maxLines = 1)
+                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -199,7 +214,7 @@ private fun DownloadStatus(download: Download, now: Long, onDismiss: () -> Unit)
                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(6.dp))
                     val more = if (download.queued > 0) " (${download.queued} more after it)" else ""
-                    Text("Getting ${download.deckName.substringAfterLast("::")}…$more", fontSize = 12.sp, maxLines = 3)
+                    Text("Getting ${DeckPath.short(download.deckName)}…$more", fontSize = 12.sp, maxLines = 3)
                 }
                 if (now - download.since > SLOW_DOWNLOAD_MS) {
                     Text(
@@ -212,7 +227,7 @@ private fun DownloadStatus(download: Download, now: Long, onDismiss: () -> Unit)
                 }
             }
             is Download.Ready -> Text(
-                "${download.summary.deckName.substringAfterLast("::")}: ${cards(download.summary.total)} ready",
+                "${DeckPath.short(download.summary.deckName)}: ${cards(download.summary.total)} ready",
                 fontSize = 12.sp,
                 color = MaterialTheme.colors.primary,
                 textAlign = TextAlign.Center
