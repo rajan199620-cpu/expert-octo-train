@@ -76,7 +76,12 @@ the watch for as long as you like, with the phone at home or switched off.
    **Review offline**; the deck list has **Offline review**. Tap the deck and review as usual:
    buttons, side button, Bury. Each downloaded deck shows its own name and, under it, the
    decks it sits in (*… › GS1 › Geography*): the nearest two, or as many as it takes to tell
-   apart subdecks of the same name, such as a *00 Covered* under every topic.
+   apart subdecks of the same name, such as a *00 Covered* under every topic. They are
+   listed in deck order, so a topic's subdecks sit together, and while you review the top
+   line says how many are left and which deck it is (*25 left · Geography › 00 Covered*).
+   **Refresh** under a deck (or **Refresh all**) downloads it again with today's cards, once
+   your grades are in AnkiDroid; a deck being refreshed can't be opened until the fresh copy
+   is in, and one deleted in AnkiDroid meanwhile is reported rather than downloaded.
 3. **Back home**: your grades go into AnkiDroid by themselves, in the order you gave them.
    The Offline screen shows how many are still waiting for the phone, and says *All grades
    are in AnkiDroid* within moments of the phone confirming it has them. Opening AnkiWatch
@@ -278,7 +283,8 @@ Never commit the keystore; this repository is public.
   through a redirect, a sign-in page and a missing file refused, a dead address not holding
   up the cards.
   Deck names: subdecks of the same name told apart by the decks above them, however deep
-  (random collections; 30-level paths).
+  (random collections; 30-level paths); deck order by parent, ignoring case, numbers by
+  value (checked to be a true order on random names).
   Saying a deck: dozens of real phrasings, same-named decks told apart by their parents,
   several decks in one phrase, names with "and" in them, every deck of random collections
   found by its spoken name, random garbage, and 4,000 decks answered in milliseconds.

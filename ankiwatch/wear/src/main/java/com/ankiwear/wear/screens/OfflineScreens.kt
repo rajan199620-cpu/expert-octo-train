@@ -59,6 +59,9 @@ object OfflineTags {
     const val DONE = "offline-done"
     fun pack(deckId: Long) = "offline-pack-$deckId"
     fun remove(deckId: Long) = "offline-remove-$deckId"
+    fun refresh(deckId: Long) = "offline-refresh-$deckId"
+    const val REFRESH_ALL = "offline-refresh-all"
+    const val DECK = "offline-deck"
     /** The line naming the decks a downloaded deck sits in. */
     fun parents(deckId: Long) = "offline-parents-$deckId"
 }
@@ -79,7 +82,11 @@ fun OfflineScreen(
     onRemove: (OfflineStore.Summary) -> Unit,
     onDismissDownload: () -> Unit,
     /** Download by saying the deck's name; null hides it. */
-    onVoice: (() -> Unit)? = null
+    onVoice: (() -> Unit)? = null,
+    /** Downloads these decks again, fresh from AnkiDroid; null hides Refresh. */
+    onRefresh: ((List<OfflineStore.Summary>) -> Unit)? = null,
+    /** Decks being downloaded again or queued to be: not opened until the fresh one is in. */
+    busy: Set<Long> = emptySet()
 ) {
     val listState = rememberScalingLazyListState()
     var confirmRemove by remember { mutableStateOf<Long?>(null) }
@@ -88,6 +95,9 @@ fun OfflineScreen(
     val parents = remember(packs) {
         packs.map { it.deckId }.zip(DeckPath.parentLabels(packs.map { it.deckName })).toMap()
     }
+    // As a deck list shows them, so the subdecks of one topic sit together.
+    val sorted = remember(packs) { packs.sortedWith(compareBy(DeckPath.order) { it.deckName }) }
+    val canDownload = phoneReachable && pendingGrades == 0 && download !is Download.Waiting
     ScalingLazyColumn(modifier = Modifier.fillMaxSize().testTag(OfflineTags.LIST), state = listState) {
         item {
             ListHeader { Text("Offline", style = MaterialTheme.typography.title3) }
@@ -112,10 +122,12 @@ fun OfflineScreen(
         if (download !is Download.Idle) {
             item { DownloadStatus(download, now, onDismissDownload) }
         }
-        items(packs, key = { it.deckId }) { pack ->
+        items(sorted, key = { it.deckId }) { pack ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                val refreshing = pack.deckId in busy
                 Chip(
                     onClick = { onReview(pack) },
+                    enabled = !refreshing,
                     colors = ChipDefaults.primaryChipColors(),
                     label = { Text(DeckPath.leaf(pack.deckName), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     secondaryLabel = {
@@ -124,31 +136,62 @@ fun OfflineScreen(
                                 // Two lines: cut at the end, one would lose the nearest deck, the one that tells it apart.
                                 Text(above, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag(OfflineTags.parents(pack.deckId)))
                             }
-                            Text("${if (pack.remaining == 0) "done" else "${pack.remaining} left"} · ${age(now - pack.createdAt)}", maxLines = 1)
+                            Text(
+                                when {
+                                    refreshing -> "Refreshing…"
+                                    pack.remaining == 0 -> "done · ${age(now - pack.createdAt)}"
+                                    else -> "${pack.remaining} left · ${age(now - pack.createdAt)}"
+                                },
+                                maxLines = 1
+                            )
                         }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(OfflineTags.pack(pack.deckId))
                 )
-                CompactChip(
-                    onClick = {
-                        if (confirmRemove == pack.deckId) {
-                            confirmRemove = null
-                            onRemove(pack)
-                        } else {
-                            confirmRemove = pack.deckId
-                        }
-                    },
-                    colors = ChipDefaults.secondaryChipColors(),
-                    label = {
-                        Text(if (confirmRemove == pack.deckId) "Tap again to remove" else "Remove", fontSize = 11.sp, maxLines = 1)
-                    },
-                    modifier = Modifier.testTag(OfflineTags.remove(pack.deckId))
-                )
+                ChipRow {
+                    if (onRefresh != null) {
+                        // Today's due cards in place of these, once the grades given here are in AnkiDroid.
+                        CompactChip(
+                            onClick = { onRefresh(listOf(pack)) },
+                            enabled = canDownload,
+                            colors = ChipDefaults.secondaryChipColors(),
+                            label = { Text("Refresh", fontSize = 11.sp, maxLines = 1) },
+                            modifier = Modifier.testTag(OfflineTags.refresh(pack.deckId))
+                        )
+                    }
+                    CompactChip(
+                        onClick = {
+                            if (confirmRemove == pack.deckId) {
+                                confirmRemove = null
+                                onRemove(pack)
+                            } else {
+                                confirmRemove = pack.deckId
+                            }
+                        },
+                        colors = ChipDefaults.secondaryChipColors(),
+                        label = {
+                            Text(if (confirmRemove == pack.deckId) "Tap again to remove" else "Remove", fontSize = 11.sp, maxLines = 1)
+                        },
+                        modifier = Modifier.testTag(OfflineTags.remove(pack.deckId))
+                    )
+                }
             }
         }
-        val canDownload = phoneReachable && pendingGrades == 0 && download !is Download.Waiting
+        if (onRefresh != null && packs.size >= 2) item {
+            Chip(
+                onClick = { onRefresh(sorted) },
+                enabled = canDownload,
+                colors = ChipDefaults.secondaryChipColors(),
+                label = { Text("Refresh all ${packs.size}", maxLines = 1) },
+                secondaryLabel = { Text("Today's cards for each", maxLines = 1) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .testTag(OfflineTags.REFRESH_ALL)
+            )
+        }
         if (onVoice != null) item {
             Chip(
                 onClick = onVoice,
@@ -297,7 +340,8 @@ fun OfflineReviewScreen(
             val card = next.card
             ReviewScreen(
                 card = remember(card, answers) { card.toCardData(queue.labels(card.key)) },
-                header = "Offline · ${queue.remaining} left",
+                // The count first: on a round screen the end of a long deck name is what gets cut.
+                header = "${queue.remaining} left · ${DeckPath.short(queue.pack.deckName)}",
                 revisionKey = "offline:$answers",
                 focusMode = focusMode,
                 onFocusModeChange = onFocusModeChange,
@@ -318,13 +362,14 @@ fun OfflineReviewScreen(
         is OfflineQueue.Next.Wait -> {
             Ticker(tickMs) { now = clock() }
             OfflineWaitScreen(
+                deckName = queue.pack.deckName,
                 waitMs = next.until - now,
                 waiting = next.count,
                 onShowNow = { early = queue.showNow() },
                 onBack = onExit
             )
         }
-        OfflineQueue.Next.Finished -> OfflineDoneScreen(pendingGrades = pendingGrades, onBack = onExit, onUndo = undo)
+        OfflineQueue.Next.Finished -> OfflineDoneScreen(pendingGrades = pendingGrades, onBack = onExit, onUndo = undo, deckName = queue.pack.deckName)
     }
 }
 
@@ -348,9 +393,23 @@ private fun Ticker(periodMs: Long, onTick: () -> Unit) {
     }
 }
 
+/** Which deck a review screen is about: "Geography › 00 Covered". */
+@Composable
+private fun DeckLine(deckName: String) {
+    Text(
+        DeckPath.short(deckName),
+        fontSize = 12.sp,
+        color = MaterialTheme.colors.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(bottom = 4.dp).testTag(OfflineTags.DECK)
+    )
+}
+
 /** Only cards in a learning step are left, none due yet. */
 @Composable
-fun OfflineWaitScreen(waitMs: Long, waiting: Int, onShowNow: () -> Unit, onBack: () -> Unit) {
+fun OfflineWaitScreen(waitMs: Long, waiting: Int, onShowNow: () -> Unit, onBack: () -> Unit, deckName: String? = null) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -359,6 +418,7 @@ fun OfflineWaitScreen(waitMs: Long, waiting: Int, onShowNow: () -> Unit, onBack:
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        deckName?.let { DeckLine(it) }
         Text("Next card in ${minutes(waitMs)}", style = MaterialTheme.typography.title3, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text(
@@ -380,7 +440,7 @@ fun OfflineWaitScreen(waitMs: Long, waiting: Int, onShowNow: () -> Unit, onBack:
 }
 
 @Composable
-fun OfflineDoneScreen(pendingGrades: Int, onBack: () -> Unit, onUndo: (() -> Unit)? = null) {
+fun OfflineDoneScreen(pendingGrades: Int, onBack: () -> Unit, onUndo: (() -> Unit)? = null, deckName: String? = null) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -389,6 +449,7 @@ fun OfflineDoneScreen(pendingGrades: Int, onBack: () -> Unit, onUndo: (() -> Uni
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        deckName?.let { DeckLine(it) }
         Text("Done!", style = MaterialTheme.typography.title2, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         Text(

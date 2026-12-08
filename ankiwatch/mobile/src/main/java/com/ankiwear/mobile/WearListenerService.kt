@@ -232,7 +232,14 @@ class WearListenerService : WearableListenerService() {
                 return
             }
             answerSync.run(log = false)
-            val pack = buildOfflinePack(ankiHelper, deckId, deckName, media = MediaLibrary(this))
+            val name = offlineDeckName(ankiHelper.getDecks().map { it.id to it.name }, deckId, deckName)
+            if (name == null) {
+                // Deleted since the watch listed it: AnkiDroid would otherwise serve another deck's cards.
+                val shown = deckName.replace("::", " › ").ifEmpty { "This deck" }
+                reportError("$shown is no longer in AnkiDroid. Remove it on the watch, or download the deck it became.")
+                return
+            }
+            val pack = buildOfflinePack(ankiHelper, deckId, name, media = MediaLibrary(this))
             exchangeLog.outcome(dataLayerManager.sendOfflinePack(pack))
         } catch (e: Exception) {
             Log.e(TAG, "Error preparing the offline download", e)

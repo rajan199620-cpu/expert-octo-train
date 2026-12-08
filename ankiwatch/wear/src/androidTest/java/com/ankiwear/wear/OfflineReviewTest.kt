@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ankiwatch.core.DeckPath
 import com.ankiwatch.core.DeckSteps
 import com.ankiwatch.core.OfflinePack
 import com.ankiwatch.core.OfflineQueue
@@ -74,7 +75,14 @@ class OfflineReviewTest {
     private val lawCards = DemoContent.cards(1L).map { it.toPackCard() }
     private fun lawPack() = OfflinePack(1, 1, "law::example act", 0, lawCards)
 
+    /** The deck under review, as its header names it. */
+    private var shownDeck = ""
+
+    /** The review's header: how many are left, then which deck ("3 left · law › example act"). */
+    private fun left(n: Int) = "$n left · ${DeckPath.short(shownDeck)}"
+
     private fun show(pack: OfflinePack, state: OfflineQueue.State = OfflineQueue.State()) {
+        shownDeck = pack.deckName
         rule.setContent {
             val q = remember { mutableStateOf(OfflineQueue(pack, state)) }
             queueState = q
@@ -114,27 +122,30 @@ class OfflineReviewTest {
     fun aDeckIsReviewedWithoutThePhone() {
         show(lawPack())
         val (c3, c5, c1) = lawCards
-        header().assertTextEquals("Offline · 3 left")
-        rule.assertOnScreen("Offline · 3 left")
+        header().assertTextEquals(left(3))
+        // The count is never the part cut off.
+        rule.assertOnScreen("3 left")
         reveal()
         rule.onNodeWithText("1d").assertExists() // AnkiDroid's label on Good
         grade(3) // Good: a day, done for now
-        header().assertTextEquals("Offline · 2 left")
+        header().assertTextEquals(left(2))
         reveal()
         grade(1) // Again: back in under a minute
-        header().assertTextEquals("Offline · 2 left") // c1 fresh, c5 learning
+        header().assertTextEquals(left(2)) // c1 fresh, c5 learning
         reveal()
         grade(3)
         // Only c5 is left, due within the learn-ahead limit: it comes back straight away,
         // with the times its single 1-minute step gives (no graduating time: this pack
         // has no deck settings to say it).
-        header().assertTextEquals("Offline · 1 left")
+        header().assertTextEquals(left(1))
         reveal()
         rule.onNodeWithText("<1m").assertExists()
         rule.scrollContentTo(hasText("hold: Hard 2m · Easy"))
         rule.assertOnScreen("hold: Hard 2m · Easy")
         grade(3)
         rule.onNodeWithTag(OfflineTags.DONE).assertExists()
+        // Done with which deck.
+        rule.onNodeWithTag(OfflineTags.DECK, useUnmergedTree = true).assertTextEquals("law › example act")
         rule.screenshot("offline-done")
         assertEquals(
             listOf(Triple(c3.noteId, c3.cardOrd, 3), Triple(c5.noteId, c5.cardOrd, 1), Triple(c1.noteId, c1.cardOrd, 3), Triple(c5.noteId, c5.cardOrd, 3)),
@@ -151,7 +162,7 @@ class OfflineReviewTest {
         reveal()
         rule.onNodeWithText("10m").assertExists()
         grade(1) // Again: back in a minute, shown now (learn-ahead)
-        header().assertTextEquals("Offline · 1 left")
+        header().assertTextEquals(left(1))
         reveal()
         rule.onNodeWithText("1m").assertExists()
         rule.onNodeWithText("10m").assertExists()
@@ -175,11 +186,12 @@ class OfflineReviewTest {
         reveal()
         grade(3) // Good: an hour
         rule.onNodeWithTag(OfflineTags.WAIT).assertExists()
+        rule.onNodeWithTag(OfflineTags.DECK, useUnmergedTree = true).assertTextEquals("law")
         rule.onNodeWithText("Next card in 1 h").assertExists()
         rule.screenshot("offline-wait")
         rule.onNodeWithTag(OfflineTags.SHOW_NOW).performClick()
         rule.waitForIdle()
-        header().assertTextEquals("Offline · 1 left")
+        header().assertTextEquals(left(1))
         reveal()
         grade(3) // Good from the second step: graduated
         rule.onNodeWithTag(OfflineTags.DONE).assertExists()
@@ -195,7 +207,7 @@ class OfflineReviewTest {
         rule.onNodeWithTag(OfflineTags.WAIT).assertExists() // 60 min away, 39 gone: still 21
         clock += 2 * 60_000L
         rule.waitUntil(5_000) { rule.onAllNodesWithTag(ReviewTags.HEADER).fetchSemanticsNodes().isNotEmpty() }
-        header().assertTextEquals("Offline · 1 left")
+        header().assertTextEquals(left(1))
     }
 
     @Test
@@ -220,7 +232,7 @@ class OfflineReviewTest {
         rule.onNodeWithTag(ReviewTags.BURY).performClick()
         rule.waitForIdle()
         assertEquals(listOf(Triple(lawCards[0].noteId, lawCards[0].cardOrd, Wire.EASE_BURY)), answers)
-        header().assertTextEquals("Offline · 2 left")
+        header().assertTextEquals(left(2))
     }
 
     @Test
@@ -229,7 +241,7 @@ class OfflineReviewTest {
         rule.onRoot().performTouchInput { doubleClick(center) }
         rule.waitForIdle()
         assertEquals(listOf(Triple(lawCards[0].noteId, lawCards[0].cardOrd, Wire.EASE_BURY)), answers)
-        header().assertTextEquals("Offline · 2 left")
+        header().assertTextEquals(left(2))
     }
 
     @Test
@@ -242,7 +254,7 @@ class OfflineReviewTest {
         // The app restarts: a new queue from what was stored.
         rule.runOnIdle { queueState.value = OfflineQueue(pack, OfflineQueue.decodeState(pack.id, stored)!!) }
         rule.waitForIdle()
-        header().assertTextEquals("Offline · 2 left")
+        header().assertTextEquals(left(2))
         reveal(); grade(3)
         reveal(); grade(3) // c5, back from learning
         rule.onNodeWithTag(OfflineTags.DONE).assertExists()
@@ -373,12 +385,12 @@ class OfflineReviewTest {
         showWithUndo(lawPack(), holder)
         val (c3, _, _) = lawCards
         assertTrue(undoButton().isEmpty()) // nothing to undo yet
-        header().assertTextEquals("Offline · 3 left")
+        header().assertTextEquals(left(3))
         reveal(); grade(3)
-        header().assertTextEquals("Offline · 2 left")
+        header().assertTextEquals(left(2))
         tapUndo()
         // Back on the same card, question side, with the count as before.
-        header().assertTextEquals("Offline · 3 left")
+        header().assertTextEquals(left(3))
         rule.onNodeWithTag(ReviewTags.SHOW_ANSWER).assertExists()
         assertEquals(0, queueState.value.state.answers)
         assertEquals(1, holder.undone)
@@ -397,7 +409,7 @@ class OfflineReviewTest {
         // Undo works from the Done screen too, and brings the last card back.
         tapUndo()
         rule.onNodeWithTag(ReviewTags.SHOW_ANSWER).assertExists()
-        header().assertTextEquals("Offline · 1 left")
+        header().assertTextEquals(left(1))
         reveal(); grade(4)
         rule.onNodeWithTag(OfflineTags.DONE).assertExists()
     }
@@ -428,7 +440,7 @@ class OfflineReviewTest {
         rule.runOnIdle { holder.held.value?.let { holder.committed += it }; holder.held.value = null }
         rule.waitForIdle()
         assertTrue(undoButton().isEmpty())
-        header().assertTextEquals("Offline · 2 left")
+        header().assertTextEquals(left(2))
     }
 
     /**
@@ -507,6 +519,78 @@ class OfflineReviewTest {
         rule.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag(OfflineTags.LIST)), useUnmergedTree = true)
             .performScrollToNode(hasTestTag(tag))
         rule.waitForIdle()
+    }
+
+    /**
+     * Refresh downloads a deck again (or all of them, in list order) once the grades given are
+     * in AnkiDroid; a deck being refreshed can't be opened meanwhile, as grades given there
+     * would miss the fresh download.
+     */
+    @Test
+    fun refreshDownloadsDecksAgainAndLocksThemMeanwhile() {
+        val now = 1_700_000_000_000L
+        val geo = OfflineStore.Summary(1, "UPSC::GS1::Geography::00 Covered", 11, now - 86_400_000, 30, 12, 18)
+        val polity = OfflineStore.Summary(2, "UPSC::GS2::Polity::00 Covered", 12, now, 20, 20, 0)
+        val law = OfflineStore.Summary(3, "Law::BNS", 13, now - 3_600_000, 9, 9, 0)
+        // Newest first, as the store lists them; shown in deck order.
+        val state = ScreenState(listOf(polity, law, geo), pending = 0, download = Download.Idle, phone = true)
+        val busy = mutableStateOf(emptySet<Long>())
+        val font = mutableStateOf(1f)
+        val refreshed = mutableListOf<List<Long>>()
+        val reviewed = mutableListOf<Long>()
+        rule.setContent {
+            WatchSize(null, font.value) {
+                AnkiWearTheme {
+                    OfflineScreen(
+                        packs = state.packs.value, pendingGrades = state.pending.value, download = state.download.value,
+                        phoneReachable = state.phone.value, now = now,
+                        onReview = { reviewed += it.deckId }, onDownload = {}, onRemove = {}, onDismissDownload = {},
+                        onRefresh = { list -> refreshed += list.map { it.deckId } }, busy = busy.value
+                    )
+                }
+            }
+        }
+        scrollOfflineTo(OfflineTags.refresh(1))
+        rule.onNodeWithTag(OfflineTags.refresh(1)).assertIsEnabled().performClick()
+        assertEquals(listOf(listOf(1L)), refreshed)
+        scrollOfflineTo(OfflineTags.REFRESH_ALL)
+        rule.onNodeWithText("Refresh all 3", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag(OfflineTags.REFRESH_ALL).performClick()
+        // In the order shown: Law, then UPSC's GS1 before GS2.
+        assertEquals(listOf(3L, 1L, 2L), refreshed[1])
+
+        // Grades still waiting, or no phone: nothing to refresh from.
+        for ((pending, phone) in listOf(2 to true, 0 to false)) {
+            rule.runOnIdle { state.pending.value = pending; state.phone.value = phone }
+            scrollOfflineTo(OfflineTags.refresh(2))
+            rule.onNodeWithTag(OfflineTags.refresh(2)).assertIsNotEnabled()
+            scrollOfflineTo(OfflineTags.REFRESH_ALL)
+            rule.onNodeWithTag(OfflineTags.REFRESH_ALL).assertIsNotEnabled()
+        }
+        rule.runOnIdle { state.pending.value = 0; state.phone.value = true }
+
+        // Being refreshed: locked, and says so; the others open as usual.
+        rule.runOnIdle { busy.value = setOf(1L, 2L) }
+        scrollOfflineTo(OfflineTags.pack(1))
+        rule.onNodeWithText("Refreshing…", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag(OfflineTags.pack(1)).assertIsNotEnabled().performClick()
+        scrollOfflineTo(OfflineTags.pack(3))
+        rule.onNodeWithTag(OfflineTags.pack(3)).assertIsEnabled().performClick()
+        assertEquals(listOf(3L), reviewed)
+        rule.runOnIdle { busy.value = emptySet() }
+        scrollOfflineTo(OfflineTags.pack(1))
+        rule.onNodeWithTag(OfflineTags.pack(1)).assertIsEnabled()
+        rule.onNodeWithText("12 left · 24 h ago", useUnmergedTree = true).assertExists()
+
+        // Refresh and Remove side by side, or one under the other at a large font: never overlapping.
+        for (scale in listOf(1f, 1.3f)) {
+            rule.runOnIdle { font.value = scale }
+            scrollOfflineTo(OfflineTags.remove(2))
+            val refresh = rule.onNodeWithTag(OfflineTags.refresh(2)).fetchSemanticsNode().boundsInRoot
+            val remove = rule.onNodeWithTag(OfflineTags.remove(2)).fetchSemanticsNode().boundsInRoot
+            assertTrue("at ${scale}x: $refresh overlaps $remove", !refresh.overlaps(remove))
+        }
+        rule.screenshot("offline-refresh")
     }
 
     /**

@@ -175,6 +175,18 @@ class DataLayerClient(
 
     /** Decks still to download after the one being fetched, in the order asked. */
     private val downloadQueue = ArrayDeque<DeckInfo>()
+
+    /**
+     * The decks being downloaded or queued to be, by id. Their downloads on the watch aren't
+     * opened meanwhile: grades given there would miss the fresh download replacing it, whose
+     * cards the phone picked before them.
+     */
+    private val _downloading = MutableStateFlow<Set<Long>>(emptySet())
+    val downloading: StateFlow<Set<Long>> = _downloading.asStateFlow()
+
+    private fun publishDownloading(current: Long?) {
+        _downloading.value = synchronized(downloadQueue) { listOfNotNull(current) + downloadQueue.map { it.id } }.toSet()
+    }
     val download: StateFlow<Download> = _download.asStateFlow()
 
     /** Goes up whenever the stored downloads change, so screens listing them refresh. */
@@ -345,6 +357,7 @@ class DataLayerClient(
     }
 
     private suspend fun fetchPack(deck: DeckInfo) {
+        publishDownloading(deck.id)
         _download.value = Download.Waiting(deck.name, System.currentTimeMillis(), synchronized(downloadQueue) { downloadQueue.size })
         val dataMap = DataMap().apply {
             putLong(KEY_DECK_ID, deck.id)
@@ -358,6 +371,7 @@ class DataLayerClient(
     /** The download failed with [message]; the decks queued after it aren't asked for. */
     private fun failDownload(message: String) {
         val left = synchronized(downloadQueue) { downloadQueue.size.also { downloadQueue.clear() } }
+        publishDownloading(null)
         _download.value = Download.Failed(if (left == 0) message else "$message (${left} more not downloaded)")
     }
 
@@ -369,6 +383,7 @@ class DataLayerClient(
 
     fun clearDownload() {
         synchronized(downloadQueue) { downloadQueue.clear() }
+        publishDownloading(null)
         _download.value = Download.Idle
     }
 
@@ -457,7 +472,10 @@ class DataLayerClient(
                 lastPackDigest = asset.digest
                 Log.d(TAG, "Stored offline download for ${summary.deckName}: ${summary.total} cards")
                 waited = _download.value is Download.Waiting
-                if (waited) _download.value = Download.Ready(summary)
+                if (waited) {
+                    publishDownloading(null)
+                    _download.value = Download.Ready(summary)
+                }
                 offlineChanged()
                 try {
                     dataClient.deleteDataItems(item.uri).await()

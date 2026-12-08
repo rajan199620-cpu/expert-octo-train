@@ -29,6 +29,50 @@ object DeckPath {
     fun short(name: String): String = parents(name).lastOrNull()?.let { it + SEPARATOR + leaf(name) } ?: leaf(name)
 
     /**
+     * Deck paths in the order a deck list shows them: parent by parent, ignoring case, with
+     * numbers by value ("GS2" before "GS10", "Chapter 9" before "Chapter 10"), and a deck right
+     * before its own subdecks.
+     */
+    val order: Comparator<String> = Comparator { a, b ->
+        val x = a.split("::").map { it.trim() }
+        val y = b.split("::").map { it.trim() }
+        for (i in 0 until minOf(x.size, y.size)) {
+            val c = naturalCompare(x[i], y[i])
+            if (c != 0) return@Comparator c
+        }
+        x.size.compareTo(y.size).takeIf { it != 0 } ?: a.compareTo(b)
+    }
+
+    private fun naturalCompare(a: String, b: String): Int {
+        var i = 0
+        var j = 0
+        while (i < a.length && j < b.length) {
+            val ca = a[i]
+            val cb = b[j]
+            if (ca.isDigit() && cb.isDigit()) {
+                val si = i
+                val sj = j
+                while (i < a.length && a[i].isDigit()) i++
+                while (j < b.length && b[j].isDigit()) j++
+                // By value, without overflow: fewer digits (leading zeros aside) is smaller.
+                val na = a.substring(si, i).trimStart('0')
+                val nb = b.substring(sj, j).trimStart('0')
+                if (na.length != nb.length) return na.length.compareTo(nb.length)
+                val c = na.compareTo(nb)
+                if (c != 0) return c
+            } else {
+                val c = ca.lowercaseChar().compareTo(cb.lowercaseChar())
+                if (c != 0) return c
+                i++
+                j++
+            }
+        }
+        // Alike but for case or leading zeros: equal here, so later parts decide; the whole
+        // path breaks the tie last ([order]).
+        return (a.length - i).compareTo(b.length - j)
+    }
+
+    /**
      * For each of [names], the line of decks above it ([parentLabel]): the nearest [levels], or
      * more where that leaves two decks of the same name looking alike, up to the whole path.
      */

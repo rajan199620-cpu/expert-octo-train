@@ -61,6 +61,35 @@ class DeckPathTest {
     }
 
     @Test
+    fun decksAreListedParentByParentWithNumbersByValue() {
+        val names = listOf(
+            "UPSC::GS10::00 Covered", "upsc::GS2::Polity::00 Covered", "UPSC::GS2::00 Covered", "Law::BNS::Chapter 10",
+            "Law::BNS::Chapter 9", "Law", "UPSC::GS2", "law::bns::chapter 9", "UPSC::GS 2::x", "A::007", "A::7", "A::99999999999999999999"
+        )
+        assertEquals(
+            listOf(
+                "A::007", "A::7", "A::99999999999999999999", "Law", "Law::BNS::Chapter 9", "law::bns::chapter 9", "Law::BNS::Chapter 10",
+                "UPSC::GS 2::x", "UPSC::GS2", "UPSC::GS2::00 Covered", "upsc::GS2::Polity::00 Covered", "UPSC::GS10::00 Covered"
+            ),
+            names.sortedWith(DeckPath.order)
+        )
+    }
+
+    @Test
+    fun theOrderIsATrueOrderOnRandomNames() {
+        val rnd = Random(11)
+        val parts = listOf("a", "A", "b", "1", "01", "10", "2", "x9", "X10", "", " ", "GS 2", "gs2")
+        val names = List(300) { List(1 + rnd.nextInt(4)) { parts[rnd.nextInt(parts.size)] }.joinToString("::") }
+        for (a in names) for (b in names) {
+            val ab = DeckPath.order.compare(a, b)
+            assertEquals("$a vs $b", -Integer.signum(DeckPath.order.compare(b, a)), Integer.signum(ab))
+            if (ab == 0) assertEquals(a, b)
+        }
+        // Sorting twice, or from another start, gives the same list (a consistent order).
+        assertEquals(names.sortedWith(DeckPath.order), names.shuffled(rnd).sortedWith(DeckPath.order))
+    }
+
+    @Test
     fun randomCollectionsAlwaysEndWithEveryDeckToldApart() {
         val rnd = Random(7)
         repeat(2_000) { seed ->

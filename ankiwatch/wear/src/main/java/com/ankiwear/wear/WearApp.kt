@@ -131,6 +131,7 @@ private fun LiveWearApp(dataLayerClient: DataLayerClient, prefs: ReviewPrefs?, o
         val decksLastUpdated by dataLayerClient.decksLastUpdated.collectAsState()
         val pendingGrades by dataLayerClient.pendingGrades.collectAsState()
         val download by dataLayerClient.download.collectAsState()
+        val downloading by dataLayerClient.downloading.collectAsState()
         val offlineVersion by dataLayerClient.offlineVersion.collectAsState()
         val heldAnswer by dataLayerClient.heldAnswer.collectAsState()
 
@@ -563,7 +564,12 @@ private fun LiveWearApp(dataLayerClient: DataLayerClient, prefs: ReviewPrefs?, o
                         }
                     },
                     onDismissDownload = { dataLayerClient.clearDownload() },
-                    onVoice = sayDeck
+                    onVoice = sayDeck,
+                    busy = downloading,
+                    // The same decks again, one after another, by the ids AnkiDroid gave them.
+                    onRefresh = { packs ->
+                        scope.launch { dataLayerClient.requestOfflinePacks(packs.map { DeckInfo(it.deckId, it.deckName, 0, 0, 0) }) }
+                    }
                 )
             }
 
