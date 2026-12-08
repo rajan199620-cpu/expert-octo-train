@@ -330,6 +330,37 @@ class OfflineReviewTest {
         assertTrue("slowest step took ${slowest}ms", slowest < 5_000)
     }
 
+    /**
+     * The header names the deck after the count; however long the name, on every round screen
+     * size and at a large font, the count stays whole inside the circle and the name is cut.
+     */
+    @Test
+    fun theCountStaysOnScreenWhateverTheDeckName() {
+        val pack = OfflinePack(5, 1, "UPSC::GS1::Indian Geography and the Physical Features of the World::00 Covered", 0, lawCards)
+        shownDeck = pack.deckName
+        val size = mutableStateOf<Int?>(null)
+        val font = mutableStateOf(1f)
+        rule.setContent {
+            WatchSize(size.value, font.value) {
+                AnkiWearTheme {
+                    OfflineReviewScreen(
+                        queue = remember { OfflineQueue(pack) },
+                        clock = { clock },
+                        tickMs = 50,
+                        onAnswered = { _, _, _ -> },
+                        onExit = {}
+                    )
+                }
+            }
+        }
+        for (dp in listOf(null, 192, 204, 227)) for (scale in listOf(1f, 1.3f)) {
+            rule.runOnIdle { size.value = dp; font.value = scale }
+            rule.waitForIdle()
+            header().assertTextEquals(left(3))
+            rule.assertOnScreen("3 left")
+        }
+    }
+
     // ── Undo ─────────────────────────────────────────────────────────────────────────────
 
     /**
@@ -343,6 +374,7 @@ class OfflineReviewTest {
     }
 
     private fun showWithUndo(pack: OfflinePack, holder: Holder) {
+        shownDeck = pack.deckName
         rule.setContent {
             val q = remember { mutableStateOf(OfflineQueue(pack)) }
             queueState = q
@@ -572,7 +604,8 @@ class OfflineReviewTest {
         // Being refreshed: locked, and says so; the others open as usual.
         rule.runOnIdle { busy.value = setOf(1L, 2L) }
         scrollOfflineTo(OfflineTags.pack(1))
-        rule.onNodeWithText("Refreshing…", useUnmergedTree = true).assertExists()
+        // Both locked decks say so: one line each.
+        rule.onNode(hasText("Refreshing…") and hasAnyAncestor(hasTestTag(OfflineTags.pack(1))), useUnmergedTree = true).assertExists()
         rule.onNodeWithTag(OfflineTags.pack(1)).assertIsNotEnabled().performClick()
         scrollOfflineTo(OfflineTags.pack(3))
         rule.onNodeWithTag(OfflineTags.pack(3)).assertIsEnabled().performClick()

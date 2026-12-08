@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -31,12 +33,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -85,6 +87,7 @@ import com.ankiwear.wear.theme.DeckNewColor
 import com.ankiwear.wear.theme.DeckReviewColor
 import com.ankiwear.wear.theme.EaseAgainColor
 import com.ankiwear.wear.theme.EaseGoodColor
+import kotlin.math.sqrt
 import kotlinx.coroutines.flow.first
 
 /** Test tags used by the instrumented UI tests. */
@@ -236,6 +239,13 @@ fun ReviewScreen(
         // The current card type's number is underlined so the user knows which queue
         // they're working through.
         if (header != null) {
+            // No wider than the display circle where the line starts: centred across the
+            // whole width, a long header ("3 left · Geography › 00 Covered") would put its
+            // start, the count, outside the circle. Cut short at its end instead.
+            val config = LocalConfiguration.current
+            val headerMax = remember(config.screenWidthDp, config.isScreenRound) {
+                if (!config.isScreenRound) Dp.Unspecified else roundChord(config.screenWidthDp / 2f, HEADER_TOP_DP) - 8.dp
+            }
             Text(
                 text = header,
                 fontSize = 12.sp,
@@ -245,6 +255,8 @@ fun ReviewScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .wrapContentWidth(Alignment.CenterHorizontally)
+                    .widthIn(max = headerMax)
                     .padding(top = 10.dp)
                     .testTag(ReviewTags.HEADER)
             )
@@ -376,6 +388,15 @@ class CardView(
     }.toSet()
 
     val hasTappableCloze: Boolean = body.blocks.any { b -> b.runs.any { it.cloze?.toggleable == true } }
+}
+
+/** Where the review's header line starts, from the top of the screen: the column's padding and its own. */
+private const val HEADER_TOP_DP = 14f
+
+/** How wide a round display of radius [r] dp is [y] dp from its top. */
+internal fun roundChord(r: Float, y: Float): Dp {
+    val d = (r - y).coerceIn(-r, r)
+    return (2 * sqrt(r * r - d * d)).coerceAtLeast(40f).dp
 }
 
 /**
