@@ -181,6 +181,7 @@ NOT_NAMES = {
 NAME = r"((?:Mr\.|Mrs\.|Ms\.|Dr\.|Miss|Sir|Lady|Lord|Captain|Aunt|Uncle|Father|Mother)\s+[A-Z][\w'-]+|[A-Z][\w'-]+(?:\s[A-Z][\w'-]+)?)"
 TAG_AFTER = re.compile(rf"^[\s,.;:—–-]*(?:{NAME}\s+(?:{_VERB_FORMS})\b|(?:{_VERB_FORMS})\s+{NAME}|(he|she|they|I)\s+(?:{_VERB_FORMS})\b)")
 TAG_BEFORE = re.compile(rf"(?:{NAME}|\b(he|she|they|I))\s+(?:{_VERB_FORMS})\b[^.!?]*[,:]?\s*$")
+HONORIFIC_WORD = r"^(Mr\.|Mrs\.|Ms\.|Dr\.|Miss|Sir|Lady|Lord|Captain|Aunt|Uncle|Father|Mother)$"
 FEMALE = {"she", "her", "hers", "herself"}
 MALE = {"he", "him", "his", "himself"}
 FEMALE_HONORIFIC = re.compile(r"^(Mrs\.|Ms\.|Miss|Lady|Aunt|Mother|Queen|Princess|Sister|Madam)")
@@ -240,10 +241,23 @@ class HeuristicDirector:
         self.vocab: set[str] = set()
 
     def _canonical(self, name: str) -> str:
-        name = name.strip()
+        """One person, one name: "Dorian", "Gray" and "Mr. Gray" all become "Dorian Gray" when that is
+        the only full name containing them; "Lord Henry" stays itself (an honorific + name is complete)."""
+        name = re.sub(r"[’']s$", "", name.strip())
         for known, info in self.bible.get("characters", {}).items():
             if name == known or name in info.get("aliases", []):
                 return known
+        full = getattr(self, "full_names", None)
+        if full:
+            core = [w for w in name.split() if not re.match(HONORIFIC_WORD, w)]
+            if name in full:
+                return name
+            cands = [f for f in full if core and all(w in f.split() for w in core) and f != name]
+            if len(cands) == 1:
+                return cands[0]
+            if len(cands) > 1:
+                return max(cands, key=lambda f: full[f])
+            return name
         for known in list(self.genders):
             if name.split()[-1] == known.split()[-1] and len(name.split()[-1]) > 2:
                 return known
@@ -330,11 +344,11 @@ class HeuristicDirector:
         self.vocab |= {n.split()[-1] for n in self.bible.get("characters", {})}
 
     def _is_name(self, name: str) -> bool:
+        if re.match(r"(Mr\.|Mrs\.|Ms\.|Dr\.|Miss|Sir|Lady|Lord|Captain|Aunt|Uncle|Father|Mother)\s+[A-Z]", name):
+            return True
         first = name.split()[0]
         if first in NOT_NAMES:
             return False
-        if re.match(r"(Mr\.|Mrs\.|Ms\.|Dr\.|Miss|Sir|Lady|Lord|Captain|Aunt|Uncle|Father|Mother)\s", name):
-            return True
         return all(w.rstrip("’'s") in self.vocab or w in self.vocab for w in name.split())
 
     def learn_genders(self, paras: list[str]) -> None:
@@ -370,21 +384,46 @@ class HeuristicDirector:
 
     def _named_in(self, text: str) -> list[str]:
         named = [n for n in re.findall(NAME, text) if self._is_name(n)]
-        return list(dict.fromkeys(self._canonical(n) for n in named))
+        out = list(dict.fromkeys(self._canonical(n) for n in named))
+        seen = getattr(self, "speakers_seen", None)
+        return [n for n in out if n in seen] if seen else out
 
     def prelearn(self, chapters: list[dict]) -> None:
         """Learn names and genders from the whole book before directing chapter one."""
         allp = [p for c in chapters for p in c["paragraphs"]]
         self.learn_vocabulary(allp)
-        self.learn_genders(allp)
         self.book_vocab = set(self.vocab)
+        # Full names: multi-word names (or honorific + name) seen at least twice in the book.
+        counts: Counter = Counter()
+        for p in allp:
+            for m in re.finditer(NAME, p):
+                n = re.sub(r"[’']s$", "", m.group(1))
+                if len(n.split()) > 1 and self._is_name(n):
+                    counts[n] += 1
+        self.full_names = {n: k for n, k in counts.items() if k >= 2}
+        # Who ever speaks? Only names seen with a speech verb ("said Lord Henry", "Basil answered") can be
+        # credited with untagged lines; place names and other proper nouns never speak.
+        self.speakers_seen = set()
+        for p in allp:
+            for piece, is_dlg in split_quotes(p, *detect_quote_style(allp[:400])):
+                if is_dlg:
+                    continue
+                for rx in (TAG_AFTER, TAG_BEFORE):
+                    m = rx.search(piece)
+                    if m:
+                        n = next((g for g in m.groups()[:-1] if g), None)
+                        if n and self._is_name(n):
+                            self.speakers_seen.add(self._canonical(n))
+        self.learn_genders(allp)
 
     def direct_chapter(self, chapter: dict) -> list[dict]:
         paras = chapter["paragraphs"]
         qo, qc = detect_quote_style(paras)
         self.recent = []
-        self.learn_vocabulary(paras)
-        self.vocab |= getattr(self, "book_vocab", set())
+        if getattr(self, "book_vocab", None):
+            self.vocab = set(self.book_vocab)     # names are decided at book level (a word capitalised
+        else:                                     # only at sentence starts in one chapter is not a name)
+            self.learn_vocabulary(paras)
         self.learn_genders(paras)
         mentioned: list[str] = []      # characters named in recent narration, newest last
         segs: list[dict] = []

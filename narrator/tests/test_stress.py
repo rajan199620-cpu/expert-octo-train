@@ -321,3 +321,46 @@ def test_casting_rules():
     assert b["characters"]["Tom"]["voices"]["fake"] == "am"
     b = cast(b, E(), {}, recast=True)
     assert b["characters"]["Tom"]["voices"]["fake"] == "am", "a manual choice survives a recast"
+
+
+def test_epub_chapters_by_toc_anchors_and_br_paragraphs(tmp_path):
+    """Real-world EPUBs (e.g. scanned-library editions) put several chapters in one file, marked only by TOC
+    anchors, and separate paragraphs with <br/>. Both must come out as proper chapters and paragraphs."""
+    from ebooklib import epub
+    b = epub.EpubBook()
+    b.set_identifier("y"); b.set_title("Anchors"); b.add_author("A. Author"); b.set_language("en")
+    body = ("<p>Front matter that is not a chapter.</p>"
+            "<h2 id='pre'>PREFACE</h2><p>The artist is the creator of beautiful things.</p>"
+            "<h2 id='c1'>CHAPTER I.</h2><div><p>" + "First chapter line one.<br/>“Hello,” said Lord Henry.<br/>" * 8 + "</p></div>"
+            "<h2 id='c2'>CHAPTER II.</h2><p>" + "Second chapter sentence with words. " * 20 + "</p>")
+    c = epub.EpubHtml(title="Book", file_name="all.xhtml", content=body)
+    b.add_item(c)
+    b.toc = (epub.Link("all.xhtml#pre", "Preface", "pre"), epub.Link("all.xhtml#c1", "Chapter 1.", "c1"),
+             epub.Link("all.xhtml#c2", "Chapter 2.", "c2"))
+    b.spine = [c]; b.add_item(epub.EpubNcx()); b.add_item(epub.EpubNav())
+    f = tmp_path / "a.epub"; epub.write_epub(str(f), b)
+    book = ingest(f, tmp_path / "books")
+    titles = [ch["title"] for ch in book.meta["chapters"]]
+    assert titles == ["Preface", "Chapter 1", "Chapter 2"], titles
+    p1 = book.chapter(2)["paragraphs"]
+    assert p1[:2] == ["First chapter line one.", "“Hello,” said Lord Henry."], p1[:3]
+    assert not any("CHAPTER" in x for x in p1)
+    assert "Front matter" not in " ".join(book.chapter(1)["paragraphs"])
+
+
+def test_heuristic_honorific_speakers_and_no_place_names():
+    """'said Lord Henry' must credit Lord Henry (honorifics used to be rejected), and proper nouns that never
+    speak (places, nationalities) must not be credited with untagged lines."""
+    paras = ["Lord Henry looked at Basil and smiled at the thought of London.",
+             "“It is your best work, Basil,” said Lord Henry languidly.",
+             "“I shall not send it anywhere,” Basil answered.",
+             "London was hot. “Why not?”",
+             "“Because I have put too much of myself into it.”"] * 2
+    h = HeuristicDirector({"characters": {}})
+    ch = {"number": 1, "title": "One", "paragraphs": paras}
+    h.prelearn([ch])
+    segs = h.direct_chapter(ch)
+    assert fidelity_check(ch, segs)["ok"]
+    speakers = {s["speaker"] for s in segs if s["speaker"] != "narrator"}
+    assert "Lord Henry" in speakers, speakers
+    assert "London" not in speakers, speakers
