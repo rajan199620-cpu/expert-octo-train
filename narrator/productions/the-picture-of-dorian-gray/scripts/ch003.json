@@ -1,0 +1,1952 @@
+{
+  "chapter": 3,
+  "title": "Chapter 2",
+  "director": "claude-code",
+  "model": null,
+  "segments": [
+    {
+      "para": 0,
+      "speaker": "narrator",
+      "text": "As they entered they saw Dorian Gray. He was seated at the piano, with his back to them, turning over the pages of a volume of Schumann’s",
+      "direction": "warm, a touch of anticipation as they find him at the piano",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 0,
+      "speaker": "narrator",
+      "text": "“Forest Scenes.”",
+      "direction": "the music's title, plainly, still narration",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 0,
+      "speaker": "Dorian Gray",
+      "text": "“You must lend me these, Basil,”",
+      "direction": "eager, boyish, delighted",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 0,
+      "speaker": "narrator",
+      "text": "he cried.",
+      "direction": "light tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 0,
+      "speaker": "Dorian Gray",
+      "text": "“I want to learn them. They are perfectly charming.”",
+      "direction": "enthusiastic, charmed",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 1,
+      "speaker": "Basil Hallward",
+      "text": "“That entirely depends on how you sit to-day, Dorian.”",
+      "direction": "teasing, fond, a painter's gentle bargaining",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 1,
+      "speaker": "Dorian Gray",
+      "text": "“Oh, I am tired of sitting, and I don’t want a life-sized portrait of myself,”",
+      "direction": "petulant, playful, a spoiled boy",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 1,
+      "speaker": "narrator",
+      "text": "answered the lad, swinging round on the music-stool in a wilful, petulant manner. When he caught sight of Lord Henry, a faint blush coloured his cheeks for a moment, and he started up.",
+      "direction": "lively, the swing on the stool; a shy blush at the end",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 1,
+      "speaker": "Dorian Gray",
+      "text": "“I beg your pardon, Basil, but I didn’t know you had any one with you.”",
+      "direction": "suddenly shy, apologetic",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 2,
+      "speaker": "Basil Hallward",
+      "text": "“This is Lord Henry Wotton, Dorian, an old Oxford friend of mine. I have just been telling him what a capital sitter you were, and now you have spoiled everything.”",
+      "direction": "cheerful introductions, mock-reproachful at the end",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 3,
+      "speaker": "Lord Henry",
+      "text": "“You have not spoiled my pleasure in meeting you, Mr. Gray,”",
+      "direction": "smooth, gallant, charming",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 3,
+      "speaker": "narrator",
+      "text": "said Lord Henry, stepping forward and extending his hand.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 3,
+      "speaker": "Lord Henry",
+      "text": "“My aunt has often spoken to me about you. You are one of her favourites, and, I am afraid, one of her victims also.”",
+      "direction": "teasing, insinuating on 'victims'",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "Dorian Gray",
+      "text": "“I am in Lady Agatha’s black books at present,”",
+      "direction": "rueful, boyish penitence",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "narrator",
+      "text": "answered Dorian with a funny look of penitence.",
+      "direction": "amused",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "Dorian Gray",
+      "text": "“I promised to go to a club in Whitechapel with her last Tuesday, and I really forgot all about it. We were to have played a duet together— three duets, I believe. I don’t know what she will say to me. I am far too frightened to call.”",
+      "direction": "comic confession, rattling on, guilty laughter",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 5,
+      "speaker": "Lord Henry",
+      "text": "“Oh, I will make your peace with my aunt. She is quite devoted to you. And I don’t think it really matters about your not being there. The audience probably thought it was a duet. When Aunt Agatha sits down to the piano, she makes quite enough noise for two people.”",
+      "direction": "breezy, wickedly funny about his aunt",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 6,
+      "speaker": "Dorian Gray",
+      "text": "“That is very horrid to her, and not very nice to me,”",
+      "direction": "laughing, mock-offended",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 6,
+      "speaker": "narrator",
+      "text": "answered Dorian, laughing.",
+      "direction": "light tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 7,
+      "speaker": "narrator",
+      "text": "Lord Henry looked at him. Yes, he was certainly wonderfully handsome, with his finely curved scarlet lips, his frank blue eyes, his crisp gold hair. There was something in his face that made one trust him at once. All the candour of youth was there, as well as all youth’s passionate purity. One felt that he had kept himself unspotted from the world. No wonder Basil Hallward worshipped him.",
+      "direction": "slow, appraising, savouring his beauty; a knowing turn on 'worshipped him'",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 8,
+      "speaker": "Lord Henry",
+      "text": "“You are too charming to go in for philanthropy, Mr. Gray—far too charming.”",
+      "direction": "silky flattery, lingering on 'far too charming'",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 8,
+      "speaker": "narrator",
+      "text": "And Lord Henry flung himself down on the divan and opened his cigarette-case.",
+      "direction": "languid",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 9,
+      "speaker": "narrator",
+      "text": "The painter had been busy mixing his colours and getting his brushes ready. He was looking worried, and when he heard Lord Henry’s last remark, he glanced at him, hesitated for a moment, and then said,",
+      "direction": "the painter at work, hesitating",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 9,
+      "speaker": "Basil Hallward",
+      "text": "“Harry, I want to finish this picture to-day. Would you think it awfully rude of me if I asked you to go away?”",
+      "direction": "awkward, polite but pointed",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 10,
+      "speaker": "narrator",
+      "text": "Lord Henry smiled and looked at Dorian Gray.",
+      "direction": "amused",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 10,
+      "speaker": "Lord Henry",
+      "text": "“Am I to go, Mr. Gray?”",
+      "direction": "mischievous, deferring to the boy",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 10,
+      "speaker": "narrator",
+      "text": "he asked.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 11,
+      "speaker": "Dorian Gray",
+      "text": "“Oh, please don’t, Lord Henry. I see that Basil is in one of his sulky moods, and I can’t bear him when he sulks. Besides, I want you to tell me why I should not go in for philanthropy.”",
+      "direction": "pleading, eager, curious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 12,
+      "speaker": "Lord Henry",
+      "text": "“I don’t know that I shall tell you that, Mr. Gray. It is so tedious a subject that one would have to talk seriously about it. But I certainly shall not run away, now that you have asked me to stop. You don’t really mind, Basil, do you? You have often told me that you liked your sitters to have some one to chat to.”",
+      "direction": "playful, provocative, enjoying the bait",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 13,
+      "speaker": "narrator",
+      "text": "Hallward bit his lip.",
+      "direction": "short, curt",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 13,
+      "speaker": "Basil Hallward",
+      "text": "“If Dorian wishes it, of course you must stay. Dorian’s whims are laws to everybody, except himself.”",
+      "direction": "grudging, resigned, a forced lightness",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 14,
+      "speaker": "narrator",
+      "text": "Lord Henry took up his hat and gloves.",
+      "direction": "neutral",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 14,
+      "speaker": "Lord Henry",
+      "text": "“You are very pressing, Basil, but I am afraid I must go. I have promised to meet a man at the Orleans. Good-bye, Mr. Gray. Come and see me some afternoon in Curzon Street. I am nearly always at home at five o’clock. Write to me when you are coming. I should be sorry to miss you.”",
+      "direction": "breezy excuse, theatrical regret",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 15,
+      "speaker": "Dorian Gray",
+      "text": "“Basil,”",
+      "direction": "urgent",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 15,
+      "speaker": "narrator",
+      "text": "cried Dorian Gray,",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 15,
+      "speaker": "Dorian Gray",
+      "text": "“if Lord Henry Wotton goes, I shall go, too. You never open your lips while you are painting, and it is horribly dull standing on a platform and trying to look pleasant. Ask him to stay. I insist upon it.”",
+      "direction": "petulant, insistent, getting his way",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 16,
+      "speaker": "Basil Hallward",
+      "text": "“Stay, Harry, to oblige Dorian, and to oblige me,”",
+      "direction": "resigned, distracted, eyes on the canvas",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 16,
+      "speaker": "narrator",
+      "text": "said Hallward, gazing intently at his picture.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 16,
+      "speaker": "Basil Hallward",
+      "text": "“It is quite true, I never talk when I am working, and never listen either, and it must be dreadfully tedious for my unfortunate sitters. I beg you to stay.”",
+      "direction": "patient, wry, giving in",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 17,
+      "speaker": "Dorian Gray",
+      "text": "“But what about my man at the Orleans?”",
+      "direction": "a small naive worry",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 18,
+      "speaker": "narrator",
+      "text": "The painter laughed.",
+      "direction": "light",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 18,
+      "speaker": "Basil Hallward",
+      "text": "“I don’t think there will be any difficulty about that. Sit down again, Harry. And now, Dorian, get up on the platform, and don’t move about too much, or pay any attention to what Lord Henry says. He has a very bad influence over all his friends, with the single exception of myself.”",
+      "direction": "amused, reassuring, rueful at the end",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 19,
+      "speaker": "narrator",
+      "text": "Dorian Gray stepped up on the dais with the air of a young Greek martyr, and made a little moue of discontent to Lord Henry, to whom he had rather taken a fancy. He was so unlike Basil. They made a delightful contrast. And he had such a beautiful voice. After a few moments he said to him,",
+      "direction": "mock-heroic, the young martyr; then he turns to Lord Henry",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 19,
+      "speaker": "Dorian Gray",
+      "text": "“Have you really a very bad influence, Lord Henry? As bad as Basil says?”",
+      "direction": "curious, half-thrilled, half-afraid",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 20,
+      "speaker": "Lord Henry",
+      "text": "“There is no such thing as a good influence, Mr. Gray. All influence is immoral—immoral from the scientific point of view.”",
+      "direction": "slow, seductive, philosophical; the voice of temptation, low and musical",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 21,
+      "speaker": "Dorian Gray",
+      "text": "“Why?”",
+      "direction": "softly, wanting more",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 22,
+      "speaker": "Lord Henry",
+      "text": "“Because to influence a person is to give him one’s own soul. He does not think his natural thoughts, or burn with his natural passions. His virtues are not real to him. His sins, if there are such things as sins, are borrowed. He becomes an echo of some one else’s music, an actor of a part that has not been written for him. The aim of life is self-development. To realize one’s nature perfectly—that is what each of us is here for. People are afraid of themselves, nowadays. They have forgotten the highest of all duties, the duty that one owes to one’s self. Of course, they are charitable. They feed the hungry and clothe the beggar. But their own souls starve, and are naked. Courage has gone out of our race. Perhaps we never really had it. The terror of society, which is the basis of morals, the terror of God, which is the secret of religion—these are the two things that govern us. And yet—”",
+      "direction": "hypnotic, building, trailing off on 'And yet'",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 23,
+      "speaker": "Basil Hallward",
+      "text": "“Just turn your head a little more to the right, Dorian, like a good boy,”",
+      "direction": "absent, gentle instruction, absorbed in work",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 23,
+      "speaker": "narrator",
+      "text": "said the painter, deep in his work and conscious only that a look had come into the lad’s face that he had never seen there before.",
+      "direction": "quiet, the painter noticing a new look on the boy's face",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 24,
+      "speaker": "Lord Henry",
+      "text": "“And yet,”",
+      "direction": "resuming, low and musical",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 24,
+      "speaker": "narrator",
+      "text": "continued Lord Henry, in his low, musical voice, and with that graceful wave of the hand that was always so characteristic of him, and that he had even in his Eton days,",
+      "direction": "unhurried, describing that voice",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 24,
+      "speaker": "Lord Henry",
+      "text": "“I believe that if one man were to live out his life fully and completely, were to give form to every feeling, expression to every thought, reality to every dream—I believe that the world would gain such a fresh impulse of joy that we would forget all the maladies of mediaevalism, and return to the Hellenic ideal— to something finer, richer than the Hellenic ideal, it may be. But the bravest man amongst us is afraid of himself. The mutilation of the savage has its tragic survival in the selfdenial that mars our lives. We are punished for our refusals. Every impulse that we strive to strangle broods in the mind and poisons us. The body sins once, and has done with its sin, for action is a mode of purification. Nothing remains then but the recollection of a pleasure, or the luxury of a regret. The only way to get rid of a temptation is to yield to it. Resist it, and your soul grows sick with longing for the things it has forbidden to itself, with desire for what its monstrous laws have made monstrous and unlawful. It has been said that the great events of the world take place in the brain. It is in the brain, and the brain only, that the great sins of the world take place also. You, Mr. Gray, you yourself, with your rose-red youth and your rose-white boyhood, you have had passions that have made you afraid, thoughts that have filled you with terror, day-dreams and sleeping dreams whose mere memory might stain your cheek with shame—”",
+      "direction": "rising rhapsody, intoxicating, then intimate and dangerous, near a whisper at the end",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 25,
+      "speaker": "Dorian Gray",
+      "text": "“Stop!”",
+      "direction": "sharp, overwhelmed",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 25,
+      "speaker": "narrator",
+      "text": "faltered Dorian Gray,",
+      "direction": "faltering tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 25,
+      "speaker": "Dorian Gray",
+      "text": "“stop! you bewilder me. I don’t know what to say. There is some answer to you, but I cannot find it. Don’t speak. Let me think. Or, rather, let me try not to think.”",
+      "direction": "bewildered, breathless, frightened confusion",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 26,
+      "speaker": "narrator",
+      "text": "For nearly ten minutes he stood there, motionless, with parted lips and eyes strangely bright. He was dimly conscious that entirely fresh influences were at work within him. Yet they seemed to him to have come really from himself. The few words that Basil’s friend had said to him—words spoken by chance, no doubt, and with wilful paradox in them— had touched some secret chord that had never been touched before, but that he felt was now vibrating and throbbing to curious pulses.",
+      "direction": "hushed and slow, the stillness of a transformation",
+      "cue": "",
+      "pause_after": 0.6
+    },
+    {
+      "para": 27,
+      "speaker": "narrator",
+      "text": "Music had stirred him like that. Music had troubled him many times. But music was not articulate. It was not a new world, but rather another chaos, that it created in us. Words! Mere words! How terrible they were! How clear, and vivid, and cruel! One could not escape from them. And yet what a subtle magic there was in them! They seemed to be able to give a plastic form to formless things, and to have a music of their own as sweet as that of viol or of lute. Mere words! Was there anything so real as words?",
+      "direction": "wondering, rhetorical, intensifying; marvel at the power of words",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 28,
+      "speaker": "narrator",
+      "text": "Yes; there had been things in his boyhood that he had not understood. He understood them now. Life suddenly became fiery-coloured to him. It seemed to him that he had been walking in fire. Why had he not known it?",
+      "direction": "dawning revelation, quickening; 'Why had he not known it?' urgent",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 29,
+      "speaker": "narrator",
+      "text": "With his subtle smile, Lord Henry watched him. He knew the precise psychological moment when to say nothing. He felt intensely interested. He was amazed at the sudden impression that his words had produced, and, remembering a book that he had read when he was sixteen, a book which had revealed to him much that he had not known before, he wondered whether Dorian Gray was passing through a similar experience. He had merely shot an arrow into the air. Had it hit the mark? How fascinating the lad was!",
+      "direction": "sly and cool, the watcher; relish on 'How fascinating the lad was!'",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 30,
+      "speaker": "narrator",
+      "text": "Hallward painted away with that marvellous bold touch of his, that had the true refinement and perfect delicacy that in art, at any rate comes only from strength. He was unconscious of the silence.",
+      "direction": "calm, steady, the painter absorbed",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 31,
+      "speaker": "Dorian Gray",
+      "text": "“Basil, I am tired of standing,”",
+      "direction": "sudden, restless",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 31,
+      "speaker": "narrator",
+      "text": "cried Dorian Gray suddenly.",
+      "direction": "quick tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 31,
+      "speaker": "Dorian Gray",
+      "text": "“I must go out and sit in the garden. The air is stifling here.”",
+      "direction": "stifled, needing air",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 32,
+      "speaker": "Basil Hallward",
+      "text": "“My dear fellow, I am so sorry. When I am painting, I can’t think of anything else. But you never sat better. You were perfectly still. And I have caught the effect I wanted— the half-parted lips and the bright look in the eyes. I don’t know what Harry has been saying to you, but he has certainly made you have the most wonderful expression. I suppose he has been paying you compliments. You mustn’t believe a word that he says.”",
+      "direction": "apologetic, absorbed artist, then a light warning",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 33,
+      "speaker": "Dorian Gray",
+      "text": "“He has certainly not been paying me compliments. Perhaps that is the reason that I don’t believe anything he has told me.”",
+      "direction": "shy, uncertain, a little defiant",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 34,
+      "speaker": "Lord Henry",
+      "text": "“You know you believe it all,”",
+      "direction": "knowing, dreamy, amused",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 34,
+      "speaker": "narrator",
+      "text": "said Lord Henry, looking at him with his dreamy languorous eyes.",
+      "direction": "languorous",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 34,
+      "speaker": "Lord Henry",
+      "text": "“I will go out to the garden with you. It is horribly hot in the studio. Basil, let us have something iced to drink, something with strawberries in it.”",
+      "direction": "casual, lazily hedonistic",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 35,
+      "speaker": "Basil Hallward",
+      "text": "“Certainly, Harry. Just touch the bell, and when Parker comes I will tell him what you want. I have got to work up this background, so I will join you later on. Don’t keep Dorian too long. I have never been in better form for painting than I am to-day. This is going to be my masterpiece. It is my masterpiece as it stands.”",
+      "direction": "affable host, then proud on 'my masterpiece'",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 36,
+      "speaker": "narrator",
+      "text": "Lord Henry went out to the garden and found Dorian Gray burying his face in the great cool lilac-blossoms, feverishly drinking in their perfume as if it had been wine. He came close to him and put his hand upon his shoulder.",
+      "direction": "gentle, the lilac, the hand on the shoulder",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 36,
+      "speaker": "Lord Henry",
+      "text": "“You are quite right to do that,”",
+      "direction": "murmured, intimate",
+      "cue": "softly",
+      "pause_after": 0.0
+    },
+    {
+      "para": 36,
+      "speaker": "narrator",
+      "text": "he murmured.",
+      "direction": "quiet tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 36,
+      "speaker": "Lord Henry",
+      "text": "“Nothing can cure the soul but the senses, just as nothing can cure the senses but the soul.”",
+      "direction": "a whispered epigram, seductive",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 37,
+      "speaker": "narrator",
+      "text": "The lad started and drew back. He was bareheaded, and the leaves had tossed his rebellious curls and tangled all their gilded threads. There was a look of fear in his eyes, such as people have when they are suddenly awakened. His finely chiselled nostrils quivered, and some hidden nerve shook the scarlet of his lips and left them trembling.",
+      "direction": "startled, then sensuous; trembling",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 38,
+      "speaker": "Lord Henry",
+      "text": "“Yes,”",
+      "direction": "continuing, low",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 38,
+      "speaker": "narrator",
+      "text": "continued Lord Henry,",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 38,
+      "speaker": "Lord Henry",
+      "text": "“that is one of the great secrets of life— to cure the soul by means of the senses, and the senses by means of the soul. You are a wonderful creation. You know more than you think you know, just as you know less than you want to know.”",
+      "direction": "intimate tutoring, seductive and sure",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 39,
+      "speaker": "narrator",
+      "text": "Dorian Gray frowned and turned his head away. He could not help liking the tall, graceful young man who was standing by him. His romantic, olive-coloured face and worn expression interested him. There was something in his low languid voice that was absolutely fascinating. His cool, white, flowerlike hands, even, had a curious charm. They moved, as he spoke, like music, and seemed to have a language of their own. But he felt afraid of him, and ashamed of being afraid. Why had it been left for a stranger to reveal him to himself? He had known Basil Hallward for months, but the friendship between them had never altered him. Suddenly there had come some one across his life who seemed to have disclosed to him life’s mystery. And, yet, what was there to be afraid of? He was not a schoolboy or a girl. It was absurd to be frightened.",
+      "direction": "uneasy, fascination and fear",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 40,
+      "speaker": "Lord Henry",
+      "text": "“Let us go and sit in the shade,”",
+      "direction": "lazy, practical",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 40,
+      "speaker": "narrator",
+      "text": "said Lord Henry.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 40,
+      "speaker": "Lord Henry",
+      "text": "“Parker has brought out the drinks, and if you stay any longer in this glare, you will be quite spoiled, and Basil will never paint you again. You really must not allow yourself to become sunburnt. It would be unbecoming.”",
+      "direction": "teasing, mock-concerned",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 41,
+      "speaker": "Dorian Gray",
+      "text": "“What can it matter?”",
+      "direction": "careless laugh",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 41,
+      "speaker": "narrator",
+      "text": "cried Dorian Gray, laughing, as he sat down on the seat at the end of the garden.",
+      "direction": "light",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 42,
+      "speaker": "Lord Henry",
+      "text": "“It should matter everything to you, Mr. Gray.”",
+      "direction": "sudden earnestness",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 42,
+      "speaker": "Dorian Gray",
+      "text": "“Why?”",
+      "direction": "puzzled",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 43,
+      "speaker": "Lord Henry",
+      "text": "“Because you have the most marvellous youth, and youth is the one thing worth having.”",
+      "direction": "warm, intoxicating, hushed reverence for youth",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 44,
+      "speaker": "Dorian Gray",
+      "text": "“I don’t feel that, Lord Henry.”",
+      "direction": "modest, unsure",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 45,
+      "speaker": "Lord Henry",
+      "text": "“No, you don’t feel it now. Some day, when you are old and wrinkled and ugly, when thought has seared your forehead with its lines, and passion branded your lips with its hideous fires, you will feel it, you will feel it terribly. Now, wherever you go, you charm the world. Will it always be so? . . . You have a wonderfully beautiful face, Mr. Gray. Don’t frown. You have. And beauty is a form of genius— is higher, indeed, than genius, as it needs no explanation. It is of the great facts of the world, like sunlight, or spring-time, or the reflection in dark waters of that silver shell we call the moon. It cannot be questioned. It has its divine right of sovereignty. It makes princes of those who have it. You smile? Ah! when you have lost it you won’t smile. . . . People say sometimes that beauty is only superficial. That may be so, but at least it is not so superficial as thought is. To me, beauty is the wonder of wonders. It is only shallow people who do not judge by appearances. The true mystery of the world is the visible, not the invisible. . . . Yes, Mr. Gray, the gods have been good to you. But what the gods give they quickly take away. You have only a few years in which to live really, perfectly, and fully. When your youth goes, your beauty will go with it, and then you will suddenly discover that there are no triumphs left for you, or have to content yourself with those mean triumphs that the memory of your past will make more bitter than defeats. Every month as it wanes brings you nearer to something dreadful. Time is jealous of you, and wars against your lilies and your roses. You will become sallow, and hollowcheeked, and dull-eyed. You will suffer horribly.... Ah! realize your youth while you have it. Don’t squander the gold of your days, listening to the tedious, trying to improve the hopeless failure, or giving away your life to the ignorant, the common, and the vulgar. These are the sickly aims, the false ideals, of our age. Live! Live the wonderful life that is in you! Let nothing be lost upon you. Be always searching for new sensations. Be afraid of nothing. . . . A new Hedonism— that is what our century wants. You might be its visible symbol. With your personality there is nothing you could not do. The world belongs to you for a season. . . . The moment I met you I saw that you were quite unconscious of what you really are, of what you really might be. There was so much in you that charmed me that I felt I must tell you something about yourself. I thought how tragic it would be if you were wasted. For there is such a little time that your youth will last—such a little time. The common hill-flowers wither, but they blossom again. The laburnum will be as yellow next June as it is now. In a month there will be purple stars on the clematis, and year after year the green night of its leaves will hold its purple stars. But we never get back our youth. The pulse of joy that beats in us at twenty becomes sluggish. Our limbs fail, our senses rot. We degenerate into hideous puppets, haunted by the memory of the passions of which we were too much afraid, and the exquisite temptations that we had not the courage to yield to. Youth! Youth! There is absolutely nothing in the world but youth!”",
+      "direction": "his great speech: tender, then pitiless on age, then a soaring urgent crescendo on 'Live!'",
+      "cue": "",
+      "pause_after": 0.8
+    },
+    {
+      "para": 46,
+      "speaker": "narrator",
+      "text": "Dorian Gray listened, open-eyed and wondering. The spray of lilac fell from his hand upon the gravel. A furry bee came and buzzed round it for a moment. Then it began to scramble all over the oval stellated globe of the tiny blossoms. He watched it with that strange interest in trivial things that we try to develop when things of high import make us afraid, or when we are stirred by some new emotion for which we cannot find expression, or when some thought that terrifies us lays sudden siege to the brain and calls on us to yield. After a time the bee flew away. He saw it creeping into the stained trumpet of a Tyrian convolvulus. The flower seemed to quiver, and then swayed gently to and fro.",
+      "direction": "slow, wondering, the bee and the flower in close-up",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 47,
+      "speaker": "narrator",
+      "text": "Suddenly the painter appeared at the door of the studio and made staccato signs for them to come in. They turned to each other and smiled.",
+      "direction": "brisk interruption, then smiles",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 48,
+      "speaker": "Basil Hallward",
+      "text": "“I am waiting,”",
+      "direction": "impatient, cheerful",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 48,
+      "speaker": "narrator",
+      "text": "he cried.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 48,
+      "speaker": "Basil Hallward",
+      "text": "“Do come in. The light is quite perfect, and you can bring your drinks.”",
+      "direction": "eager, the light is perfect",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 49,
+      "speaker": "narrator",
+      "text": "They rose up and sauntered down the walk together. Two green-and-white butterflies fluttered past them, and in the pear-tree at the corner of the garden a thrush began to sing.",
+      "direction": "pastoral, gentle, the thrush",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 50,
+      "speaker": "Lord Henry",
+      "text": "“You are glad you have met me, Mr. Gray,”",
+      "direction": "confident, a little smug",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 50,
+      "speaker": "narrator",
+      "text": "said Lord Henry, looking at him.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 51,
+      "speaker": "Dorian Gray",
+      "text": "“Yes, I am glad now. I wonder shall I always be glad?”",
+      "direction": "glad, then wistful doubt",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 52,
+      "speaker": "Lord Henry",
+      "text": "“Always! That is a dreadful word. It makes me shudder when I hear it. Women are so fond of using it. They spoil every romance by trying to make it last for ever. It is a meaningless word, too. The only difference between a caprice and a lifelong passion is that the caprice lasts a little longer.”",
+      "direction": "mock-shuddering, melancholy wit",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 53,
+      "speaker": "narrator",
+      "text": "As they entered the studio, Dorian Gray put his hand upon Lord Henry’s arm.",
+      "direction": "simple, the hand on the arm",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 53,
+      "speaker": "Dorian Gray",
+      "text": "“In that case, let our friendship be a caprice,”",
+      "direction": "shy but bold",
+      "cue": "softly",
+      "pause_after": 0.0
+    },
+    {
+      "para": 53,
+      "speaker": "narrator",
+      "text": "he murmured, flushing at his own boldness, then stepped up on the platform and resumed his pose.",
+      "direction": "warm, he flushes",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 54,
+      "speaker": "narrator",
+      "text": "Lord Henry flung himself into a large wicker arm-chair and watched him. The sweep and dash of the brush on the canvas made the only sound that broke the stillness, except when, now and then, Hallward stepped back to look at his work from a distance. In the slanting beams that streamed through the open doorway the dust danced and was golden. The heavy scent of the roses seemed to brood over everything.",
+      "direction": "languid, watching; a drowsy warm afternoon",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 55,
+      "speaker": "narrator",
+      "text": "After about a quarter of an hour Hallward stopped painting, looked for a long time at Dorian Gray, and then for a long time at the picture, biting the end of one of his huge brushes and frowning.",
+      "direction": "concentration, the long look",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 55,
+      "speaker": "Basil Hallward",
+      "text": "“It is quite finished,”",
+      "direction": "triumphant, joyful",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 55,
+      "speaker": "narrator",
+      "text": "he cried at last, and stooping down he wrote his name in long vermilion letters on the left-hand corner of the canvas.",
+      "direction": "a flourish, the signature",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 56,
+      "speaker": "narrator",
+      "text": "Lord Henry came over and examined the picture. It was certainly a wonderful work of art, and a wonderful likeness as well.",
+      "direction": "admiring, sincere",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 57,
+      "speaker": "Lord Henry",
+      "text": "“My dear fellow, I congratulate you most warmly,”",
+      "direction": "genuinely impressed",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 57,
+      "speaker": "narrator",
+      "text": "he said.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 57,
+      "speaker": "Lord Henry",
+      "text": "“It is the finest portrait of modern times. Mr. Gray, come over and look at yourself.”",
+      "direction": "warm, then inviting",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 58,
+      "speaker": "narrator",
+      "text": "The lad started, as if awakened from some dream.",
+      "direction": "dreamlike",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 59,
+      "speaker": "Dorian Gray",
+      "text": "“Is it really finished?”",
+      "direction": "soft, dazed",
+      "cue": "softly",
+      "pause_after": 0.0
+    },
+    {
+      "para": 59,
+      "speaker": "narrator",
+      "text": "he murmured, stepping down from the platform.",
+      "direction": "quiet tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 60,
+      "speaker": "Basil Hallward",
+      "text": "“Quite finished,”",
+      "direction": "proud, satisfied",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 60,
+      "speaker": "narrator",
+      "text": "said the painter.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 60,
+      "speaker": "Basil Hallward",
+      "text": "“And you have sat splendidly to-day. I am awfully obliged to you.”",
+      "direction": "grateful, warm",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 61,
+      "speaker": "Lord Henry",
+      "text": "“That is entirely due to me,”",
+      "direction": "smug, playful",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 61,
+      "speaker": "narrator",
+      "text": "broke in Lord Henry.",
+      "direction": "quick tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 61,
+      "speaker": "Lord Henry",
+      "text": "“Isn’t it, Mr. Gray?”",
+      "direction": "teasing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 62,
+      "speaker": "narrator",
+      "text": "Dorian made no answer, but passed listlessly in front of his picture and turned towards it. When he saw it he drew back, and his cheeks flushed for a moment with pleasure. A look of joy came into his eyes, as if he had recognized himself for the first time. He stood there motionless and in wonder, dimly conscious that Hallward was speaking to him, but not catching the meaning of his words.The sense of his own beauty came on him like a revelation. He had never felt it before. Basil Hallward’s compliments had seemed to him to be merely the charming exaggeration of friendship. He had listened to them, laughed at them, forgotten them. They had not influenced his nature. Then had come Lord Henry Wotton with his strange panegyric on youth, his terrible warning of its brevity. That had stirred him at the time, and now, as he stood gazing at the shadow of his own loveliness, the full reality of the description flashed across him. Yes, there would be a day when his face would be wrinkled and wizen, his eyes dim and colourless, the grace of his figure broken and deformed. The scarlet would pass away from his lips and the gold steal from his hair. The life that was to make his soul would mar his body. He would become dreadful, hideous, and uncouth.",
+      "direction": "slow, the revelation of his own beauty; dawning joy, then cold dread of age",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 63,
+      "speaker": "narrator",
+      "text": "As he thought of it, a sharp pang of pain struck through him like a knife and made each delicate fibre of his nature quiver. His eyes deepened into amethyst, and across them came a mist of tears. He felt as if a hand of ice had been laid upon his heart.",
+      "direction": "sharp pain, horror, slower, icy",
+      "cue": "",
+      "pause_after": 0.7
+    },
+    {
+      "para": 64,
+      "speaker": "Basil Hallward",
+      "text": "“Don’t you like it?”",
+      "direction": "anxious, hurt",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 64,
+      "speaker": "narrator",
+      "text": "cried Hallward at last, stung a little by the lad’s silence, not understanding what it meant.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 65,
+      "speaker": "Lord Henry",
+      "text": "“Of course he likes it,”",
+      "direction": "easy, confident",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 65,
+      "speaker": "narrator",
+      "text": "said Lord Henry.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 65,
+      "speaker": "Lord Henry",
+      "text": "“Who wouldn’t like it? It is one of the greatest things in modern art. I will give you anything you like to ask for it. I must have it.”",
+      "direction": "admiring, then acquisitive",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 66,
+      "speaker": "Basil Hallward",
+      "text": "“It is not my property, Harry.”",
+      "direction": "gentle refusal",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 67,
+      "speaker": "Lord Henry",
+      "text": "“Whose property is it?”",
+      "direction": "curious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 68,
+      "speaker": "Basil Hallward",
+      "text": "“Dorian’s, of course,”",
+      "direction": "as if obvious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 68,
+      "speaker": "narrator",
+      "text": "answered the painter.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 69,
+      "speaker": "Lord Henry",
+      "text": "“He is a very lucky fellow.”",
+      "direction": "dry",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 70,
+      "speaker": "Dorian Gray",
+      "text": "“How sad it is!”",
+      "direction": "hushed, haunted, eyes on the portrait",
+      "cue": "softly",
+      "pause_after": 0.0
+    },
+    {
+      "para": 70,
+      "speaker": "narrator",
+      "text": "murmured Dorian Gray with his eyes still fixed upon his own portrait.",
+      "direction": "slow",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 70,
+      "speaker": "Dorian Gray",
+      "text": "“How sad it is! I shall grow old, and horrible, and dreadful. But this picture will remain always young. It will never be older than this particular day of June. . . . If it were only the other way! If it were I who was to be always young, and the picture that was to grow old! For that—for that—I would give everything! Yes, there is nothing in the whole world I would not give! I would give my soul for that!”",
+      "direction": "anguished, building to a desperate vow; 'I would give my soul for that!' fervent",
+      "cue": "",
+      "pause_after": 0.8
+    },
+    {
+      "para": 71,
+      "speaker": "Lord Henry",
+      "text": "“You would hardly care for such an arrangement, Basil,”",
+      "direction": "flippant, laughing it off",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 71,
+      "speaker": "narrator",
+      "text": "cried Lord Henry, laughing.",
+      "direction": "light tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 71,
+      "speaker": "Lord Henry",
+      "text": "“It would be rather hard lines on your work.”",
+      "direction": "dry joke",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 72,
+      "speaker": "Basil Hallward",
+      "text": "“I should object very strongly, Harry,”",
+      "direction": "firm, a little shaken",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 72,
+      "speaker": "narrator",
+      "text": "said Hallward. Dorian Gray turned and looked at him.",
+      "direction": "neutral, then a turn",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 72,
+      "speaker": "Dorian Gray",
+      "text": "“I believe you would, Basil. You like your art better than your friends. I am no more to you than a green bronze figure. Hardly as much, I dare say.”",
+      "direction": "bitter, sulky, wounded vanity",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 73,
+      "speaker": "narrator",
+      "text": "The painter stared in amazement. It was so unlike Dorian to speak like that. What had happened? He seemed quite angry. His face was flushed and his cheeks burning.",
+      "direction": "amazement, the flushed face",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 73,
+      "speaker": "Dorian Gray",
+      "text": "“Yes,”",
+      "direction": "bitter",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 73,
+      "speaker": "narrator",
+      "text": "he continued,",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 73,
+      "speaker": "Dorian Gray",
+      "text": "“I am less to you than your ivory Hermes or your silver Faun. You will like them always. How long will you like me? Till I have my first wrinkle, I suppose. I know, now, that when one loses one’s good looks, whatever they may be, one loses everything. Your picture has taught me that. Lord Henry Wotton is perfectly right. Youth is the only thing worth having. When I find that I am growing old, I shall kill myself.”",
+      "direction": "rising hysteria, self-pitying, then a chilling quiet resolve on the last words",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 74,
+      "speaker": "narrator",
+      "text": "Hallward turned pale and caught his hand.",
+      "direction": "alarm",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 74,
+      "speaker": "Basil Hallward",
+      "text": "“Dorian! Dorian!”",
+      "direction": "shocked, pleading",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 74,
+      "speaker": "narrator",
+      "text": "he cried,",
+      "direction": "quick tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 74,
+      "speaker": "Basil Hallward",
+      "text": "“don’t talk like that. I have never had such a friend as you, and I shall never have such another. You are not jealous of material things, are you?— you who are finer than any of them!”",
+      "direction": "earnest, wounded tenderness",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 75,
+      "speaker": "Dorian Gray",
+      "text": "“I am jealous of everything whose beauty does not die. I am jealous of the portrait you have painted of me. Why should it keep what I must lose? Every moment that passes takes something from me and gives something to it. Oh, if it were only the other way! If the picture could change, and I could be always what I am now! Why did you paint it? It will mock me some day—mock me horribly!”",
+      "direction": "desperate, sobbing, hysterical crescendo",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 75,
+      "speaker": "narrator",
+      "text": "The hot tears welled into his eyes; he tore his hand away and, flinging himself on the divan, he buried his face in the cushions, as though he was praying.",
+      "direction": "tears, despair, low",
+      "cue": "",
+      "pause_after": 0.8
+    },
+    {
+      "para": 76,
+      "speaker": "Basil Hallward",
+      "text": "“This is your doing, Harry,”",
+      "direction": "bitter accusation",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 76,
+      "speaker": "narrator",
+      "text": "said the painter bitterly.",
+      "direction": "bitter tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 77,
+      "speaker": "narrator",
+      "text": "Lord Henry shrugged his shoulders.",
+      "direction": "a careless shrug",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 77,
+      "speaker": "Lord Henry",
+      "text": "“It is the real Dorian Gray— that is all.”",
+      "direction": "cool, unrepentant",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 78,
+      "speaker": "Basil Hallward",
+      "text": "“It is not.”",
+      "direction": "sharp denial",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 79,
+      "speaker": "Lord Henry",
+      "text": "“If it is not, what have I to do with it?”",
+      "direction": "lightly",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 80,
+      "speaker": "Basil Hallward",
+      "text": "“You should have gone away when I asked you,”",
+      "direction": "muttered resentment",
+      "cue": "muttering",
+      "pause_after": 0.0
+    },
+    {
+      "para": 80,
+      "speaker": "narrator",
+      "text": "he muttered.",
+      "direction": "low tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 81,
+      "speaker": "Lord Henry",
+      "text": "“I stayed when you asked me,”",
+      "direction": "dry rejoinder",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 81,
+      "speaker": "narrator",
+      "text": "was Lord Henry’s answer.",
+      "direction": "neutral",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 82,
+      "speaker": "Basil Hallward",
+      "text": "“Harry, I can’t quarrel with my two best friends at once, but between you both you have made me hate the finest piece of work I have ever done, and I will destroy it. What is it but canvas and colour? I will not let it come across our three lives and mar them.”",
+      "direction": "sorrowful, then resolute: the picture must go",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 83,
+      "speaker": "narrator",
+      "text": "Dorian Gray lifted his golden head from the pillow, and with pallid face and tear-stained eyes, looked at him as he walked over to the deal painting-table that was set beneath the high curtained window. What was he doing there? His fingers were straying about among the litter of tin tubes and dry brushes, seeking for something. Yes, it was for the long palette-knife, with its thin blade of lithe steel. He had found it at last. He was going to rip up the canvas.",
+      "direction": "tense, quickening; the knife glimpsed",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 84,
+      "speaker": "narrator",
+      "text": "With a stifled sob the lad leaped from the couch, and, rushing over to Hallward, tore the knife out of his hand, and flung it to the end of the studio.",
+      "direction": "urgent action, fast",
+      "cue": "",
+      "pause_after": 0.4
+    },
+    {
+      "para": 84,
+      "speaker": "Dorian Gray",
+      "text": "“Don’t, Basil, don’t!”",
+      "direction": "a terrified cry",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 84,
+      "speaker": "narrator",
+      "text": "he cried.",
+      "direction": "quick tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 84,
+      "speaker": "Dorian Gray",
+      "text": "“It would be murder!”",
+      "direction": "horror",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 85,
+      "speaker": "Basil Hallward",
+      "text": "“I am glad you appreciate my work at last, Dorian,”",
+      "direction": "cold, wounded irony",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 85,
+      "speaker": "narrator",
+      "text": "said the painter coldly when he had recovered from his surprise.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 85,
+      "speaker": "Basil Hallward",
+      "text": "“I never thought you would.”",
+      "direction": "cold",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 86,
+      "speaker": "Dorian Gray",
+      "text": "“Appreciate it? I am in love with it, Basil. It is part of myself. I feel that.”",
+      "direction": "passionate, possessive",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 87,
+      "speaker": "Basil Hallward",
+      "text": "“Well, as soon as you are dry, you shall be varnished, and framed, and sent home. Then you can do what you like with yourself.”",
+      "direction": "brisk, trying to make light of it",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 87,
+      "speaker": "narrator",
+      "text": "And he walked across the room and rang the bell for tea.",
+      "direction": "neutral",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 87,
+      "speaker": "Basil Hallward",
+      "text": "“You will have tea, of course, Dorian? And so will you, Harry? Or do you object to such simple pleasures?”",
+      "direction": "host's forced cheer",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 88,
+      "speaker": "Lord Henry",
+      "text": "“I adore simple pleasures,”",
+      "direction": "delighted",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 88,
+      "speaker": "narrator",
+      "text": "said Lord Henry.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 88,
+      "speaker": "Lord Henry",
+      "text": "“They are the last refuge of the complex. But I don’t like scenes, except on the stage. What absurd fellows you are, both of you! I wonder who it was defined man as a rational animal. It was the most premature definition ever given. Man is many things, but he is not rational. I am glad he is not, after all— though I wish you chaps would not squabble over the picture. You had much better let me have it, Basil. This silly boy doesn’t really want it, and I really do.”",
+      "direction": "witty, then covetous",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 89,
+      "speaker": "Dorian Gray",
+      "text": "“If you let any one have it but me, Basil, I shall never forgive you!”",
+      "direction": "petulant, urgent",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 89,
+      "speaker": "narrator",
+      "text": "cried Dorian Gray;",
+      "direction": "quick tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 89,
+      "speaker": "Dorian Gray",
+      "text": "“and I don’t allow people to call me a silly boy.”",
+      "direction": "indignant",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 90,
+      "speaker": "Basil Hallward",
+      "text": "“You know the picture is yours, Dorian. I gave it to you before it existed.”",
+      "direction": "tender, hurt",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 91,
+      "speaker": "Lord Henry",
+      "text": "“And you know you have been a little silly, Mr. Gray, and that you don’t really object to being reminded that you are extremely young.”",
+      "direction": "drawling, teasing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 92,
+      "speaker": "Dorian Gray",
+      "text": "“I should have objected very strongly this morning, Lord Henry.”",
+      "direction": "pert retort",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 93,
+      "speaker": "Lord Henry",
+      "text": "“Ah! this morning! You have lived since then.”",
+      "direction": "triumphant, knowing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 94,
+      "speaker": "narrator",
+      "text": "There came a knock at the door, and the butler entered with a laden tea-tray and set it down upon a small Japanese table. There was a rattle of cups and saucers and the hissing of a fluted Georgian urn. Two globe-shaped china dishes were brought in by a page. Dorian Gray went over and poured out the tea. The two men sauntered languidly to the table and examined what was under the covers.",
+      "direction": "domestic bustle, tea things",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 95,
+      "speaker": "Lord Henry",
+      "text": "“Let us go to the theatre to-night,”",
+      "direction": "brightly",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 95,
+      "speaker": "narrator",
+      "text": "said Lord Henry.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 95,
+      "speaker": "Lord Henry",
+      "text": "“There is sure to be something on, somewhere. I have promised to dine at White’s, but it is only with an old friend, so I can send him a wire to say that I am ill, or that I am prevented from coming in consequence of a subsequent engagement. I think that would be a rather nice excuse: it would have all the surprise of candour.”",
+      "direction": "breezy social scheming",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 96,
+      "speaker": "Basil Hallward",
+      "text": "“It is such a bore putting on one’s dress-clothes,”",
+      "direction": "grumbling",
+      "cue": "muttering",
+      "pause_after": 0.0
+    },
+    {
+      "para": 96,
+      "speaker": "narrator",
+      "text": "muttered Hallward.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 96,
+      "speaker": "Basil Hallward",
+      "text": "“And, when one has them on, they are so horrid.”",
+      "direction": "grumbling",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 97,
+      "speaker": "Lord Henry",
+      "text": "“Yes,”",
+      "direction": "dreamy",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 97,
+      "speaker": "narrator",
+      "text": "answered Lord Henry dreamily,",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 97,
+      "speaker": "Lord Henry",
+      "text": "“the costume of the nineteenth century is detestable. It is so sombre, so depressing. Sin is the only real colour-element left in modern life.”",
+      "direction": "airy aestheticism, savouring 'sin'",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 97,
+      "speaker": "Basil Hallward",
+      "text": "“You really must not say things like that before Dorian, Harry.”",
+      "direction": "reproving",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 98,
+      "speaker": "Lord Henry",
+      "text": "“Before which Dorian? The one who is pouring out tea for us, or the one in the picture?”",
+      "direction": "mischievous",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 99,
+      "speaker": "Basil Hallward",
+      "text": "“Before either.”",
+      "direction": "firmly",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 100,
+      "speaker": "Dorian Gray",
+      "text": "“I should like to come to the theatre with you, Lord Henry,”",
+      "direction": "eager",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 100,
+      "speaker": "narrator",
+      "text": "said the lad.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 101,
+      "speaker": "Lord Henry",
+      "text": "“Then you shall come; and you will come, too, Basil, won’t you?”",
+      "direction": "pleased; asking Basil out of politeness",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 102,
+      "speaker": "Basil Hallward",
+      "text": "“I can’t, really. I would sooner not. I have a lot of work to do.”",
+      "direction": "stiff refusal",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 103,
+      "speaker": "Lord Henry",
+      "text": "“Well, then, you and I will go alone, Mr. Gray.”",
+      "direction": "satisfied",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 103,
+      "speaker": "Dorian Gray",
+      "text": "“I should like that awfully.”",
+      "direction": "delighted",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 104,
+      "speaker": "narrator",
+      "text": "The painter bit his lip and walked over, cup in hand, to the picture.",
+      "direction": "sad, the painter bites his lip",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 104,
+      "speaker": "Basil Hallward",
+      "text": "“I shall stay with the real Dorian,”",
+      "direction": "sad, quiet",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 104,
+      "speaker": "narrator",
+      "text": "he said, sadly.",
+      "direction": "sadly",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 105,
+      "speaker": "Dorian Gray",
+      "text": "“Is it the real Dorian?”",
+      "direction": "curious, almost vain",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 105,
+      "speaker": "narrator",
+      "text": "cried the original of the portrait, strolling across to him.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 105,
+      "speaker": "Dorian Gray",
+      "text": "“Am I really like that?”",
+      "direction": "wondering",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 106,
+      "speaker": "Basil Hallward",
+      "text": "“Yes; you are just like that.”",
+      "direction": "simple, tender",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 107,
+      "speaker": "Dorian Gray",
+      "text": "“How wonderful, Basil!”",
+      "direction": "delighted",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 108,
+      "speaker": "Basil Hallward",
+      "text": "“At least you are like it in appearance. But it will never alter,”",
+      "direction": "wistful, sighing",
+      "cue": "sighs",
+      "pause_after": 0.0
+    },
+    {
+      "para": 108,
+      "speaker": "narrator",
+      "text": "sighed Hallward.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 108,
+      "speaker": "Basil Hallward",
+      "text": "“That is something.”",
+      "direction": "rueful",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 109,
+      "speaker": "Lord Henry",
+      "text": "“What a fuss people make about fidelity!”",
+      "direction": "airy, mocking",
+      "cue": "excited",
+      "pause_after": 0.0
+    },
+    {
+      "para": 109,
+      "speaker": "narrator",
+      "text": "exclaimed Lord Henry.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 109,
+      "speaker": "Lord Henry",
+      "text": "“Why, even in love it is purely a question for physiology. It has nothing to do with our own will. Young men want to be faithful, and are not; old men want to be faithless, and cannot: that is all one can say.”",
+      "direction": "cynical, epigrammatic",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 110,
+      "speaker": "Basil Hallward",
+      "text": "“Don’t go to the theatre to-night, Dorian,”",
+      "direction": "pleading quietly",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 110,
+      "speaker": "narrator",
+      "text": "said Hallward.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 110,
+      "speaker": "Basil Hallward",
+      "text": "“Stop and dine with me.”",
+      "direction": "pleading",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 111,
+      "speaker": "Dorian Gray",
+      "text": "“I can’t, Basil.”",
+      "direction": "light refusal",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 112,
+      "speaker": "Basil Hallward",
+      "text": "“Why?”",
+      "direction": "hurt",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 113,
+      "speaker": "Dorian Gray",
+      "text": "“Because I have promised Lord Henry Wotton to go with him.”",
+      "direction": "careless",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 114,
+      "speaker": "Basil Hallward",
+      "text": "“He won’t like you the better for keeping your promises. He always breaks his own. I beg you not to go.”",
+      "direction": "warning, bitter, pleading at the end",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 115,
+      "speaker": "narrator",
+      "text": "Dorian Gray laughed and shook his head.",
+      "direction": "light",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 116,
+      "speaker": "Basil Hallward",
+      "text": "“I entreat you.”",
+      "direction": "very quietly, begging",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 117,
+      "speaker": "narrator",
+      "text": "The lad hesitated, and looked over at Lord Henry, who was watching them from the tea-table with an amused smile.",
+      "direction": "the hesitation; Lord Henry's amused smile",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 118,
+      "speaker": "Dorian Gray",
+      "text": "“I must go, Basil,”",
+      "direction": "decided, a touch guilty",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 118,
+      "speaker": "narrator",
+      "text": "he answered.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 119,
+      "speaker": "Basil Hallward",
+      "text": "“Very well,”",
+      "direction": "resigned, hurt",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 119,
+      "speaker": "narrator",
+      "text": "said Hallward, and he went over and laid down his cup on the tray.",
+      "direction": "neutral",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 119,
+      "speaker": "Basil Hallward",
+      "text": "“It is rather late, and, as you have to dress, you had better lose no time. Good-bye, Harry. Good-bye, Dorian. Come and see me soon. Come to-morrow.”",
+      "direction": "covering hurt with politeness",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 120,
+      "speaker": "Dorian Gray",
+      "text": "“Certainly.”",
+      "direction": "lightly",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 121,
+      "speaker": "Basil Hallward",
+      "text": "“You won’t forget?”",
+      "direction": "anxious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 122,
+      "speaker": "Dorian Gray",
+      "text": "“No, of course not,”",
+      "direction": "careless",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 122,
+      "speaker": "narrator",
+      "text": "cried Dorian.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 123,
+      "speaker": "Basil Hallward",
+      "text": "“And ... Harry!”",
+      "direction": "hesitant, then serious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 124,
+      "speaker": "Lord Henry",
+      "text": "“Yes, Basil?”",
+      "direction": "lightly",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 125,
+      "speaker": "Basil Hallward",
+      "text": "“Remember what I asked you, when we were in the garden this morning.”",
+      "direction": "grave",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 126,
+      "speaker": "Lord Henry",
+      "text": "“I have forgotten it.”",
+      "direction": "dismissive, mocking",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 127,
+      "speaker": "Basil Hallward",
+      "text": "“I trust you.”",
+      "direction": "heavy, simple",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 128,
+      "speaker": "Lord Henry",
+      "text": "“I wish I could trust myself,”",
+      "direction": "laughing, lightly sinister",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 128,
+      "speaker": "narrator",
+      "text": "said Lord Henry, laughing.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 128,
+      "speaker": "Lord Henry",
+      "text": "“Come, Mr. Gray, my hansom is outside, and I can drop you at your own place. Good-bye, Basil. It has been a most interesting afternoon.”",
+      "direction": "gay, brisk, leaving",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 129,
+      "speaker": "narrator",
+      "text": "As the door closed behind them, the painter flung himself down on a sofa, and a look of pain came into his face.",
+      "direction": "slow, desolate; the end of the chapter",
+      "cue": "",
+      "pause_after": 2.0
+    }
+  ]
+}

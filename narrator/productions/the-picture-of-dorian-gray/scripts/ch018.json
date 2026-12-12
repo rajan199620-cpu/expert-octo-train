@@ -1,0 +1,1408 @@
+{
+  "chapter": 18,
+  "title": "Chapter 17",
+  "director": "claude-code",
+  "model": null,
+  "segments": [
+    {
+      "para": 0,
+      "speaker": "narrator",
+      "text": "A week later Dorian Gray was sitting in the conservatory at Selby Royal, talking to the pretty Duchess of Monmouth, who with her husband, a jaded-looking man of sixty, was amongst his guests. It was tea-time, and the mellow light of the huge, lace-covered lamp that stood on the table lit up the delicate china and hammered silver of the service at which the duchess was presiding. Her white hands were moving daintily among the cups, and her full red lips were smiling at something that Dorian had whispered to her. Lord Henry was lying back in a silk-draped wicker chair, looking at them. On a peach-coloured divan sat Lady Narborough, pretending to listen to the duke’s description of the last Brazilian beetle that he had added to his collection. Three young men in elaborate smoking-suits were handing tea-cakes to some of the women. The house-party consisted of twelve people, and there were more expected to arrive on the next day.",
+      "direction": "light, elegant conservatory; afternoon tea, the duchess",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 1,
+      "speaker": "Lord Henry",
+      "text": "“What are you two talking about?”",
+      "direction": "idle, strolling over",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 1,
+      "speaker": "narrator",
+      "text": "said Lord Henry, strolling over to the table and putting his cup down.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 1,
+      "speaker": "Lord Henry",
+      "text": "“I hope Dorian has told you about my plan for rechristening everything, Gladys. It is a delightful idea.”",
+      "direction": "playful, mock-serious plan",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 2,
+      "speaker": "Duchess of Monmouth",
+      "text": "“But I don’t want to be rechristened, Harry,”",
+      "direction": "amused, arch",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 2,
+      "speaker": "narrator",
+      "text": "rejoined the duchess, looking up at him with her wonderful eyes.",
+      "direction": "warm, her wonderful eyes",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 2,
+      "speaker": "Duchess of Monmouth",
+      "text": "“I am quite satisfied with my own name, and I am sure Mr. Gray should be satisfied with his.”",
+      "direction": "witty, teasing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 3,
+      "speaker": "Lord Henry",
+      "text": "“My dear Gladys, I would not alter either name for the world. They are both perfect. I was thinking chiefly of flowers. Yesterday I cut an orchid, for my button-hole. It was a marvellous spotted thing, as effective as the seven deadly sins. In a thoughtless moment I asked one of the gardeners what it was called. He told me it was a fine specimen of Robinsoniana, or something dreadful of that kind. It is a sad truth, but we have lost the faculty of giving lovely names to things. Names are everything. I never quarrel with actions. My one quarrel is with words. That is the reason I hate vulgar realism in literature. The man who could call a spade a spade should be compelled to use one. It is the only thing he is fit for.”",
+      "direction": "gallant, then a dig at Monmouth",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Then what should we call you, Harry?”",
+      "direction": "teasing challenge",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "narrator",
+      "text": "she asked.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "Dorian Gray",
+      "text": "“His name is Prince Paradox,”",
+      "direction": "quick, laughing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "narrator",
+      "text": "said Dorian.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 5,
+      "speaker": "Duchess of Monmouth",
+      "text": "“I recognize him in a flash,”",
+      "direction": "delighted",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "exclaimed the duchess.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 5,
+      "speaker": "Lord Henry",
+      "text": "“I won’t hear of it,”",
+      "direction": "laughing refusal",
+      "cue": "laughs",
+      "pause_after": 0.0
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "laughed Lord Henry, sinking into a chair.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 5,
+      "speaker": "Lord Henry",
+      "text": "“From a label there is no escape! I refuse the title.”",
+      "direction": "mock-tragic",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 6,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Royalties may not abdicate,”",
+      "direction": "arch warning",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 6,
+      "speaker": "narrator",
+      "text": "fell as a warning from pretty lips.",
+      "direction": "light",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 7,
+      "speaker": "Lord Henry",
+      "text": "“You wish me to defend my throne, then?”",
+      "direction": "playful",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 8,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Yes.”",
+      "direction": "crisp",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 9,
+      "speaker": "Lord Henry",
+      "text": "“I give the truths of to-morrow.”",
+      "direction": "grand, mock-royal",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 10,
+      "speaker": "Duchess of Monmouth",
+      "text": "“I prefer the mistakes of to-day,”",
+      "direction": "quick riposte",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 10,
+      "speaker": "narrator",
+      "text": "she answered.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 11,
+      "speaker": "Lord Henry",
+      "text": "“You disarm me, Gladys,”",
+      "direction": "amused surrender",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 11,
+      "speaker": "narrator",
+      "text": "he cried, catching the wilfulness of her mood.",
+      "direction": "catching her mood",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 12,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Of your shield, Harry, not of your spear.”",
+      "direction": "quick, flirtatious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 13,
+      "speaker": "Lord Henry",
+      "text": "“I never tilt against beauty,”",
+      "direction": "gallant flourish",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 13,
+      "speaker": "narrator",
+      "text": "he said, with a wave of his hand.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 14,
+      "speaker": "Duchess of Monmouth",
+      "text": "“That is your error, Harry, believe me. You value beauty far too much.”",
+      "direction": "teasing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 15,
+      "speaker": "Lord Henry",
+      "text": "“How can you say that? I admit that I think that it is better to be beautiful than to be good. But on the other hand, no one is more ready than I am to acknowledge that it is better to be good than to be ugly.”",
+      "direction": "languid defence",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 16,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Ugliness is one of the seven deadly sins, then?”",
+      "direction": "pouncing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 16,
+      "speaker": "narrator",
+      "text": "cried the duchess.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 16,
+      "speaker": "Duchess of Monmouth",
+      "text": "“What becomes of your simile about the orchid?”",
+      "direction": "triumphant",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 17,
+      "speaker": "Lord Henry",
+      "text": "“Ugliness is one of the seven deadly virtues, Gladys. You, as a good Tory, must not underrate them. Beer, the Bible, and the seven deadly virtues have made our England what she is.”",
+      "direction": "paradox, delighted",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 18,
+      "speaker": "Duchess of Monmouth",
+      "text": "“You don’t like your country, then?”",
+      "direction": "challenging",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 18,
+      "speaker": "narrator",
+      "text": "she asked.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 19,
+      "speaker": "Lord Henry",
+      "text": "“I live in it.”",
+      "direction": "dry",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 20,
+      "speaker": "Duchess of Monmouth",
+      "text": "“That you may censure it the better.”",
+      "direction": "quick",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 21,
+      "speaker": "Lord Henry",
+      "text": "“Would you have me take the verdict of Europe on it?”",
+      "direction": "silky",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 21,
+      "speaker": "narrator",
+      "text": "he inquired.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 22,
+      "speaker": "Duchess of Monmouth",
+      "text": "“What do they say of us?”",
+      "direction": "curious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 23,
+      "speaker": "Lord Henry",
+      "text": "“That Tartuffe has emigrated to England and opened a shop.”",
+      "direction": "deadpan epigram",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 24,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Is that yours, Harry?”",
+      "direction": "suspicious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 25,
+      "speaker": "Lord Henry",
+      "text": "“I give it to you.”",
+      "direction": "gallant",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 26,
+      "speaker": "Duchess of Monmouth",
+      "text": "“I could not use it. It is too true.”",
+      "direction": "laughing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 27,
+      "speaker": "Lord Henry",
+      "text": "“You need not be afraid. Our countrymen never recognize a description.”",
+      "direction": "dry",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 28,
+      "speaker": "Duchess of Monmouth",
+      "text": "“They are practical.”",
+      "direction": "defending",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 29,
+      "speaker": "Lord Henry",
+      "text": "“They are more cunning than practical. When they make up their ledger, they balance stupidity by wealth, and vice by hypocrisy.”",
+      "direction": "epigram",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 30,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Still, we have done great things.”",
+      "direction": "proud",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 31,
+      "speaker": "Lord Henry",
+      "text": "“Great things have been thrust on us, Gladys.”",
+      "direction": "dry",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 32,
+      "speaker": "Duchess of Monmouth",
+      "text": "“We have carried their burden.”",
+      "direction": "proud",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 33,
+      "speaker": "Lord Henry",
+      "text": "“Only as far as the Stock Exchange.”",
+      "direction": "deflating",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 34,
+      "speaker": "narrator",
+      "text": "She shook her head.",
+      "direction": "a head-shake",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 34,
+      "speaker": "Duchess of Monmouth",
+      "text": "“I believe in the race,”",
+      "direction": "spirited",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 34,
+      "speaker": "narrator",
+      "text": "she cried.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 35,
+      "speaker": "Lord Henry",
+      "text": "“It represents the survival of the pushing.”",
+      "direction": "quick",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 36,
+      "speaker": "Duchess of Monmouth",
+      "text": "“It has development.”",
+      "direction": "insistent",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 37,
+      "speaker": "Lord Henry",
+      "text": "“Decay fascinates me more.”",
+      "direction": "languid",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 38,
+      "speaker": "Duchess of Monmouth",
+      "text": "“What of art?”",
+      "direction": "quick-fire",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 38,
+      "speaker": "narrator",
+      "text": "she asked.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 39,
+      "speaker": "Lord Henry",
+      "text": "“It is a malady.”",
+      "direction": "quick-fire",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 40,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Love?”",
+      "direction": "quick-fire",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 41,
+      "speaker": "Lord Henry",
+      "text": "“An illusion.”",
+      "direction": "quick-fire",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 42,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Religion?”",
+      "direction": "quick-fire",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 43,
+      "speaker": "Lord Henry",
+      "text": "“The fashionable substitute for belief.”",
+      "direction": "quick-fire",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 44,
+      "speaker": "Duchess of Monmouth",
+      "text": "“You are a sceptic.”",
+      "direction": "teasing verdict",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 45,
+      "speaker": "Lord Henry",
+      "text": "“Never! Scepticism is the beginning of faith.”",
+      "direction": "paradox",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 45,
+      "speaker": "Duchess of Monmouth",
+      "text": "“What are you?”",
+      "direction": "turning the tables",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 46,
+      "speaker": "Lord Henry",
+      "text": "“To define is to limit.”",
+      "direction": "elusive",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 47,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Give me a clue.”",
+      "direction": "coaxing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 48,
+      "speaker": "Lord Henry",
+      "text": "“Threads snap. You would lose your way in the labyrinth.”",
+      "direction": "teasing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 49,
+      "speaker": "Duchess of Monmouth",
+      "text": "“You bewilder me. Let us talk of some one else.”",
+      "direction": "mock-bewildered",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 50,
+      "speaker": "Lord Henry",
+      "text": "“Our host is a delightful topic. Years ago he was christened Prince Charming.”",
+      "direction": "light, then sly about the old nickname",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 51,
+      "speaker": "Dorian Gray",
+      "text": "“Ah! don’t remind me of that,”",
+      "direction": "sharp, a flinch",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 51,
+      "speaker": "narrator",
+      "text": "cried Dorian Gray.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 52,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Our host is rather horrid this evening,”",
+      "direction": "colouring, playful",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 52,
+      "speaker": "narrator",
+      "text": "answered the duchess, colouring.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 52,
+      "speaker": "Duchess of Monmouth",
+      "text": "“I believe he thinks that Monmouth married me on purely scientific principles as the best specimen he could find of a modern butterfly.”",
+      "direction": "witty, rueful",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 53,
+      "speaker": "Dorian Gray",
+      "text": "“Well, I hope he won’t stick pins into you, Duchess,”",
+      "direction": "laughing",
+      "cue": "laughs",
+      "pause_after": 0.0
+    },
+    {
+      "para": 53,
+      "speaker": "narrator",
+      "text": "laughed Dorian.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 54,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Oh! my maid does that already, Mr. Gray, when she is annoyed with me.”",
+      "direction": "comic",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 55,
+      "speaker": "Dorian Gray",
+      "text": "“And what does she get annoyed with you about, Duchess?”",
+      "direction": "amused",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 56,
+      "speaker": "Duchess of Monmouth",
+      "text": "“For the most trivial things, Mr. Gray, I assure you. Usually because I come in at ten minutes to nine and tell her that I must be dressed by half-past eight.”",
+      "direction": "comic complaint",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 57,
+      "speaker": "Dorian Gray",
+      "text": "“How unreasonable of her! You should give her warning.”",
+      "direction": "mock-serious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 58,
+      "speaker": "Duchess of Monmouth",
+      "text": "“I daren’t, Mr. Gray. Why, she invents hats for me. You remember the one I wore at Lady Hilstone’s garden-party? You don’t, but it is nice of you to pretend that you do. Well, she made if out of nothing. All good hats are made out of nothing.”",
+      "direction": "comic, the hats",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 59,
+      "speaker": "Lord Henry",
+      "text": "“Like all good reputations, Gladys,”",
+      "direction": "interrupting, witty",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 59,
+      "speaker": "narrator",
+      "text": "interrupted Lord Henry.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 59,
+      "speaker": "Lord Henry",
+      "text": "“Every effect that one produces gives one an enemy. To be popular one must be a mediocrity.”",
+      "direction": "epigram",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 60,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Not with women,”",
+      "direction": "knowing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 60,
+      "speaker": "narrator",
+      "text": "said the duchess, shaking her head;",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 60,
+      "speaker": "Duchess of Monmouth",
+      "text": "“and women rule the world. I assure you we can’t bear mediocrities. We women, as some one says, love with our ears, just as you men love with your eyes, if you ever love at all.”",
+      "direction": "worldly, then a tender barb",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 61,
+      "speaker": "Dorian Gray",
+      "text": "“It seems to me that we never do anything else,”",
+      "direction": "murmured, too true",
+      "cue": "softly",
+      "pause_after": 0.0
+    },
+    {
+      "para": 61,
+      "speaker": "narrator",
+      "text": "murmured Dorian.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 62,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Ah! then, you never really love, Mr. Gray,”",
+      "direction": "mock sadness",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 62,
+      "speaker": "narrator",
+      "text": "answered the duchess with mock sadness.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 63,
+      "speaker": "Lord Henry",
+      "text": "“My dear Gladys!”",
+      "direction": "mock outrage",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 63,
+      "speaker": "narrator",
+      "text": "cried Lord Henry.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 63,
+      "speaker": "Lord Henry",
+      "text": "“How can you say that? Romance lives by repetition, and repetition converts an appetite into an art. Besides, each time that one loves is the only time one has ever loved. Difference of object does not alter singleness of passion. It merely intensifies it. We can have in life but one great experience at best, and the secret of life is to reproduce that experience as often as possible.”",
+      "direction": "rhapsodic paradox",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 64,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Even when one has been wounded by it, Harry?”",
+      "direction": "softer, after a pause",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 64,
+      "speaker": "narrator",
+      "text": "asked the duchess after a pause.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 65,
+      "speaker": "Lord Henry",
+      "text": "“Especially when one has been wounded by it,”",
+      "direction": "emphatic",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 65,
+      "speaker": "narrator",
+      "text": "answered Lord Henry.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 66,
+      "speaker": "narrator",
+      "text": "The duchess turned and looked at Dorian Gray with a curious expression in her eyes.",
+      "direction": "a curious look",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 66,
+      "speaker": "Duchess of Monmouth",
+      "text": "“What do you say to that, Mr. Gray?”",
+      "direction": "probing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 66,
+      "speaker": "narrator",
+      "text": "she inquired.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 67,
+      "speaker": "narrator",
+      "text": "Dorian hesitated for a moment. Then he threw his head back and laughed.",
+      "direction": "hesitation, then a laugh",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 67,
+      "speaker": "Dorian Gray",
+      "text": "“I always agree with Harry, Duchess.”",
+      "direction": "light",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 68,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Even when he is wrong?”",
+      "direction": "teasing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 69,
+      "speaker": "Dorian Gray",
+      "text": "“Harry is never wrong, Duchess.”",
+      "direction": "light",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 70,
+      "speaker": "Duchess of Monmouth",
+      "text": "“And does his philosophy make you happy?”",
+      "direction": "searching",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 71,
+      "speaker": "Dorian Gray",
+      "text": "“I have never searched for happiness. Who wants happiness? I have searched for pleasure.”",
+      "direction": "brittle, worldly",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 72,
+      "speaker": "Duchess of Monmouth",
+      "text": "“And found it, Mr. Gray?”",
+      "direction": "probing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 73,
+      "speaker": "Dorian Gray",
+      "text": "“Often. Too often.”",
+      "direction": "weary, too true",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 74,
+      "speaker": "narrator",
+      "text": "The duchess sighed.",
+      "direction": "a sigh",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 74,
+      "speaker": "Duchess of Monmouth",
+      "text": "“I am searching for peace,”",
+      "direction": "wistful",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 74,
+      "speaker": "narrator",
+      "text": "she said,",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 74,
+      "speaker": "Duchess of Monmouth",
+      "text": "“and if I don’t go and dress, I shall have none this evening.”",
+      "direction": "light, rising",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 75,
+      "speaker": "Dorian Gray",
+      "text": "“Let me get you some orchids, Duchess,”",
+      "direction": "eager, escaping",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 75,
+      "speaker": "narrator",
+      "text": "cried Dorian, starting to his feet and walking down the conservatory.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 76,
+      "speaker": "Lord Henry",
+      "text": "“You are flirting disgracefully with him,”",
+      "direction": "teasing warning",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 76,
+      "speaker": "narrator",
+      "text": "said Lord Henry to his cousin.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 76,
+      "speaker": "Lord Henry",
+      "text": "“You had better take care. He is very fascinating.”",
+      "direction": "sly",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 77,
+      "speaker": "Duchess of Monmouth",
+      "text": "“If he were not, there would be no battle.”",
+      "direction": "spirited",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 78,
+      "speaker": "Lord Henry",
+      "text": "“Greek meets Greek, then?”",
+      "direction": "amused",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 79,
+      "speaker": "Duchess of Monmouth",
+      "text": "“I am on the side of the Trojans. They fought for a woman.”",
+      "direction": "bold",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 80,
+      "speaker": "Lord Henry",
+      "text": "“They were defeated.”",
+      "direction": "dry",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 81,
+      "speaker": "Duchess of Monmouth",
+      "text": "“There are worse things than capture,”",
+      "direction": "flirtatious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 81,
+      "speaker": "narrator",
+      "text": "she answered.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 81,
+      "speaker": "Lord Henry",
+      "text": "“You gallop with a loose rein.”",
+      "direction": "teasing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 82,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Pace gives life,”",
+      "direction": "quick riposte",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 82,
+      "speaker": "narrator",
+      "text": "was the riposte.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 83,
+      "speaker": "Lord Henry",
+      "text": "“I shall write it in my diary to-night.”",
+      "direction": "sly",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 84,
+      "speaker": "Duchess of Monmouth",
+      "text": "“What?”",
+      "direction": "curious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 85,
+      "speaker": "Lord Henry",
+      "text": "“That a burnt child loves the fire.”",
+      "direction": "pleased with himself",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 86,
+      "speaker": "Duchess of Monmouth",
+      "text": "“I am not even singed. My wings are untouched.”",
+      "direction": "confident",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 86,
+      "speaker": "Lord Henry",
+      "text": "“You use them for everything, except flight.”",
+      "direction": "quick barb",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 87,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Courage has passed from men to women. It is a new experience for us.”",
+      "direction": "bold",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 88,
+      "speaker": "Lord Henry",
+      "text": "“You have a rival.”",
+      "direction": "teasing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 89,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Who?”",
+      "direction": "quick",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 90,
+      "speaker": "narrator",
+      "text": "He laughed.",
+      "direction": "a laugh",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 90,
+      "speaker": "Lord Henry",
+      "text": "“Lady Narborough,”",
+      "direction": "whispered, mischievous",
+      "cue": "whispers",
+      "pause_after": 0.0
+    },
+    {
+      "para": 90,
+      "speaker": "narrator",
+      "text": "he whispered.",
+      "direction": "whispered tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 90,
+      "speaker": "Lord Henry",
+      "text": "“She perfectly adores him.”",
+      "direction": "sly",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 91,
+      "speaker": "Duchess of Monmouth",
+      "text": "“You fill me with apprehension. The appeal to antiquity is fatal to us who are romanticists.”",
+      "direction": "mock apprehension, witty",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 92,
+      "speaker": "Lord Henry",
+      "text": "“Romanticists! You have all the methods of science.”",
+      "direction": "dry",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 93,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Men have educated us.”",
+      "direction": "quick",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 94,
+      "speaker": "Lord Henry",
+      "text": "“But not explained you.”",
+      "direction": "quick",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 95,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Describe us as a sex,”",
+      "direction": "challenging",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 95,
+      "speaker": "narrator",
+      "text": "was her challenge.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 96,
+      "speaker": "Lord Henry",
+      "text": "“Sphinxes without secrets.”",
+      "direction": "epigram, savoured",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 97,
+      "speaker": "narrator",
+      "text": "She looked at him, smiling.",
+      "direction": "a smile",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 97,
+      "speaker": "Duchess of Monmouth",
+      "text": "“How long Mr. Gray is!”",
+      "direction": "impatient, playful",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 97,
+      "speaker": "narrator",
+      "text": "she said.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 97,
+      "speaker": "Duchess of Monmouth",
+      "text": "“Let us go and help him. I have not yet told him the colour of my frock.”",
+      "direction": "playful",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 98,
+      "speaker": "Lord Henry",
+      "text": "“Ah! you must suit your frock to his flowers, Gladys.”",
+      "direction": "teasing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 98,
+      "speaker": "Duchess of Monmouth",
+      "text": "“That would be a premature surrender.”",
+      "direction": "arch",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 99,
+      "speaker": "Lord Henry",
+      "text": "“Romantic art begins with its climax.”",
+      "direction": "epigram",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 100,
+      "speaker": "Duchess of Monmouth",
+      "text": "“I must keep an opportunity for retreat.”",
+      "direction": "arch",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 101,
+      "speaker": "Lord Henry",
+      "text": "“In the Parthian manner?”",
+      "direction": "teasing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 102,
+      "speaker": "Duchess of Monmouth",
+      "text": "“They found safety in the desert. I could not do that.”",
+      "direction": "lightly, a touch serious",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 103,
+      "speaker": "Lord Henry",
+      "text": "“Women are not always allowed a choice,”",
+      "direction": "light, then broken off by the crash",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 103,
+      "speaker": "narrator",
+      "text": "he answered, but hardly had he finished the sentence before from the far end of the conservatory came a stifled groan, followed by the dull sound of a heavy fall. Everybody started up. The duchess stood motionless in horror. And with fear in his eyes, Lord Henry rushed through the flapping palms to find Dorian Gray lying face downwards on the tiled floor in a deathlike swoon.",
+      "direction": "sudden, a stifled groan, a deathlike swoon; urgent",
+      "cue": "",
+      "pause_after": 0.8
+    },
+    {
+      "para": 104,
+      "speaker": "narrator",
+      "text": "He was carried at once into the blue drawing-room and laid upon one of the sofas. After a short time, he came to himself and looked round with a dazed expression.",
+      "direction": "hushed, the blue drawing-room, coming to",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 105,
+      "speaker": "Dorian Gray",
+      "text": "“What has happened?”",
+      "direction": "dazed",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 105,
+      "speaker": "narrator",
+      "text": "he asked.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 105,
+      "speaker": "Dorian Gray",
+      "text": "“Oh! I remember. Am I safe here, Harry?”",
+      "direction": "frightened, remembering",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 105,
+      "speaker": "narrator",
+      "text": "He began to tremble.",
+      "direction": "trembling",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 106,
+      "speaker": "Lord Henry",
+      "text": "“My dear Dorian,”",
+      "direction": "soothing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 106,
+      "speaker": "narrator",
+      "text": "answered Lord Henry,",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 106,
+      "speaker": "Lord Henry",
+      "text": "“you merely fainted. That was all. You must have overtired yourself. You had better not come down to dinner. I will take your place.”",
+      "direction": "calm, reassuring",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 107,
+      "speaker": "Dorian Gray",
+      "text": "“No, I will come down,”",
+      "direction": "determined, shaken",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 107,
+      "speaker": "narrator",
+      "text": "he said, struggling to his feet.",
+      "direction": "neutral tag",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 107,
+      "speaker": "Dorian Gray",
+      "text": "“I would rather come down. I must not be alone.”",
+      "direction": "afraid, low",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 108,
+      "speaker": "narrator",
+      "text": "He went to his room and dressed. There was a wild recklessness of gaiety in his manner as he sat at table, but now and then a thrill of terror ran through him when he remembered that, pressed against the window of the conservatory, like a white handkerchief, he had seen the face of James Vane watching him.",
+      "direction": "wild gaiety masking terror; the face at the window; slow, chilling close",
+      "cue": "",
+      "pause_after": 2.0
+    }
+  ]
+}

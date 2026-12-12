@@ -1,0 +1,395 @@
+{
+ "title": "The Picture of Dorian Gray",
+ "author": "Oscar Wilde",
+ "tone": "Late-Victorian gothic comedy of manners curdling into moral horror. Wit is light, quick and amused; the beauty passages are slow, sensuous and savoured; the dread arrives quietly and is never melodramatic. Wilde's sentences are long and musical: let them breathe, land the epigrams, never rush the paradoxes.",
+ "narrator": {
+  "gender": "male",
+  "age": "adult",
+  "accent": "british",
+  "persona": "A cultivated English storyteller in his fifties: warm, dry, faintly amused, savouring every phrase as if tasting wine. Lets an epigram land with a half-smile, slows for beauty, drops to a near-whisper for horror. Never theatrical in narration; the voices are suggested, not caricatured.",
+  "voices": {
+   "kokoro": "bm_george"
+  }
+ },
+ "characters": {
+  "Lord Henry": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "Lord Henry Wotton: languid, silken, amused aristocrat; every sentence an epigram tossed off lightly; seductive, never raises his voice",
+   "aliases": [
+    "Harry",
+    "Lord Henry Wotton",
+    "Henry Wotton"
+   ],
+   "voices": {
+    "kokoro": "bm_fable"
+   },
+   "lines": 432
+  },
+  "Dorian Gray": {
+   "gender": "male",
+   "age": "young",
+   "accent": "british",
+   "persona": "Dorian: at first eager, ardent, boyish and impressionable; later charming, cold and brittle, with panic underneath",
+   "aliases": [
+    "Dorian",
+    "Mr. Gray"
+   ],
+   "voices": {
+    "kokoro": "bm_lewis"
+   },
+   "lines": 447
+  },
+  "Basil Hallward": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "Basil: earnest, warm, emotional painter; sincere to the point of pain, quick to protest, devoted to Dorian",
+   "aliases": [
+    "Basil",
+    "Hallward"
+   ],
+   "voices": {
+    "kokoro": "bm_daniel"
+   },
+   "lines": 203
+  },
+  "Sibyl Vane": {
+   "gender": "female",
+   "age": "young",
+   "accent": "british",
+   "persona": "Sibyl: seventeen-year-old actress; breathless, dreamy, radiant with first love",
+   "aliases": [
+    "Sibyl"
+   ],
+   "voices": {
+    "kokoro": "bf_isabella"
+   },
+   "lines": 56
+  },
+  "James Vane": {
+   "gender": "male",
+   "age": "young",
+   "accent": "british",
+   "persona": "James Vane: Sibyl's rough, protective sailor brother; blunt, brooding, menacing",
+   "aliases": [
+    "James",
+    "Jim",
+    "Jim Vane"
+   ],
+   "voices": {
+    "kokoro": "am_puck"
+   },
+   "lines": 61
+  },
+  "Mrs. Vane": {
+   "gender": "female",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "Sibyl's mother: faded, theatrical actress, anxious, posing, mercenary",
+   "aliases": [],
+   "voices": {
+    "kokoro": "bf_lily"
+   },
+   "lines": 22
+  },
+  "Lord Fermor": {
+   "gender": "male",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "Lord Henry's uncle: gruff, crusty, bluff old bachelor",
+   "aliases": [
+    "Uncle George"
+   ],
+   "voices": {
+    "kokoro": "am_onyx"
+   },
+   "lines": 20
+  },
+  "Lady Agatha": {
+   "gender": "female",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "Lord Henry's aunt: brisk, well-meaning philanthropist, flustered",
+   "aliases": [],
+   "voices": {
+    "kokoro": "af_nicole"
+   },
+   "lines": 9
+  },
+  "Duchess of Harley": {
+   "gender": "female",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "good-natured, stout, laughing duchess",
+   "aliases": [
+    "Duchess"
+   ],
+   "voices": {
+    "kokoro": "bf_emma"
+   },
+   "lines": 19
+  },
+  "Mr. Erskine": {
+   "gender": "male",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "Mr. Erskine of Treadley: courtly, ironical old gentleman",
+   "aliases": [],
+   "voices": {
+    "kokoro": "am_michael"
+   },
+   "lines": 15
+  },
+  "Sir Thomas": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "Sir Thomas Burdon: pompous Radical member of Parliament",
+   "aliases": [
+    "Sir Thomas Burdon"
+   ],
+   "voices": {
+    "kokoro": "am_eric"
+   },
+   "lines": 11
+  },
+  "Lady Henry": {
+   "gender": "female",
+   "age": "adult",
+   "accent": "british",
+   "persona": "Victoria, Lord Henry's wife: fluttery, nervous, chattering, laughs too much",
+   "aliases": [
+    "Victoria"
+   ],
+   "voices": {
+    "kokoro": "af_sarah"
+   },
+   "lines": 7
+  },
+  "Alan Campbell": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "Alan Campbell: cold, proud chemist, Dorian's estranged friend; tense, contemptuous, then broken",
+   "aliases": [
+    "Campbell"
+   ],
+   "voices": {
+    "kokoro": "am_fenrir"
+   },
+   "lines": 22
+  },
+  "Lady Narborough": {
+   "gender": "female",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "sharp, gossiping, vivacious old society hostess",
+   "aliases": [],
+   "voices": {
+    "kokoro": "bf_alice"
+   },
+   "lines": 35
+  },
+  "Sir Geoffrey": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "Sir Geoffrey Clouston: hearty country gentleman",
+   "aliases": [
+    "Sir Geoffrey Clouston"
+   ],
+   "voices": {
+    "kokoro": "am_adam"
+   },
+   "lines": 7
+  },
+  "Duchess of Monmouth": {
+   "gender": "female",
+   "age": "young",
+   "accent": "british",
+   "persona": "Gladys, Lord Henry's young cousin: quick, witty, flirtatious; spars with Lord Henry",
+   "aliases": [
+    "Gladys",
+    "Duchess of Monmouth"
+   ],
+   "voices": {
+    "kokoro": "bf_alice"
+   },
+   "lines": 74
+  },
+  "Adrian Singleton": {
+   "gender": "male",
+   "age": "young",
+   "accent": "british",
+   "persona": "ruined young man in the opium den; weary, hollow",
+   "aliases": [],
+   "voices": {
+    "kokoro": "am_liam"
+   },
+   "lines": 12
+  },
+  "Victor": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "Dorian's valet: discreet, deferential",
+   "aliases": [],
+   "voices": {
+    "kokoro": "bm_lewis"
+   },
+   "lines": 5
+  },
+  "Mr. Hubbard": {
+   "gender": "male",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "the frame-maker: obsequious, wheezy, eager to please",
+   "aliases": [],
+   "voices": {
+    "kokoro": "bm_daniel"
+   },
+   "lines": 10
+  },
+  "Mrs. Leaf": {
+   "gender": "female",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "Dorian's old housekeeper: fussy, kindly, flustered",
+   "aliases": [],
+   "voices": {
+    "kokoro": "af_aoede"
+   },
+   "lines": 5
+  },
+  "Parker": {
+   "gender": "male",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "Basil's butler: formal, deferential",
+   "aliases": [],
+   "voices": {
+    "kokoro": "bm_fable"
+   },
+   "lines": 1
+  },
+  "Mrs. Vandeleur": {
+   "gender": "female",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "timid, earnest guest",
+   "aliases": [],
+   "voices": {},
+   "lines": 1
+  },
+  "Francis": {
+   "gender": "male",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "Dorian's sleepy, deferential servant",
+   "aliases": [],
+   "voices": {},
+   "lines": 10
+  },
+  "Lady Ruxton": {
+   "gender": "female",
+   "age": "adult",
+   "accent": "british",
+   "persona": "languid, worldly, smoky-voiced guest",
+   "aliases": [],
+   "voices": {},
+   "lines": 2
+  },
+  "Cabman": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "gruff London cabman",
+   "aliases": [],
+   "voices": {},
+   "lines": 4
+  },
+  "Woman at the bar": {
+   "gender": "female",
+   "age": "adult",
+   "accent": "british",
+   "persona": "haggard, coarse, bitter opium-den woman; hoarse, cockney",
+   "aliases": [],
+   "voices": {},
+   "lines": 12
+  },
+  "Opium smoker": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "coarse dockside man, laughing",
+   "aliases": [],
+   "voices": {},
+   "lines": 1
+  },
+  "Head-keeper": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "gruff, urgent countryman",
+   "aliases": [],
+   "voices": {},
+   "lines": 1
+  },
+  "Gardener": {
+   "gender": "male",
+   "age": "elderly",
+   "accent": "british",
+   "persona": "deferential estate gardener",
+   "aliases": [],
+   "voices": {},
+   "lines": 1
+  },
+  "Thornton": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "plain, respectful gamekeeper",
+   "aliases": [],
+   "voices": {},
+   "lines": 6
+  },
+  "Passer-by": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "young man whispering in awe",
+   "aliases": [],
+   "voices": {},
+   "lines": 1
+  },
+  "Elder gentleman": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "curious passing gentleman",
+   "aliases": [],
+   "voices": {},
+   "lines": 1
+  },
+  "Constable": {
+   "gender": "male",
+   "age": "adult",
+   "accent": "british",
+   "persona": "plain London policeman",
+   "aliases": [],
+   "voices": {},
+   "lines": 1
+  }
+ },
+ "pronunciations": {
+  "Dorian": "DOR-ee-un",
+  "Hallward": "HALL-werd",
+  "Wotton": "WOOT-un",
+  "Sibyl": "SIB-il",
+  "Selby": "SEL-bee",
+  "Narborough": "NAR-bruh",
+  "Fermor": "FER-mer"
+ }
+}

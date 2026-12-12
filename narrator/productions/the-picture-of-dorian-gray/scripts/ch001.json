@@ -1,0 +1,224 @@
+{
+  "chapter": 1,
+  "title": "Preface",
+  "director": "claude-code",
+  "model": null,
+  "segments": [
+    {
+      "para": 0,
+      "speaker": "narrator",
+      "text": "The artist is the creator of beautiful things. To reveal art and conceal the artist is art’s aim. The critic is he who can translate into another manner or a new material his impression of beautiful things.",
+      "direction": "poised and deliberate, a credo spoken with quiet authority; let each aphorism settle before the next",
+      "cue": "",
+      "pause_after": 1.0
+    },
+    {
+      "para": 1,
+      "speaker": "narrator",
+      "text": "The highest as the lowest form of criticism is a mode of autobiography. Those who find ugly meanings in beautiful things are corrupt without being charming. This is a fault.",
+      "direction": "dry, faintly mischievous; land 'This is a fault.' as a crisp verdict",
+      "cue": "",
+      "pause_after": 1.0
+    },
+    {
+      "para": 2,
+      "speaker": "narrator",
+      "text": "Those who find beautiful meanings in beautiful things are the cultivated. For these there is hope. They are the elect to whom beautiful things mean only beauty.",
+      "direction": "warmer, almost benevolent, a gentle lift on 'For these there is hope'",
+      "cue": "",
+      "pause_after": 1.0
+    },
+    {
+      "para": 3,
+      "speaker": "narrator",
+      "text": "There is no such thing as a moral or an immoral book. Books are well written, or badly written. That is all.",
+      "direction": "cool and final; 'That is all.' dismissive, a door quietly shut",
+      "cue": "",
+      "pause_after": 1.2
+    },
+    {
+      "para": 4,
+      "speaker": "narrator",
+      "text": "The nineteenth century dislike of realism is the rage of Caliban seeing his own face in a glass.",
+      "direction": "amused contempt, unhurried, savour 'Caliban'",
+      "cue": "",
+      "pause_after": 0.7
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "The nineteenth century dislike of romanticism is the rage of Caliban not seeing his own face in a glass.",
+      "direction": "the mirror image of the last line, a knowing half-smile",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "The moral life of man forms part of the subject-matter of the artist, but the morality of art consists in the perfect use of an imperfect medium.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "No artist desires to prove anything.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "Even things that are true can be proved.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "No artist has ethical sympathies.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "An ethical sympathy in an artist is an unpardonable mannerism of style.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "No artist is ever morbid.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "The artist can express everything.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "Thought and language are to the artist instruments of an art.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "Vice and virtue are to the artist materials for an art.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "From the point of view of form, the type of all the arts is the art of the musician.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "From the point of view of feeling, the actor’s craft is the type.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "All art is at once surface and symbol.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "Those who go beneath the surface do so at their peril.",
+      "direction": "lower, a quiet warning with a glint of menace",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "Those who read the symbol do so at their peril.",
+      "direction": "the same warning, softer still",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "It is the spectator, and not life, that art really mirrors.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "Diversity of opinion about a work of art shows that the work is new, complex, and vital.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "When critics disagree, the artist is in accord with himself.",
+      "direction": "amused, a little triumphant",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "We can forgive a man for making a useful thing as long as he does not admire it.",
+      "direction": "measured, epigrammatic; each sentence a separate thought, lightly ironic",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "The only excuse for making a useless thing is that one admires it intensely.",
+      "direction": "slowing, building to the final turn",
+      "cue": "",
+      "pause_after": 1.4
+    },
+    {
+      "para": 6,
+      "speaker": "narrator",
+      "text": "All art is quite useless.",
+      "direction": "very slow, softly emphatic, the whole manifesto in four words; a smile in the voice",
+      "cue": "",
+      "pause_after": 1.6
+    },
+    {
+      "para": 7,
+      "speaker": "narrator",
+      "text": "OSCAR WILDE",
+      "direction": "plain, respectful signature, quiet",
+      "cue": "",
+      "pause_after": 2.0
+    }
+  ]
+}
