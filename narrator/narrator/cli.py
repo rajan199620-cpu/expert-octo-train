@@ -267,7 +267,7 @@ def cmd_render(a):
     book = _book(a.book)
     eng = get_engine(a.engine)
     if eng.quality == "offline":
-        print("Note: the offline engine is for proofing. For a human-grade performance use elevenlabs or gemini.",
+        print("Note: kokoro is free and offline but cannot act out directions; cloud engines (elevenlabs, gemini) can.",
               file=sys.stderr)
     bible = book.bible()
     if eng.name not in bible["narrator"].get("voices", {}) or any(
