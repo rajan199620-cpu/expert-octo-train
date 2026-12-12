@@ -4,41 +4,90 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
+<meta name="claude:search" content="A read-along audiobook player: the narration plays while the book's text highlights word by word. Listeners change speed, bookmark, highlight passages, write notes, and pause to ask Claude questions about what they just heard without spoilers. Looks like a quiet reading app with warm paper colours and a dark mode.">
 <style>
-:root{--bg:#f7f3ec;--fg:#2b2620;--muted:#7a7166;--accent:#9a4b1f;--hl:#f3dfb8;--panel:#efe8dc;--line:#e2d8c8;--fs:20px}
-body.dark{--bg:#17150f;--fg:#e9e2d4;--muted:#9a917f;--accent:#e39b62;--hl:#43361f;--panel:#201d16;--line:#2f2a20}
-*{box-sizing:border-box}
+:root{--bg:#f7f3ec;--fg:#2b2620;--muted:#6f665b;--accent:#9a4b1f;--hl:#f0dcb4;--word:#e2b878;--mine:#cfe3c1;--panel:#efe8dc;--line:#e0d5c3;--fs:20px}
+body.dark{--bg:#17150f;--fg:#e9e2d4;--muted:#a1978a;--accent:#e39b62;--hl:#3b301c;--word:#7a5a2c;--mine:#2f4429;--panel:#201d16;--line:#332d22}
+*{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif}
-#app{display:grid;grid-template-columns:280px 1fr;grid-template-rows:minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
-#side{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:18px 0}
+#app{display:grid;grid-template-columns:290px minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
+#side{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:18px 0 40px}
 #side h1{font-size:18px;margin:0 18px 2px;line-height:1.3}
-#side .by{color:var(--muted);margin:0 18px 14px;font-size:14px}
-#side h2{font:600 11px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 18px 8px}
-.ch,.bm{display:flex;justify-content:space-between;gap:8px;padding:8px 18px;cursor:pointer;font:14px/1.35 system-ui,sans-serif}
-.ch:hover,.bm:hover{background:var(--line)}
+#side .by{color:var(--muted);margin:0 18px 10px;font-size:14px}
+#side h2{display:flex;justify-content:space-between;align-items:center;font:600 13px/1 system-ui,sans-serif;color:var(--muted);margin:20px 18px 8px}
+#side h2 button{font-size:12px;padding:4px 8px}
+.ch,.bm,.nt{display:flex;justify-content:space-between;gap:8px;padding:8px 18px;cursor:pointer;font:14px/1.4 system-ui,sans-serif}
+.ch:hover,.bm:hover,.nt:hover{background:var(--line)}
 .ch.on{color:var(--accent);font-weight:600}
-.ch small,.bm small{color:var(--muted);white-space:nowrap}
-.bm .x{opacity:.5}.bm .x:hover{opacity:1}
-#main{display:flex;flex-direction:column;min-width:0;min-height:0}
-#text{flex:1;min-height:0;overflow:auto;padding:40px max(24px,calc(50% - 360px)) 160px;font-size:var(--fs);line-height:1.7}
+.ch small,.bm small,.nt small{color:var(--muted);white-space:nowrap}
+.nt{flex-direction:column;gap:2px}
+.nt .k{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+.nt q{font-style:italic}
+.nt .a{color:var(--muted)}
+.x{opacity:.55;cursor:pointer;padding:0 2px}.x:hover{opacity:1}
+.empty{padding:4px 18px;color:var(--muted);font:13px system-ui,sans-serif}
+#main{display:flex;flex-direction:column;min-height:0}
+#welcome{display:none;align-items:center;gap:10px;justify-content:center;padding:10px 18px;background:var(--hl);font:15px system-ui,sans-serif}
+#welcome.on{display:flex}
+#text{flex:1;min-height:0;overflow:auto;padding:40px max(24px,calc(50% - 360px)) 160px;font-size:var(--fs);line-height:1.75}
 #text h3{font-weight:normal;font-size:1.3em;text-align:center;margin:0 0 1.4em}
 #text p{margin:0 0 1em;text-indent:1.4em}
 #text p.scene{text-align:center;text-indent:0;color:var(--muted);letter-spacing:.4em}
-.seg{cursor:pointer;border-radius:3px;transition:background .25s}
-.seg:hover{text-decoration:underline dotted var(--muted)}
+.seg{border-radius:3px;transition:background .25s}
+.w{cursor:pointer;border-radius:3px}
 .seg.now,h3.now{background:var(--hl)}
+.w.hl{background:var(--mine)}
+.w.now{background:var(--word);box-shadow:0 0 0 2px var(--word)}
+.w.noted::after{content:"✎";font-size:.7em;color:var(--accent);vertical-align:super;margin-left:1px}
 #bar{border-top:1px solid var(--line);background:var(--panel);padding:10px 18px 14px;font:14px system-ui,sans-serif}
 #prog{display:flex;align-items:center;gap:10px}
-#seek{flex:1;accent-color:var(--accent)}
+#seek{flex:1;accent-color:var(--accent);height:28px}
 #ctrl{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap}
-button,select{font:inherit;background:none;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer}
+button,select{font:inherit;font-size:14px;background:none;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:36px}
 button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #play{font-size:20px;width:56px;height:44px;border-color:var(--accent);color:var(--accent)}
+#askbtn{border-color:var(--accent);color:var(--accent);font-weight:600}
 .sp{flex:1}
-#who{color:var(--muted);min-width:110px}
-#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font:14px system-ui;opacity:0;transition:opacity .3s;pointer-events:none}
+#who{color:var(--muted);min-width:90px}
+#booktime{text-align:center;color:var(--muted);margin-top:4px}
+#toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font:14px system-ui;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
 #menu{display:none}
-@media (max-width:800px){#app{grid-template-columns:1fr}#side{display:none;position:fixed;inset:0 20% 0 0;z-index:5}#side.open{display:block}#menu{display:inline-block}#text{padding:24px 18px 160px}}
+/* selection toolbar */
+#selbar{position:fixed;display:none;gap:4px;padding:4px;background:var(--fg);border-radius:10px;z-index:15;box-shadow:0 4px 16px #0004}
+#selbar button{color:var(--bg);border-color:transparent;font:13px system-ui,sans-serif;min-height:36px}
+#selbar button:hover{border-color:var(--bg)}
+/* ask panel */
+#ask{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--bg);border-left:1px solid var(--line);box-shadow:-8px 0 30px #0002;transform:translateX(105%);transition:transform .25s;display:flex;flex-direction:column;z-index:12;font:15px/1.5 system-ui,sans-serif}
+#ask.open{transform:none}
+#ask header{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+#ask header b{flex:1;font:600 17px Georgia,serif}
+#where{padding:8px 16px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+#chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px}
+#chips button{font-size:13px;border-radius:999px;padding:6px 12px}
+#sel{margin:0 16px 8px;padding:8px 10px;border-left:3px solid var(--accent);background:var(--panel);font:italic 14px Georgia,serif;display:none;max-height:90px;overflow:auto}
+#thread{flex:1;overflow:auto;padding:6px 16px 10px}
+.q{font-weight:600;margin:14px 0 4px}
+.a{white-space:pre-wrap;margin:0 0 6px}
+.a.wait{color:var(--muted)}
+.qa-tools{display:flex;gap:6px;margin-bottom:8px}
+.qa-tools button{font-size:12px;padding:3px 8px;min-height:30px}
+#askform{border-top:1px solid var(--line);padding:10px 16px 14px}
+#qrow{display:flex;gap:6px;align-items:flex-end}
+#q{flex:1;font:16px/1.4 system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;resize:none;min-height:46px;max-height:140px}
+#mic{display:none}
+#mic.on{background:var(--accent);color:var(--bg)}
+#opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
+#opts label{display:flex;align-items:center;gap:5px;cursor:pointer}
+#offline{display:none;margin:8px 16px;padding:10px;border:1px dashed var(--line);border-radius:8px;font-size:13px;color:var(--muted)}
+/* dialog */
+#dlg{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+#dlg.on{display:flex}
+#dlg div{background:var(--bg);border-radius:12px;padding:16px;width:min(520px,100%);font:15px system-ui,sans-serif}
+#dlg textarea{width:100%;min-height:120px;font:16px/1.4 system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}
+#dlg .row{display:flex;gap:8px;justify-content:flex-end}
+@media (max-width:800px){#app{grid-template-columns:minmax(0,1fr)}#side{display:none;position:fixed;inset:0 15% 0 0;z-index:14}#side.open{display:block}#menu{display:inline-block}#text{padding:24px 18px 160px}.wide{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -47,103 +96,234 @@ button:hover,select:hover{border-color:var(--accent)}
     <h1 id="btitle"></h1><div class="by" id="bauthor"></div>
     <h2>Chapters</h2><div id="chapters"></div>
     <h2>Bookmarks</h2><div id="bookmarks"></div>
+    <h2><span>Highlights, notes and questions</span><button id="copyall" title="Copy everything as text">Copy all</button></h2><div id="notes"></div>
   </nav>
   <main id="main">
+    <div id="welcome"><span>Welcome back.</span><button id="catchup">Catch me up</button><button id="nothanks">Just continue</button></div>
     <div id="text"></div>
     <div id="bar">
-      <div id="prog"><span id="cur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0"><span id="left">-0:00</span></div>
+      <div id="prog"><span id="cur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in chapter"><span id="left">-0:00</span></div>
       <div id="ctrl">
-        <button id="menu" title="Chapters">☰</button>
-        <span id="who"></span><span class="sp"></span>
+        <button id="menu" title="Chapters and notes">☰</button>
+        <span id="who" class="wide"></span><span class="sp wide"></span>
         <button id="prevch" title="Previous chapter (Shift+←)">⏮</button>
         <button id="back" title="Back 15s (←)">↺15</button>
         <button id="play" title="Play/pause (Space)">▶</button>
         <button id="fwd" title="Forward 30s (→)">30↻</button>
         <button id="nextch" title="Next chapter (Shift+→)">⏭</button>
-        <span class="sp"></span>
-        <select id="speed" title="Speed ([ and ])"></select>
-        <select id="sleep" title="Sleep timer">
+        <span class="sp wide"></span>
+        <select id="speed" title="Speed ([ and ])" aria-label="Speed"></select>
+        <select id="sleep" title="Sleep timer" aria-label="Sleep timer">
           <option value="0">Sleep: off</option><option value="5">5 min</option><option value="15">15 min</option>
           <option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option>
           <option value="-1">End of chapter</option>
         </select>
-        <button id="mark" title="Bookmark (B)">🔖</button>
-        <button id="follow" title="Auto-scroll with the reading">⇣ Follow</button>
+        <button id="mark" title="Bookmark (B)">Bookmark</button>
+        <button id="askbtn" title="Ask about what you just heard (Q)">Ask</button>
+        <button id="follow" class="wide" title="Auto-scroll with the reading">Follow</button>
         <button id="smaller" title="Smaller text">A−</button><button id="bigger" title="Larger text">A+</button>
         <button id="theme" title="Dark/light">◐</button>
       </div>
-      <div style="text-align:center;color:var(--muted);margin-top:4px" id="booktime"></div>
+      <div id="booktime"></div>
     </div>
   </main>
 </div>
+
+<div id="selbar" role="toolbar">
+  <button data-act="hl">Highlight</button><button data-act="note">Note</button><button data-act="ask">Ask</button>
+  <button data-act="define">Meaning</button><button data-act="fix">Sounds wrong</button>
+</div>
+
+<aside id="ask" aria-label="Ask about the book">
+  <header><b>Ask about the book</b><button id="newq" title="Start a new conversation">New</button><button id="closeask" title="Close (Esc)">✕</button></header>
+  <div id="where"></div>
+  <div id="chips">
+    <button data-p="happened">What just happened?</button>
+    <button data-p="explain">Explain this passage</button>
+    <button data-p="who">Who's who so far</button>
+    <button data-p="recap">Catch me up</button>
+    <button data-p="meant">What did they mean?</button>
+  </div>
+  <div id="sel"></div>
+  <div id="offline">Answers inside the player need the claude.ai version of it. Here, copy your question with the passage and paste it into Claude.
+    <div style="display:flex;gap:8px;margin-top:8px"><button id="copyq">Copy question for Claude</button><a id="openclaude" href="https://claude.ai/new" target="_blank" rel="noopener"><button>Open Claude</button></a></div></div>
+  <div id="thread"></div>
+  <form id="askform">
+    <div id="qrow"><textarea id="q" rows="1" placeholder="Ask about the book…"></textarea>
+      <button type="button" id="mic" title="Ask by voice">Speak</button><button type="submit" id="send">Ask</button></div>
+    <div id="opts"><label><input type="checkbox" id="optread"> Read answers aloud</label>
+      <label><input type="checkbox" id="optpause"> Pause the book while I ask</label></div>
+  </form>
+</aside>
+
+<div id="dlg"><div><b id="dlgtitle">Note</b><div id="dlgsub" style="color:var(--muted);font-size:13px;margin-top:4px"></div>
+  <textarea id="dlgtext"></textarea><div class="row"><button id="dlgcancel">Cancel</button><button id="dlgok">Save</button></div></div></div>
 <div id="toast"></div>
 <audio id="audio" preload="auto"></audio>
 <script>
+{
 const BOOK = __DATA__;
 const KEY = "narrator:" + BOOK.slug;
 const $ = id => document.getElementById(id);
 const audio = $("audio");
-const state = Object.assign({ch: 0, t: 0, speed: 1, follow: true, dark: matchMedia("(prefers-color-scheme: dark)").matches, fs: 20, marks: []},
-  JSON.parse(localStorage.getItem(KEY) || "{}"));
-let cur = -1, units = [], segEls = [], sleepAt = 0, sleepEnd = false, fading = false;
+const store = { get(){ try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e){ return {}; } },
+                set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e){} } };
+const rootTheme = document.documentElement.dataset.theme;
+const state = Object.assign({ch: 0, t: 0, speed: 1, follow: true, fs: 20, marks: [], notes: [], readAloud: false, pauseOnAsk: true,
+  dark: rootTheme ? rootTheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches}, store.get());
+state.notes = state.notes || [];
+const awayFor = state.lastSeen ? Date.now() - state.lastSeen : 0;
+let cur = -1, units = [], segEls = [], wordEls = [], wordTimes = [], curWord = null, sleepAt = 0, sleepEnd = false, fading = false;
+let sample = null, tts = null, dict = null, thread = [], asking = null, selInfo = null, usedMic = false;
 
-function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function save(){ state.lastSeen = Date.now(); store.set(state); }
 function fmt(s){ s = Math.max(0, Math.round(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = String(s%60).padStart(2,"0");
   return h ? `${h}:${String(m).padStart(2,"0")}:${x}` : `${m}:${x}`; }
-function toast(msg){ const t = $("toast"); t.textContent = msg; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(()=>t.style.opacity = 0, 1600); }
-function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function toast(msg, ms){ const t = $("toast"); t.textContent = msg; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(()=>t.style.opacity = 0, ms || 1800); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function chTitle(i){ const c = BOOK.chapters[i]; return c.title || ("Chapter " + c.n); }
+function words(text){ return text.trim().split(/\s+/); }
 
+/* ---------- side panel ---------- */
 function renderChapters(){
   $("btitle").textContent = BOOK.title; $("bauthor").textContent = BOOK.author ? "by " + BOOK.author : "";
   document.title = BOOK.title;
-  $("chapters").innerHTML = BOOK.chapters.map((c,i)=>`<div class="ch ${i===state.ch?"on":""}" data-i="${i}"><span>${esc(c.title||("Chapter "+c.n))}</span><small>${fmt(c.duration)}</small></div>`).join("");
+  $("chapters").innerHTML = BOOK.chapters.map((c,i)=>`<div class="ch ${i===state.ch?"on":""}" data-i="${i}"><span>${esc(chTitle(i))}</span><small>${fmt(c.duration)}</small></div>`).join("");
   document.querySelectorAll(".ch").forEach(el=>el.onclick=()=>{ load(+el.dataset.i, 0, true); $("side").classList.remove("open"); });
-  renderMarks();
+  renderMarks(); renderNotes();
 }
 function renderMarks(){
-  $("bookmarks").innerHTML = state.marks.length ? state.marks.map((m,i)=>`<div class="bm" data-i="${i}"><span>${esc(m.label)}</span><small>${fmt(m.t)} <span class="x" data-x="${i}">✕</span></small></div>`).join("")
-    : `<div class="bm" style="cursor:default"><small>Press B or 🔖 to bookmark</small></div>`;
+  $("bookmarks").innerHTML = state.marks.length ? state.marks.map((m,i)=>`<div class="bm" data-i="${i}"><span>${esc(m.label)}</span><small>${fmt(m.t)} <span class="x" data-x="${i}" title="Delete">✕</span></small></div>`).join("")
+    : `<div class="empty">Press B or Bookmark to save your place.</div>`;
   document.querySelectorAll(".bm[data-i]").forEach(el=>el.onclick=e=>{
     if (e.target.dataset.x !== undefined){ state.marks.splice(+e.target.dataset.x,1); save(); renderMarks(); return; }
-    const m = state.marks[+el.dataset.i]; load(m.ch, m.t, true); });
+    const m = state.marks[+el.dataset.i]; load(m.ch, m.t, true); $("side").classList.remove("open"); });
 }
+const KIND = {hl: "Highlight", note: "Note", qa: "Question", fix: "Sounds wrong"};
+function renderNotes(){
+  const list = state.notes.map((n,i)=>({n,i})).sort((a,b)=>a.n.ch - b.n.ch || a.n.t - b.n.t);
+  $("notes").innerHTML = list.length ? list.map(({n,i})=>`<div class="nt" data-i="${i}">
+      <span class="k"><span>${KIND[n.type]} · ${esc(chTitle(n.ch))} · ${fmt(n.t)}</span><span class="x" data-x="${i}" title="Delete">✕</span></span>
+      ${n.text ? `<q>${esc(n.text.length > 160 ? n.text.slice(0,160) + "…" : n.text)}</q>` : ""}
+      ${n.note ? `<span>${esc(n.note)}</span>` : ""}${n.q ? `<span><b>${esc(n.q)}</b></span><span class="a">${esc((n.a||"").slice(0,220))}${(n.a||"").length > 220 ? "…" : ""}</span>` : ""}</div>`).join("")
+    : `<div class="empty">Select words in the text to highlight them, add a note, ask about them, or flag a word that sounds wrong.</div>`;
+  document.querySelectorAll(".nt").forEach(el=>el.onclick=e=>{
+    const i = +el.dataset.i;
+    if (e.target.dataset.x !== undefined){ state.notes.splice(+e.target.dataset.x,1); save(); renderNotes(); paintNotes(); return; }
+    const n = state.notes[i]; if (n.ch !== state.ch) load(n.ch, n.t, false); else audio.currentTime = n.t;
+    $("side").classList.remove("open");
+    if (n.type === "qa"){ openAsk(); showSaved(n); }
+  });
+}
+function exportText(){
+  const out = [`${BOOK.title}${BOOK.author ? " by " + BOOK.author : ""}: my highlights, notes and questions`, ""];
+  const list = [...state.notes].sort((a,b)=>a.ch - b.ch || a.t - b.t);
+  let last = -1;
+  for (const n of list){
+    if (n.ch !== last){ out.push("", chTitle(n.ch)); last = n.ch; }
+    const at = `[${fmt(n.t)}]`;
+    if (n.type === "hl") out.push(`${at} “${n.text}”`);
+    if (n.type === "note") out.push(`${at} “${n.text}”: ${n.note}`);
+    if (n.type === "fix") out.push(`${at} Sounds wrong: “${n.text}”${n.note ? " (" + n.note + ")" : ""}  [chapter file ch${String(BOOK.chapters[n.ch].n).padStart(3,"0")}]`);
+    if (n.type === "qa") out.push(`${at} Q: ${n.q}`, `A: ${n.a}`);
+  }
+  if (state.marks.length){ out.push("", "Bookmarks"); state.marks.forEach(m=>out.push(`[${fmt(m.t)}] ${m.label}`)); }
+  return out.join("\n");
+}
+function copyText(text, label){
+  const done = ()=>toast(label || "Copied");
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, ()=>showCopy(text));
+  else showCopy(text);
+}
+function showCopy(text){ dialog("Copy this", "Select all and copy it.", text, null); }
+
+/* ---------- text ---------- */
 function renderText(c){
-  const paras = {}; units = c.units;
-  c.segments.forEach((s,i)=>{ (paras[s.para] = paras[s.para] || []).push(`<span class="seg" data-s="${i}">${esc(s.text)}</span>`); });
+  units = c.units; wordTimes = [];
+  units.forEach(u=>{ if (u.w && u.segs.length === 1){ const s = u.segs[0]; (wordTimes[s] = wordTimes[s] || []).push(...u.w); } });
+  const paras = {};
+  c.segments.forEach((s,i)=>{
+    const ws = words(s.text); if (wordTimes[i] && wordTimes[i].length !== ws.length) wordTimes[i] = null;
+    const inner = ws.map((w,j)=>`<span class="w" data-s="${i}" data-w="${j}">${esc(w)}${j < ws.length - 1 ? " " : ""}</span>`).join("");
+    (paras[s.para] = paras[s.para] || []).push(`<span class="seg" data-s="${i}">${inner}</span>`);
+  });
   let html = c.title ? `<h3>${esc(c.title)}</h3>` : "";
   c.paragraphs.forEach((p,i)=>{ html += p === "* * *" ? `<p class="scene">* * *</p>` : `<p>${(paras[i]||[esc(p)]).join(" ")}</p>`; });
   $("text").innerHTML = html; $("text").scrollTop = 0;
   segEls = [...document.querySelectorAll(".seg")];
-  segEls.forEach(el=>el.onclick=()=>{ const i = +el.dataset.s; const u = units.find(u=>u.segs.includes(i)); if (u){ audio.currentTime = u.start; play(); } });
+  wordEls = segEls.map(el=>[...el.querySelectorAll(".w")]);
+  curWord = null; paintNotes();
 }
+function timeOf(s, w){
+  if (wordTimes[s] && wordTimes[s][w] !== undefined) return wordTimes[s][w];
+  const u = units.find(u=>u.segs.includes(s)); return u ? u.start : 0;
+}
+$("text").addEventListener("click", e=>{
+  const el = e.target.closest(".w"); if (!el) return;
+  if (String(getSelection()).trim()) return;            // they were selecting, not jumping
+  audio.currentTime = timeOf(+el.dataset.s, +el.dataset.w); play();
+});
+$("text").addEventListener("dblclick", e=>{
+  const el = e.target.closest(".w"); if (!el) return;
+  e.preventDefault(); getSelection().removeAllRanges();
+  const s = +el.dataset.s, w = +el.dataset.w;
+  selInfo = {s0: s, w0: w, s1: s, w1: w, text: el.textContent.replace(/^[^\w’']+|[^\w’']+$/g, "")};
+  askPreset("define");
+});
+function paintNotes(){
+  document.querySelectorAll(".w.hl,.w.noted").forEach(e=>e.classList.remove("hl","noted"));
+  state.notes.filter(n=>n.ch === state.ch && (n.type === "hl" || n.type === "note")).forEach(n=>{
+    let last = null;
+    for (let s = n.s0; s <= n.s1; s++){ const row = wordEls[s] || [];
+      const a = s === n.s0 ? n.w0 : 0, b = s === n.s1 ? n.w1 : row.length - 1;
+      for (let w = a; w <= b && w < row.length; w++){ row[w].classList.add("hl"); last = row[w]; } }
+    if (n.type === "note" && last) last.classList.add("noted");
+  });
+}
+
+/* ---------- playback ---------- */
 function load(i, t, autoplay){
   i = Math.max(0, Math.min(BOOK.chapters.length-1, i));
-  const c = BOOK.chapters[i]; state.ch = i; save();
+  const c = BOOK.chapters[i]; const changed = i !== state.ch; state.ch = i; save();
   audio.src = c.audio; audio.playbackRate = state.speed; audio.preservesPitch = true;
   renderText(c); renderChapters(); cur = -1;
+  if (changed) thread = [];
   audio.addEventListener("loadedmetadata", function once(){ audio.removeEventListener("loadedmetadata", once);
-    audio.currentTime = t || 0; audio.playbackRate = state.speed; if (autoplay) play(); });
+    audio.currentTime = t || 0; audio.playbackRate = state.speed; highlight(true); if (autoplay) play(); });
   if ("mediaSession" in navigator){
-    navigator.mediaSession.metadata = new MediaMetadata({title: c.title || BOOK.title, artist: BOOK.author, album: BOOK.title,
-      artwork: BOOK.cover ? [{src: BOOK.cover}] : []});
+    try { navigator.mediaSession.metadata = new MediaMetadata({title: chTitle(i), artist: BOOK.author, album: BOOK.title,
+      artwork: BOOK.cover ? [{src: BOOK.cover}] : []}); } catch(e){}
   }
 }
-function play(){ audio.play().catch(()=>{}); }
+function play(){ if (tts) try { tts.stop(); } catch(e){} audio.play().catch(()=>{}); }
 function togglePlay(){ audio.paused ? play() : audio.pause(); }
-function highlight(){
-  const t = audio.currentTime; let k = -1;
-  for (let i = 0; i < units.length; i++){ if (units[i].start <= t + 0.05) k = i; else break; }
-  if (k === cur) return; cur = k;
-  segEls.forEach(e=>e.classList.remove("now"));
-  const h3 = document.querySelector("#text h3"); if (h3) h3.classList.remove("now");
-  if (k < 0) return;
-  const u = units[k]; $("who").textContent = u.speaker === "narrator" ? "" : u.speaker;
-  let first = null;
-  if (u.kind === "title" && h3){ h3.classList.add("now"); first = h3; }
-  u.segs.forEach(i=>{ const e = segEls[i]; if (e){ e.classList.add("now"); first = first || e; } });
-  if (first && state.follow){ const r = first.getBoundingClientRect(), box = $("text").getBoundingClientRect();
-    if (r.top < box.top + 60 || r.bottom > box.bottom - 120) first.scrollIntoView({block: "center", behavior: "smooth"}); }
+function unitAt(t){ let k = -1; for (let i = 0; i < units.length; i++){ if (units[i].start <= t + 0.05) k = i; else break; } return k; }
+function highlight(force){
+  const t = audio.currentTime, k = unitAt(t);
+  if (k !== cur || force){
+    cur = k;
+    segEls.forEach(e=>e.classList.remove("now"));
+    const h3 = document.querySelector("#text h3"); if (h3) h3.classList.remove("now");
+    if (k >= 0){
+      const u = units[k]; $("who").textContent = u.speaker === "narrator" ? "" : u.speaker;
+      let first = null;
+      if (u.kind === "title" && h3){ h3.classList.add("now"); first = h3; }
+      u.segs.forEach(i=>{ const e = segEls[i]; if (e){ e.classList.add("now"); first = first || e; } });
+      if (first && state.follow && !wordTimes[u.segs[0]]) scrollTo(first);
+    }
+  }
+  // the word being spoken
+  let el = null;
+  if (k >= 0 && units[k].segs.length === 1){
+    const s = units[k].segs[0], ts = wordTimes[s];
+    if (ts && t <= (units[k].end || 1e9) + 0.1){ let lo = 0, hi = ts.length - 1, j = -1;
+      while (lo <= hi){ const m = (lo + hi) >> 1; if (ts[m] <= t + 0.03){ j = m; lo = m + 1; } else hi = m - 1; }
+      if (j >= 0) el = wordEls[s][j]; }
+  }
+  if (el !== curWord){ if (curWord) curWord.classList.remove("now"); curWord = el; if (el){ el.classList.add("now"); if (state.follow) scrollTo(el); } }
 }
+function scrollTo(el){ const r = el.getBoundingClientRect(), box = $("text").getBoundingClientRect();
+  if (r.top < box.top + 60 || r.bottom > box.bottom - 120) el.scrollIntoView({block: "center", behavior: "smooth"}); }
 function tick(){
   const d = audio.duration || BOOK.chapters[state.ch].duration, t = audio.currentTime;
   $("seek").value = d ? t / d * 1000 : 0; $("cur").textContent = fmt(t);
@@ -160,15 +340,204 @@ function fadeOut(){ fading = true; const v0 = audio.volume; let k = 0;
   const h = setInterval(()=>{ k++; audio.volume = Math.max(0, v0 * (1 - k/40)); if (k >= 40){ clearInterval(h); audio.pause(); audio.volume = v0;
     sleepAt = 0; sleepEnd = false; fading = false; $("sleep").value = "0"; toast("Sleep timer: paused"); } }, 200); }
 function seekBy(s){ audio.currentTime = Math.max(0, Math.min((audio.duration||0) - 0.1, audio.currentTime + s)); }
-function setSpeed(v){ state.speed = Math.round(v*100)/100; audio.playbackRate = state.speed; $("speed").value = state.speed; save(); toast(state.speed + "×"); }
-function bookmark(){ const c = BOOK.chapters[state.ch]; const u = units[Math.max(cur,0)];
-  const seg = u && u.segs.length ? BOOK.chapters[state.ch].segments[u.segs[0]].text : "";
-  state.marks.push({ch: state.ch, t: audio.currentTime, label: (c.title || "Chapter") + " — " + (seg.slice(0,40) || fmt(audio.currentTime))});
+function setSpeed(v){ state.speed = Math.round(v*100)/100; audio.playbackRate = state.speed;
+  if (![...$("speed").options].some(o=>+o.value === state.speed)) $("speed").insertAdjacentHTML("beforeend", `<option value="${state.speed}">${state.speed}×</option>`);
+  $("speed").value = state.speed; save(); toast(state.speed + "×"); }
+function currentSeg(){ const k = Math.max(cur, 0); const u = units[k]; if (!u) return 0;
+  if (u.segs.length) return u.segs[u.segs.length-1];
+  for (let i = k; i < units.length; i++) if (units[i].segs.length) return units[i].segs[0]; return 0; }
+function bookmark(){ const c = BOOK.chapters[state.ch]; const seg = c.segments[currentSeg()];
+  state.marks.push({ch: state.ch, t: audio.currentTime, label: chTitle(state.ch) + ": " + (seg ? seg.text.slice(0,40) + "…" : fmt(audio.currentTime))});
   save(); renderMarks(); toast("Bookmarked"); }
 function applyLook(){ document.body.classList.toggle("dark", state.dark); document.documentElement.style.setProperty("--fs", state.fs + "px");
   $("follow").style.borderColor = state.follow ? "var(--accent)" : ""; }
 
-[0.75,0.8,0.9,1,1.1,1.2,1.3,1.5,1.75,2,2.5,3].forEach(v=>$("speed").insertAdjacentHTML("beforeend", `<option value="${v}">${v}×</option>`));
+/* ---------- selecting text ---------- */
+function wordAt(node, offset, forward){
+  let n = node;
+  if (n.nodeType === 1 && n.childNodes.length) n = n.childNodes[Math.min(offset, n.childNodes.length - 1)];
+  const own = (n.nodeType === 1 ? n : n.parentElement); const w = own && own.closest(".w"); if (w) return w;
+  const tw = document.createTreeWalker($("text"), NodeFilter.SHOW_ELEMENT,
+    {acceptNode: e => e.classList.contains("w") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP});
+  tw.currentNode = n;
+  return forward ? tw.nextNode() : tw.previousNode();
+}
+function readSelection(){
+  const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed) return null;
+  const r = sel.getRangeAt(0); if (!$("text").contains(r.commonAncestorContainer)) return null;
+  const a = wordAt(r.startContainer, r.startOffset, true), b = wordAt(r.endContainer, Math.max(0, r.endOffset - 1), false);
+  if (!a || !b) return null;
+  const info = {s0: +a.dataset.s, w0: +a.dataset.w, s1: +b.dataset.s, w1: +b.dataset.w};
+  if (info.s1 < info.s0 || (info.s1 === info.s0 && info.w1 < info.w0)) return null;
+  info.text = String(sel).replace(/\s+/g, " ").trim();
+  info.rect = r.getBoundingClientRect();
+  return info;
+}
+function showSelbar(){
+  const info = readSelection(); const bar = $("selbar");
+  if (!info || !info.text){ bar.style.display = "none"; return; }
+  selInfo = info; bar.style.display = "flex";
+  const w = bar.offsetWidth, h = bar.offsetHeight;
+  let top = info.rect.top - h - 8; if (top < 8) top = info.rect.bottom + 8;
+  bar.style.top = top + "px"; bar.style.left = Math.max(8, Math.min(innerWidth - w - 8, info.rect.left + info.rect.width/2 - w/2)) + "px";
+  bar.querySelector('[data-act="define"]').style.display = info.text.split(/\s+/).length <= 3 ? "" : "none";
+}
+document.addEventListener("selectionchange", ()=>{ clearTimeout(showSelbar.h); showSelbar.h = setTimeout(showSelbar, 250); });
+$("text").addEventListener("scroll", ()=>{ $("selbar").style.display = "none"; });
+function addNote(type, extra){
+  const s = selInfo; if (!s) return;
+  const n = Object.assign({id: Date.now().toString(36), type, ch: state.ch, s0: s.s0, w0: s.w0, s1: s.s1, w1: s.w1,
+    text: s.text, t: timeOf(s.s0, s.w0), at: new Date().toISOString()}, extra || {});
+  state.notes.push(n); save(); renderNotes(); paintNotes(); return n;
+}
+$("selbar").addEventListener("mousedown", e=>e.preventDefault());       // keep the selection while clicking
+$("selbar").addEventListener("click", e=>{
+  const act = e.target.dataset.act; if (!act || !selInfo) return;
+  $("selbar").style.display = "none";
+  if (act === "hl"){ addNote("hl"); toast("Highlighted"); }
+  if (act === "note") dialog("Note", "“" + selInfo.text.slice(0,120) + "”", "", txt=>{ if (txt.trim()){ addNote("note", {note: txt.trim()}); toast("Note saved"); } });
+  if (act === "fix") dialog("Sounds wrong", "“" + selInfo.text.slice(0,120) + "”. How should it sound? (optional)", "", txt=>{
+    addNote("fix", {note: txt.trim()}); toast("Flagged. Send your list to Claude Code and only those lines get re-recorded.", 3500); });
+  if (act === "ask"){ openAsk(); $("q").focus(); }
+  if (act === "define"){ askPreset("define"); }
+  if (act !== "ask" && act !== "define") getSelection().removeAllRanges();
+});
+
+/* ---------- dialog ---------- */
+function dialog(title, sub, text, onOk){
+  $("dlgtitle").textContent = title; $("dlgsub").textContent = sub; $("dlgtext").value = text || "";
+  $("dlgok").style.display = onOk ? "" : "none"; $("dlgcancel").textContent = onOk ? "Cancel" : "Close";
+  $("dlg").classList.add("on"); setTimeout(()=>{ $("dlgtext").focus(); if (!onOk) $("dlgtext").select(); }, 30);
+  dialog.ok = onOk;
+}
+$("dlgcancel").onclick = ()=>$("dlg").classList.remove("on");
+$("dlgok").onclick = ()=>{ $("dlg").classList.remove("on"); if (dialog.ok) dialog.ok($("dlgtext").value); };
+
+/* ---------- asking Claude ---------- */
+function passageSoFar(){
+  const c = BOOK.chapters[state.ch], segs = c.segments, upto = currentSeg();
+  const lastPara = segs[upto] ? segs[upto].para : 0;
+  const parts = [];
+  for (let p = 0; p < lastPara; p++) parts.push(c.paragraphs[p]);
+  parts.push(segs.filter((s,i)=>s.para === lastPara && i <= upto).map(s=>s.text).join(" "));
+  let text = parts.join("\n\n");
+  if (text.length > 30000) text = "…" + text.slice(-30000);
+  let before = "";
+  if (state.ch > 0){ const pc = BOOK.chapters[state.ch - 1]; const t = pc.paragraphs.join("\n\n"); before = t.length > 3000 ? "…" + t.slice(-3000) : t; }
+  const recent = segs.slice(Math.max(0, upto - 5), upto + 1).map(s=>s.text).join(" ");
+  return {text, before, recent};
+}
+function whereLine(){ return `${chTitle(state.ch)}, ${fmt(audio.currentTime)} in. Nothing after this point is shared, so no spoilers.`; }
+const PRESETS = {
+  happened: "What just happened in the last few lines? Keep it short.",
+  explain: "Explain the passage I just heard: what it means and why it matters here.",
+  who: "Who are the characters so far, and what is each one like and to the others? Only what I've learned up to now.",
+  recap: "Catch me up: a short 'previously…' recap of the story up to where I am, as a narrator would say it before resuming.",
+  meant: "What did the last speaker mean by what they just said? Read between the lines.",
+  define: "What does this word or phrase mean as it is used here?",
+  about: "Tell me about the passage I selected.",
+};
+function buildPrompt(q){
+  const ctx = passageSoFar(), sel = selInfo && selInfo.text ? selInfo.text : "";
+  const done = BOOK.chapters.slice(0, state.ch).map((c,i)=>chTitle(i)).join(", ") || "none";
+  return `You are a warm, well-read companion for someone listening to the audiobook of "${BOOK.title}"${BOOK.author ? " by " + BOOK.author : ""}. They paused it to ask you something.
+
+Where they are: ${chTitle(state.ch)}, ${fmt(audio.currentTime)} into it. Chapters already heard: ${done}.
+
+No spoilers: they have heard nothing after the last line of the text below. Never reveal, hint at or foreshadow anything that happens later in the book, even if you know the book well. If a full answer needs later events, say you'll save that for when they get there.
+${ctx.before ? `\nThe end of the previous chapter:\n<<<\n${ctx.before}\n>>>\n` : ""}
+The current chapter up to this moment:
+<<<
+${ctx.text}
+>>>
+${sel ? `\nThe words they selected: "${sel}"\n` : `\nThe last lines they heard: "${ctx.recent}"\n`}
+Answer in plain spoken English that sounds good read aloud: no markdown, no headings, no bullet points. Usually two to five sentences; longer only if they ask for detail. Quote the book briefly when it helps. For a word or phrase, give its meaning as used here and in the book's time.
+
+Their question: ${q}`;
+}
+async function ask(q){
+  q = q.trim(); if (!q) return;
+  if (state.pauseOnAsk && !audio.paused) audio.pause();
+  openAsk();
+  if (!sample){ $("q").value = q; offlineCopy(q); return; }
+  const first = thread.length === 0;
+  const msg = first ? buildPrompt(q) : `${q}\n\n(They are now at ${chTitle(state.ch)}, ${fmt(audio.currentTime)}. Same no-spoiler rule.)`;
+  thread.push({role: "user", content: msg});
+  const box = document.createElement("div");
+  const qe = document.createElement("div"); qe.className = "q"; qe.textContent = q;
+  const ae = document.createElement("div"); ae.className = "a wait"; ae.textContent = "Thinking…";
+  box.append(qe, ae); $("thread").append(box); $("thread").scrollTop = 1e9;
+  $("q").value = ""; $("send").disabled = true;
+  if (asking) asking.abort(); asking = new AbortController();
+  try {
+    const r = await sample(thread, {signal: asking.signal, cache: false, onText: ({text})=>{ ae.classList.remove("wait"); ae.textContent = text; $("thread").scrollTop = 1e9; }});
+    ae.classList.remove("wait"); ae.textContent = r.text;
+    thread.push({role: "assistant", content: r.text});
+    const n = {id: Date.now().toString(36), type: "qa", ch: state.ch, t: audio.currentTime, q, a: r.text, text: selInfo && selInfo.text || "", at: new Date().toISOString()};
+    state.notes.push(n); save(); renderNotes();
+    addTools(box, r.text);
+    if (state.readAloud) speak(r.text);
+  } catch(e){
+    thread.pop();
+    ae.classList.remove("wait");
+    ae.textContent = e && e.code === "rate_limited" ? "Claude needs a moment (too many questions at once). Try again shortly."
+      : e && e.code === "not_granted" ? "Asking Claude isn't allowed here." : e && e.name === "AbortError" ? "Stopped." : "Couldn't get an answer. Try again.";
+    if (e && e.code === "not_granted"){ sample = null; setOffline(); }
+  } finally { $("send").disabled = false; asking = null; }
+}
+function addTools(box, text){
+  const t = document.createElement("div"); t.className = "qa-tools";
+  const b1 = document.createElement("button"); b1.textContent = "Read aloud"; b1.onclick = ()=>speak(text); if (!tts) b1.style.display = "none";
+  const b2 = document.createElement("button"); b2.textContent = "Back to the book"; b2.onclick = ()=>{ closeAsk(); play(); };
+  const b3 = document.createElement("button"); b3.textContent = "Copy"; b3.onclick = ()=>copyText(text);
+  t.append(b1, b2, b3); box.append(t);
+}
+function speak(text){ if (!tts) return; audio.pause(); tts.speak(text.slice(0, 2000)).catch(()=>{}); }
+function showSaved(n){
+  const box = document.createElement("div");
+  const qe = document.createElement("div"); qe.className = "q"; qe.textContent = n.q + "  (" + chTitle(n.ch) + ", " + fmt(n.t) + ")";
+  const ae = document.createElement("div"); ae.className = "a"; ae.textContent = n.a;
+  box.append(qe, ae); addTools(box, n.a); $("thread").append(box); $("thread").scrollTop = 1e9;
+}
+function askPreset(p){
+  const q = p === "define" && selInfo ? `What does "${selInfo.text}" mean as it is used here?` : PRESETS[p];
+  if (p !== "define" && p !== "about" && thread.length) thread = [];        // a preset starts fresh with the latest context
+  ask(q);
+}
+function openAsk(){
+  $("ask").classList.add("open"); $("where").textContent = whereLine();
+  const sel = selInfo && selInfo.text; $("sel").style.display = sel ? "block" : "none"; $("sel").textContent = sel ? "“" + sel + "”" : "";
+}
+function closeAsk(){ $("ask").classList.remove("open"); selInfo = null; if (dict) dict.stop().catch(()=>{}); }
+function offlineCopy(q){ $("offline").style.display = "block";
+  const p = buildPrompt(q || $("q").value || "What just happened?");
+  $("openclaude").href = "https://claude.ai/new?q=" + encodeURIComponent(p.length > 6000 ? p.slice(0, 600) + "\n…\n" + p.slice(-5000) : p);
+  return p; }
+function setOffline(){ $("offline").style.display = "block"; $("mic").style.display = "none"; }
+$("copyq").onclick = ()=>copyText(offlineCopy($("q").value), "Copied. Paste it into Claude.");
+$("askform").onsubmit = e=>{ e.preventDefault(); ask($("q").value); };
+$("q").addEventListener("keydown", e=>{ if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); ask($("q").value); } });
+$("q").addEventListener("input", ()=>{ $("q").style.height = "auto"; $("q").style.height = $("q").scrollHeight + "px"; });
+document.querySelectorAll("#chips button").forEach(b=>b.onclick=()=>askPreset(b.dataset.p));
+$("askbtn").onclick = ()=>{ selInfo = readSelection() || null; openAsk(); if (state.pauseOnAsk) audio.pause(); if (!sample) offlineCopy(); $("q").focus(); };
+$("closeask").onclick = closeAsk;
+$("newq").onclick = ()=>{ thread = []; $("thread").innerHTML = ""; selInfo = null; openAsk(); toast("New conversation"); };
+$("optread").checked = state.readAloud; $("optread").onchange = e=>{ state.readAloud = e.target.checked; save(); };
+$("optpause").checked = state.pauseOnAsk; $("optpause").onchange = e=>{ state.pauseOnAsk = e.target.checked; save(); };
+$("mic").onclick = ()=>{
+  if (!dict) return;
+  if ($("mic").classList.contains("on")){ dict.stop().catch(()=>{}); return; }
+  usedMic = true; if (!audio.paused) audio.pause();
+  dict.start().catch(e=>{ if (e && e.code === "not_granted") $("mic").style.display = "none"; });
+};
+
+/* ---------- welcome back ---------- */
+if (awayFor > 8 * 3600e3 && (state.ch > 0 || state.t > 60)) $("welcome").classList.add("on");
+$("catchup").onclick = ()=>{ $("welcome").classList.remove("on"); askPreset("recap"); };
+$("nothanks").onclick = ()=>{ $("welcome").classList.remove("on"); play(); };
+
+/* ---------- wiring ---------- */
+[0.75,0.8,0.85,0.9,0.95,1,1.1,1.2,1.3,1.5,1.75,2,2.5,3].forEach(v=>$("speed").insertAdjacentHTML("beforeend", `<option value="${v}">${v}×</option>`));
 $("play").onclick = togglePlay; $("back").onclick = ()=>seekBy(-15); $("fwd").onclick = ()=>seekBy(30);
 $("prevch").onclick = ()=>{ audio.currentTime > 5 ? audio.currentTime = 0 : load(state.ch-1, 0, !audio.paused); };
 $("nextch").onclick = ()=>load(state.ch+1, 0, !audio.paused);
@@ -176,6 +545,7 @@ $("speed").onchange = e=>setSpeed(+e.target.value);
 $("seek").oninput = e=>{ if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
 $("sleep").onchange = e=>{ const v = +e.target.value; sleepAt = v > 0 ? Date.now() + v*60000 : 0; sleepEnd = v === -1; toast(v ? "Sleep timer set" : "Sleep timer off"); };
 $("mark").onclick = bookmark; $("menu").onclick = ()=>$("side").classList.toggle("open");
+$("copyall").onclick = ()=>copyText(exportText(), "Copied your notes");
 $("follow").onclick = ()=>{ state.follow = !state.follow; save(); applyLook(); toast(state.follow ? "Following the text" : "Free scrolling"); };
 $("theme").onclick = ()=>{ state.dark = !state.dark; save(); applyLook(); };
 $("smaller").onclick = ()=>{ state.fs = Math.max(14, state.fs-2); save(); applyLook(); };
@@ -185,21 +555,42 @@ audio.ontimeupdate = tick;
 audio.onended = ()=>{ if (sleepEnd){ sleepEnd = false; $("sleep").value = "0"; toast("Sleep timer: stopped at chapter end"); return; }
   if (state.ch < BOOK.chapters.length - 1) load(state.ch + 1, 0, true); else toast("The end"); };
 document.addEventListener("keydown", e=>{
-  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.key === "Escape"){ $("dlg").classList.remove("on"); closeAsk(); $("selbar").style.display = "none"; return; }
+  if (["SELECT","INPUT","TEXTAREA"].includes(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === "Space"){ e.preventDefault(); togglePlay(); }
   else if (e.key === "ArrowLeft"){ e.shiftKey ? $("prevch").onclick() : seekBy(-15); }
   else if (e.key === "ArrowRight"){ e.shiftKey ? $("nextch").onclick() : seekBy(30); }
-  else if (e.key === "]") setSpeed(Math.min(3, state.speed + 0.1));
-  else if (e.key === "[") setSpeed(Math.max(0.5, state.speed - 0.1));
+  else if (e.key === "]") setSpeed(Math.min(3, state.speed + 0.05));
+  else if (e.key === "[") setSpeed(Math.max(0.5, state.speed - 0.05));
   else if (e.key.toLowerCase() === "b") bookmark();
+  else if (e.key.toLowerCase() === "q"){ e.preventDefault(); $("askbtn").onclick(); }
+  else if (e.key.toLowerCase() === "h"){ const s = readSelection(); if (s){ selInfo = s; addNote("hl"); getSelection().removeAllRanges(); toast("Highlighted"); } }
 });
 if ("mediaSession" in navigator){
-  navigator.mediaSession.setActionHandler("play", play); navigator.mediaSession.setActionHandler("pause", ()=>audio.pause());
-  navigator.mediaSession.setActionHandler("seekbackward", ()=>seekBy(-15)); navigator.mediaSession.setActionHandler("seekforward", ()=>seekBy(30));
-  navigator.mediaSession.setActionHandler("previoustrack", ()=>$("prevch").onclick()); navigator.mediaSession.setActionHandler("nexttrack", ()=>$("nextch").onclick());
+  const set = (a, f)=>{ try { navigator.mediaSession.setActionHandler(a, f); } catch(e){} };
+  set("play", play); set("pause", ()=>audio.pause()); set("seekbackward", ()=>seekBy(-15)); set("seekforward", ()=>seekBy(30));
+  set("previoustrack", ()=>$("prevch").onclick()); set("nexttrack", ()=>$("nextch").onclick());
 }
-applyLook(); $("speed").value = state.speed;
+applyLook(); $("speed").value = state.speed; if ($("speed").value != state.speed) setSpeed(state.speed);
 load(Math.min(state.ch, BOOK.chapters.length-1), state.t, false);
+
+/* ---------- Claude, when this player runs on claude.ai ---------- */
+function initClaude(tries){
+  if (!(window.claude && window.claude.use)){
+    if (tries < 25) setTimeout(()=>initClaude(tries + 1), 200); else { setOffline(); $("optread").parentElement.style.display = "none"; }
+    return;
+  }
+  window.claude.use("sample").then(s=>{ sample = s; if (!s) setOffline(); }).catch(()=>setOffline());
+  window.claude.use("tts").then(t=>{ tts = t; if (!t) $("optread").parentElement.style.display = "none"; }).catch(()=>{});
+  window.claude.use("dictation").then(d=>{ dict = d; if (!d) return; $("mic").style.display = "inline-block";
+    d.onPartial(({text})=>{ $("q").placeholder = text || "Listening…"; });
+    d.onFinal(({text})=>{ $("q").value = ($("q").value + " " + text).trim(); });
+    d.onState(({state: st})=>{ const on = st === "listening"; $("mic").classList.toggle("on", on); $("mic").textContent = on ? "Stop" : "Speak";
+      if (!on){ $("q").placeholder = "Ask about the book…"; if (usedMic && $("q").value.trim()){ usedMic = false; ask($("q").value); } } });
+  }).catch(()=>{});
+}
+initClaude(0);
+}
 </script>
 </body>
 </html>

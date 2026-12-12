@@ -79,3 +79,22 @@ def test_breaths_are_soft_short_and_fit_the_pause():
     gap = out[int(spans[0][1] * master.SR): int(spans[1][0] * master.SR)]
     assert np.abs(gap).max() > 0.001                                    # the breath is in the gap
     assert np.abs(gap[-int(0.08 * master.SR):]).max() < 1e-6            # and ends before the words
+
+
+def test_word_timings_from_the_silence_between_sentences():
+    from narrator.align import sentence_word_counts, word_starts
+    assert sentence_word_counts("Mr. Gray came in. He sat down.".split()) == [4, 3]
+    assert sentence_word_counts("“Who?” “Me.” he said . . . Then".split()) == [1, 6, 1]
+    assert sentence_word_counts("A play by J. M. Barrie opened. It ran.".split()) == [7, 2]
+    sr = 24000
+    rng = np.random.default_rng(0)
+    talk = lambda sec: (0.1 * rng.standard_normal(int(sr * sec))).astype(np.float32)
+    gap = lambda sec: np.zeros(int(sr * sec), dtype=np.float32)
+    audio = np.concatenate([talk(1.0), gap(0.4), talk(2.0), gap(0.5), talk(0.6)])
+    words = "He came in. Then he sat down by the fire. Silence.".split()
+    times, exact = word_starts(words, 10.0, 10.0 + len(audio) / sr, audio, sr)
+    assert exact and len(times) == len(words) and times == sorted(times)
+    assert times[0] == 10.0 and abs(times[3] - 11.4) < 0.01 and abs(times[10] - 13.9) < 0.01   # exact sentence starts
+    # boundaries that don't match the text fall back to an estimate, still in order and inside the take
+    times, exact = word_starts(words, 10.0, 14.0, talk(4.0), sr)
+    assert not exact and times == sorted(times) and 10.0 <= times[0] and times[-1] < 14.0

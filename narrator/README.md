@@ -69,7 +69,24 @@ narrate render my-book --engine gemini --preview 12
 narrate render my-book --engine gemini
 narrate build my-book                              # books/my-book/player/index.html + my-book.m4b
 narrate qc my-book
+narrate where my-book --chapter 3 --at 14:20       # what was being read at that moment
 ```
+
+### The read-along player
+
+- Each word lights up as it is spoken; tap any word to jump there. With the offline engine the
+  sentence starts are exact (found from the silence between sentences); words inside a sentence
+  are placed by their length.
+- Speed 0.75–3× (`[` and `]` step by 0.05), sleep timer, bookmarks, text size, dark mode, follow mode.
+- Select words to **highlight**, add a **note**, **ask** about them, get their **meaning**, or flag
+  that they **sound wrong**. "Copy all" exports everything as text, including the fix list.
+- **Ask** pauses the book and answers questions about what you have heard so far: what just
+  happened, explain this passage, who's who, catch me up, what did they mean, or anything you type
+  or say. Only the text up to your position is sent, with an instruction not to spoil anything later.
+  After a long break it offers to catch you up.
+- Asking needs the claude.ai version: `narrate build my-book --site out/` writes the page with its
+  audio, ready to publish as an artifact (it then uses your Claude plan; no key). Opened from disk,
+  the player offers "Copy question for Claude" instead.
 
 Inside Claude Code you can just say *"make an audiobook of ~/Books/mybook.epub"* or run
 `/audiobook`. Claude Code becomes the director itself (no Anthropic API key needed). See
@@ -127,5 +144,5 @@ books/<slug>/
 ## Tests
 
 ```bash
-pytest -q tests/     # 25 tests: every input format, text fidelity, mastering, player, m4b, engines (mocked APIs)
+pytest -q tests/     # 37 tests: every input format, text fidelity, mastering, player, m4b, engines (mocked APIs)
 ```

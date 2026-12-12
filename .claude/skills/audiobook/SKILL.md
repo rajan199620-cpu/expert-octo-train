@@ -83,8 +83,23 @@ narrate build <slug>                   # player/index.html + <slug>.m4b with cha
 narrate qc <slug>                      # loudness/peak/noise vs audiobook (ACX) spec
 ```
 "Recite it to me": send `books/<slug>/audio/chNNN.mp3` for the chapter they want (SendUserFile,
-display render), or the read-along player `books/<slug>/player/index.html` (open it in a browser,
-text highlights as it plays), or the `.m4b` for any audiobook app.
+display render), or the read-along player, or the `.m4b` for any audiobook app.
+
+The player highlights each word as it is spoken (tap a word to jump there) and lets the listener
+highlight, write notes, flag words that sound wrong, and ask Claude about what they just heard,
+with no spoilers. Asking only works when the player runs as a claude.ai artifact (it uses the page's
+`sample`, `tts` and `dictation` capabilities, so no key): `narrate build <slug> --site <dir>` writes
+the page plus its audio; publish that folder with the artifacts tools (files of at most 64 MiB a call,
+so send index.html and a few chapters first, then the rest in patch mode), then declare
+`{sample:{}, tts:{}, dictation:{}}`. Opened from disk, it offers "copy question for Claude" instead.
+
+## Questions about the audiobook in chat
+
+If the user asks about a moment ("what did he mean at 14:20 in chapter 3?"), run
+`narrate where <slug> --chapter N --at 14:20`: it prints the line being read then, who says it,
+the words heard so far and the lines before. Answer from that without spoiling anything later.
+If they paste their exported notes, "Sounds wrong" entries name the word and chapter file: fix
+them with `narrate lexicon` and re-render those chapters (only the affected lines re-synthesize).
 
 ## Fixing what the user hears
 

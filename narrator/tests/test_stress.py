@@ -265,6 +265,24 @@ def test_player_and_m4b(directed_book, tmp_path):
     path, k = build_player(directed_book)
     html = Path(path).read_text()
     assert k == 2 and "__DATA__" not in html and "ch002.mp3" in html
+    # every spoken line carries one start time per word, in order, inside its take
+    for n in directed_book.chapter_numbers():
+        t = json.loads((directed_book.audio_dir / f"ch{n:03d}.timings.json").read_text())
+        segs = directed_book.script(n)["segments"]
+        for i, s in enumerate(segs):
+            ws = [x for u in t["units"] if u["segs"] == [i] for x in u.get("w", [])]
+            assert len(ws) == len(s["text"].split()) and ws == sorted(ws)
+        bad = [u for u in t["units"] if u.get("w") and not (u["start"] - 0.01 <= u["w"][0] and u["w"][-1] <= u["end"])]
+        assert not bad, [(u["start"], u["end"], u["w"][-3:], len(u["w"])) for u in bad[:2]]
+    # a hostable copy carries its own audio; the moment lookup finds the line being read
+    site, _ = build_player(directed_book, tmp_path / "site")
+    assert (tmp_path / "site" / "audio" / "ch002.mp3").exists() and '"audio/ch002.mp3"' in Path(site).read_text()
+    from narrator.player import where
+    t = json.loads((directed_book.audio_dir / "ch001.timings.json").read_text())
+    u = next(u for u in t["units"] if u.get("w") and len(u["w"]) > 3)
+    r = where(directed_book, 1, u["w"][2] + 0.01)
+    assert r["line"] == directed_book.script(1)["segments"][u["segs"][0]]["text"]
+    assert len(r["heard_so_far"].split()) >= 3 and r["line"].startswith(r["heard_so_far"])
     wavs = [(f"Ch {n}", directed_book.audio_dir / f"ch{n:03d}.wav") for n in directed_book.chapter_numbers()]
     out = tmp_path / "b.m4b"
     master.build_m4b(wavs, out, "T", "A")

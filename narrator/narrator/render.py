@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import master
+from . import align, master
 from .casting import voice_for
 from .engines import SAMPLE_RATE, Engine, EngineError, Line
 from .project import SCENE_BREAK, Book, write_json
@@ -231,7 +231,7 @@ def render_chapter(book: Book, n: int, engine: Engine, preview: int | None = Non
         units[-1]["pause"] = 0.0
     label = f"Chapter {n}" + (" (preview)" if preview else "")
     raw = synthesize_units(book, engine, units, label)
-    clips = []
+    clips, takes = [], []
     for i, (u, a) in enumerate(zip(units, raw)):
         a = master.trim(a)
         soft_all = all(master.SOFT.search(p["direction"] + " " + p["cue"]) for p in u["pieces"])
@@ -246,6 +246,7 @@ def render_chapter(book: Book, n: int, engine: Engine, preview: int | None = Non
                 prev = clips[-1]
                 clips[-1] = (prev[0], max(prev[1], len(pre) / master.SR + 0.32), prev[2])
         clips.append((a, u["pause"], pre))
+        takes.append(a)
     audio, spans = master.assemble(clips, tone_db=room_tone_db)
     stem = f"ch{n:03d}" + ("_preview" if preview else "")
     book.audio_dir.mkdir(parents=True, exist_ok=True)
@@ -256,22 +257,25 @@ def render_chapter(book: Book, n: int, engine: Engine, preview: int | None = Non
     pre.unlink(missing_ok=True)
     master.to_mp3(final, book.audio_dir / f"{stem}.mp3")
     timings = []
-    for u, (s, e) in zip(units, spans):
-        if len(u["segs"]) <= 1:
+    for u, a, (s, e) in zip(units, takes, spans):
+        words = [(p["seg"], w) for p in u.get("pieces", []) for w in p["text"].split()] if u["segs"] else []
+        times, _ = align.word_starts([w for _, w in words], s, e, a, master.SR)
+        groups: list[tuple[int, list[float]]] = []         # consecutive words of the same line
+        for (seg, _), t in zip(words, times):
+            if groups and groups[-1][0] == seg:
+                groups[-1][1].append(t)
+            else:
+                groups.append((seg, [t]))
+        if not groups:
             timings.append({"segs": u["segs"], "para": u["para"], "speaker": u["speaker"], "kind": u["kind"],
                             "start": round(s, 3), "end": round(e, 3)})
             continue
-        # one take, several lines: estimate where each line starts from its share of the characters
-        lens = {}
-        for p in u["pieces"]:
-            lens[p["seg"]] = lens.get(p["seg"], 0) + len(p["spoken"]) + 8
-        total, t = sum(lens.values()), s
-        for seg, L in lens.items():
-            d = (e - s) * L / total
+        for j, (seg, ts) in enumerate(groups):
             spk = next(p["speaker"] for p in u["pieces"] if p["seg"] == seg)
+            end = groups[j + 1][1][0] if j + 1 < len(groups) else e
             timings.append({"segs": [seg], "para": u["para"], "speaker": spk, "kind": u["kind"],
-                            "start": round(t, 3), "end": round(t + d, 3)})
-            t += d
+                            "start": round(s if j == 0 else ts[0], 3), "end": round(end, 3),
+                            "w": [round(t, 2) for t in ts]})
     info = {"chapter": n, "engine": engine.name, "settings": engine.settings_key(), "mode": units[-1]["mode"], "units": timings,
             "duration": round(sf.info(str(final)).duration, 2)}
     write_json(book.audio_dir / f"{stem}.timings.json", info)

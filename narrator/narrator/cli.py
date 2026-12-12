@@ -294,6 +294,9 @@ def cmd_build(a):
     book = _book(a.book)
     path, k = build_player(book)
     print(f"Read-along player ({k} chapters): {path}")
+    if a.site:
+        spath, _ = build_player(book, Path(a.site))
+        print(f"Hostable copy with audio (e.g. for a claude.ai artifact): {spath}")
     if a.no_m4b:
         return
     wavs = [(c["title"] or f"Chapter {c['n']}", book.audio_dir / f"ch{c['n']:03d}.wav") for c in book.meta["chapters"]
@@ -303,6 +306,19 @@ def cmd_build(a):
         cover = book.root / book.meta["cover"] if book.meta.get("cover") else None
         master.build_m4b(wavs, out, book.meta.get("title", ""), book.meta.get("author", ""), cover)
         print(f"Audiobook file ({len(wavs)} chapters, with chapter marks): {out}")
+
+
+def cmd_where(a):
+    from .player import where
+    parts = [float(x) for x in a.at.split(":")]
+    secs = sum(x * 60 ** k for k, x in enumerate(reversed(parts)))
+    r = where(_book(a.book), a.chapter, secs)
+    print(f"{r['title'] or 'Chapter ' + str(r['chapter'])} at {a.at}")
+    for line in r["before"]:
+        print("  " + line)
+    print(f"> {r['speaker']}: {r['line']}")
+    if r["heard_so_far"] != r["line"]:
+        print(f"  (heard so far: ...{r['heard_so_far'][-120:]})")
 
 
 def cmd_qc(a):
@@ -417,7 +433,12 @@ def main(argv=None):
                    "(default for cloud engines, most natural); full: a separate voice per character")
     s.set_defaults(fn=cmd_render)
     s = sub.add_parser("build", help="read-along player + .m4b audiobook")
-    s.add_argument("book"); s.add_argument("--no-m4b", action="store_true"); s.set_defaults(fn=cmd_build)
+    s.add_argument("book"); s.add_argument("--no-m4b", action="store_true")
+    s.add_argument("--site", metavar="DIR", help="also write a self-contained copy (page + audio) to host")
+    s.set_defaults(fn=cmd_build)
+    s = sub.add_parser("where", help="what was being read at a moment, e.g. `where my-book --chapter 3 --at 14:20`")
+    s.add_argument("book"); s.add_argument("--chapter", "-c", type=int, required=True); s.add_argument("--at", required=True)
+    s.set_defaults(fn=cmd_where)
     s = sub.add_parser("qc", help="check audio against audiobook loudness/noise specs"); s.add_argument("book"); s.set_defaults(fn=cmd_qc)
     s = sub.add_parser("estimate", help="size of the job"); s.add_argument("book"); s.set_defaults(fn=cmd_estimate)
     s = sub.add_parser("lexicon", help="fix how words are pronounced")
