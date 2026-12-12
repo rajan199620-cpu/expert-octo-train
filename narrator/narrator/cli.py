@@ -201,7 +201,7 @@ def cmd_cast(a):
     if bad:
         raise SystemExit(f'Use --set "Name=Voice" (got {bad[0]!r})')
     overrides = dict(x.split("=", 1) for x in (a.set or []))
-    bible = cast(recount_lines(book, book.bible()), eng, overrides, recast=a.recast)
+    bible = cast(recount_lines(book, book.bible()), eng, overrides, recast=a.recast, style=a.style)
     book.save_bible(bible)
     names = {v["id"]: v["name"] for v in eng.voices()}
     nv = bible["narrator"]["voices"][eng.name]
@@ -283,7 +283,7 @@ def cmd_render(a):
             print(f"Chapter {n}: no script, skipping (run `narrate direct`).", file=sys.stderr)
             continue
         info = render_chapter(book, n, eng, preview=a.preview, credits=not a.no_credits,
-                              room_tone_db=a.room_tone, mode=a.cast)
+                              room_tone_db=a.room_tone, mode=a.cast, breaths=getattr(a, "breaths", False))
         stem = f"ch{n:03d}" + ("_preview" if a.preview else "")
         print(f"Chapter {n}: {info['duration'] / 60:.1f} min -> {book.audio_dir / (stem + '.mp3')}")
 
@@ -399,7 +399,11 @@ def main(argv=None):
     s = sub.add_parser("voices", help="list an engine's voices"); add_engine(s); s.set_defaults(fn=cmd_voices)
     s = sub.add_parser("cast", help="assign voices to narrator and characters")
     s.add_argument("book"); add_engine(s); s.add_argument("--set", action="append", metavar="NAME=VOICE")
-    s.add_argument("--recast", action="store_true"); s.set_defaults(fn=cmd_cast)
+    s.add_argument("--recast", action="store_true")
+    s.add_argument("--style", choices=["narrator", "cast"],
+                   help="narrator: one narrator performs every voice (default where the engine can blend voices); "
+                        "cast: a separate voice per character")
+    s.set_defaults(fn=cmd_cast)
     s = sub.add_parser("audition", help="hear candidate voices for a role")
     s.add_argument("book"); add_engine(s); s.add_argument("--role", default="narrator"); s.add_argument("--voices")
     s.set_defaults(fn=cmd_audition)
@@ -408,6 +412,7 @@ def main(argv=None):
     s.add_argument("--preview", type=int, metavar="LINES", help="only the first N lines of the first chosen chapter")
     s.add_argument("--no-credits", action="store_true", help="skip the opening title/author announcement")
     s.add_argument("--room-tone", type=float, default=-66.0, help="room tone level in dBFS (-120 = off)")
+    s.add_argument("--breaths", action="store_true", help="add a soft breath before some paragraphs, as a narrator would")
     s.add_argument("--cast", choices=["solo", "full"], help="solo: one narrator voices everyone, a paragraph per take "
                    "(default for cloud engines, most natural); full: a separate voice per character")
     s.set_defaults(fn=cmd_render)
@@ -423,7 +428,7 @@ def main(argv=None):
     s.add_argument("--director", "-d", choices=["claude", "heuristic"]); s.add_argument("--model")
     s.add_argument("--effort", default="high"); s.add_argument("--chapters", "-c")
     s.add_argument("--no-credits", action="store_true"); s.add_argument("--room-tone", type=float, default=-66.0)
-    s.add_argument("--cast", choices=["solo", "full"])
+    s.add_argument("--cast", choices=["solo", "full"]); s.add_argument("--breaths", action="store_true")
     s.set_defaults(fn=cmd_make)
 
     a = p.parse_args(argv)

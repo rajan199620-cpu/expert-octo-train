@@ -82,11 +82,27 @@ Inside Claude Code you can just say *"make an audiobook of ~/Books/mybook.epub"*
 | `elevenlabs` | `ELEVENLABS_API_KEY` | Eleven v3. Rated most expressive for narration in 2026 reviews. |
 | `gemini` | `GEMINI_API_KEY` | Gemini TTS. Natural-language direction, strong long-form consistency, free tier for trying it. |
 | `openai` | `OPENAI_API_KEY` | gpt-4o-mini-tts. Cheapest. |
-| `kokoro` | none | Offline and free. Natural timbre but can't act. Use it for proofing, not the final listen. |
-| director | `ANTHROPIC_API_KEY` or `ant auth login` | Claude Opus 5.5, adaptive thinking, structured output |
+| `kokoro` | none | Offline and free, no key, no limits. Can't act from directions like the cloud engines, so the free path does the acting in post: audiobook pace, varied sentence pauses, the narrator voicing characters by blending toward them, optional breaths. |
+| director | `ANTHROPIC_API_KEY` or `ant auth login` | Claude, adaptive thinking, structured output |
 
 Optional: `NARRATOR_GEMINI_MODEL`, `NARRATOR_ELEVENLABS_MODEL`, `NARRATOR_ELEVENLABS_STABILITY`
 (0 creative, 0.5 natural, 1 robust), `NARRATOR_BOOKS` (workspace folder).
+
+### The free path (Kokoro, offline)
+
+```bash
+narrate cast my-book -e kokoro                 # narrator does every voice (blends), best-graded voices only
+narrate cast my-book -e kokoro --style cast    # or: a separate voice per character
+narrate render my-book -e kokoro --breaths     # soft breaths before longer phrases (optional)
+```
+
+- Full-precision model by default (`NARRATOR_KOKORO_MODEL=fp32|fp16|int8`). On CPU it is also the
+  fastest: about 3.7x real time on 4 cores, so a 9-hour book takes about 2.5 hours. int8 is slower
+  and sounds worse.
+- About 150 words a minute, the audiobook norm. Pauses follow the punctuation and vary a little,
+  so the rhythm doesn't tick like a metronome.
+- "Mr." is read as "Mister" without a stop, and spaced ellipses as one trailing pause.
+- Lexicon respellings ("shi-VAWN") are turned into phonemes, not spelled out letter by letter.
 
 ### Fixing what you hear
 

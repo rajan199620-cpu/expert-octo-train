@@ -99,15 +99,43 @@ def room_tone(n: int, level_db: float = -66.0, seed: int = 7) -> np.ndarray:
     return np.tile(loop, reps)[:n]
 
 
-def assemble(clips: list[tuple[np.ndarray, float]], lead_in: float = 0.8, tail: float = 2.5,
+def breath(seed: int, level_db: float = -42.0) -> np.ndarray:
+    """A soft inhale: shaped noise with the resonances of an open mouth, swelling then stopping.
+    Narrators breathe before a new thought; total silence between paragraphs is a synthetic tell."""
+    rng = np.random.default_rng(seed)
+    dur = rng.uniform(0.28, 0.44)
+    n = int(SR * dur)
+    spec = np.fft.rfft(rng.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1 / SR)
+    g = lambda c, w: np.exp(-0.5 * ((f - c) / w) ** 2)
+    shape = (np.clip((f - 250) / 400, 0, 1) * np.exp(-np.maximum(f - 4500, 0) / 1500)
+             * (0.35 + 1.4 * g(rng.uniform(950, 1250), 320) + 0.9 * g(rng.uniform(2200, 2700), 550)))
+    y = np.fft.irfft(spec * shape, n=n)
+    t = np.linspace(0, 1, n)
+    env = np.sin(np.pi * np.clip(t ** 0.75, 0, 1)) ** 1.6      # swells, then closes a little faster
+    y = y * env
+    y /= np.sqrt(np.mean(y ** 2)) + 1e-12
+    return (y * 10 ** (level_db / 20)).astype(np.float32)
+
+
+def assemble(clips: list[tuple], lead_in: float = 0.8, tail: float = 2.5,
              tone_db: float = -66.0) -> tuple[np.ndarray, list[tuple[float, float]]]:
-    """clips: [(audio, pause_after_seconds)] -> (chapter audio, [(start, end)] per clip)."""
-    total = int(SR * (lead_in + tail)) + sum(len(c) + int(SR * p) for c, p in clips)
+    """clips: [(audio, pause_after_seconds[, sound_before])] -> (chapter audio, [(start, end)] per clip).
+    sound_before (e.g. a breath) is placed in the silence just before its clip, if it fits."""
+    total = int(SR * (lead_in + tail)) + sum(len(c[0]) + int(SR * c[1]) for c in clips)
     out = np.zeros(total, dtype=np.float32)
     pos = int(SR * lead_in)
     spans = []
-    for audio, pause in clips:
+    prev_end = 0
+    for clip in clips:
+        audio, pause = clip[0], clip[1]
+        pre = clip[2] if len(clip) > 2 else None
+        if pre is not None and len(pre):
+            gap_start = pos - len(pre) - int(SR * 0.1)        # breath ends ~0.1 s before the words
+            if gap_start - prev_end >= int(SR * 0.18):
+                out[gap_start: gap_start + len(pre)] += pre
         out[pos: pos + len(audio)] += audio
+        prev_end = pos + len(audio)
         spans.append((pos / SR, (pos + len(audio)) / SR))
         pos += len(audio) + int(SR * pause)
     out = out[: pos + int(SR * tail)]

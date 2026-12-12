@@ -149,8 +149,19 @@ def spoken_text(text: str, lexicon: dict[str, str]) -> str:
     """What is actually sent to the voice engine. The read-along still shows the original."""
     t = apply_lexicon(text, lexicon)
     # Dashes, ellipses and quotes are kept on purpose: expressive engines use them for timing.
+    # But a title's full stop is not the end of a sentence ("Mister. Gray" is a robotic tell),
+    # and old typesetting's spaced dots (". . .") would be read as three full stops.
+    for abbr, word in ABBREVIATIONS:
+        t = re.sub(rf"\b{abbr}\.(?=\s|$)", word, t)
+    t = re.sub(r"&c\.", "et cetera", t)
+    t = re.sub(r"\s*\.(?:\s*\.){2,}", "…", t)       # ". . ." / "...." -> one ellipsis
+    t = re.sub(r"…(?=\S)", "… ", t)
     t = re.sub(r"\s+", " ", t).strip()
     return t
+
+
+ABBREVIATIONS = [("Mr", "Mister"), ("Mrs", "Missus"), ("Messrs", "Messieurs"), ("Dr", "Doctor"),
+                 ("Mme", "Madame"), ("Mlle", "Mademoiselle")]
 
 
 def norm_for_compare(text: str) -> str:

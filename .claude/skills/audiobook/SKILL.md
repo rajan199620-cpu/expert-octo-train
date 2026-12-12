@@ -17,8 +17,11 @@ cd narrator && pip install -e ".[all]" -q   # skip if `narrate --help` already w
 
 Pick the engine from the keys that exist (check env vars, never print them):
 `ELEVENLABS_API_KEY` -> `elevenlabs` (most expressive), `GEMINI_API_KEY` -> `gemini`,
-`OPENAI_API_KEY` -> `openai`, none -> `kokoro` (offline, preview grade). If you have to use kokoro,
-say plainly that it is proofing quality and that a cloud key gives the human-grade result.
+`OPENAI_API_KEY` -> `openai`, none -> `kokoro` (offline, free). If the user wants free only, use
+kokoro and don't push paid keys. With kokoro: `narrate cast <slug> -e kokoro` (the narrator voices
+everyone through blends, the most natural free option), offer `render --breaths`, and audition
+narrators before the full render. Be honest that it can't act out directions the way cloud
+engines do.
 
 ## 1. Ingest
 

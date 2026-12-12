@@ -223,7 +223,8 @@ def synthesize_units(book: Book, engine: Engine, units: list[dict], label: str) 
 
 
 def render_chapter(book: Book, n: int, engine: Engine, preview: int | None = None,
-                   credits: bool = True, room_tone_db: float = -66.0, mode: str | None = None) -> dict:
+                   credits: bool = True, room_tone_db: float = -66.0, mode: str | None = None,
+                   breaths: bool = False) -> dict:
     units = build_units(book, n, engine, credits=credits, mode=mode)
     if preview:
         units = units[:preview]
@@ -231,11 +232,20 @@ def render_chapter(book: Book, n: int, engine: Engine, preview: int | None = Non
     label = f"Chapter {n}" + (" (preview)" if preview else "")
     raw = synthesize_units(book, engine, units, label)
     clips = []
-    for u, a in zip(units, raw):
+    for i, (u, a) in enumerate(zip(units, raw)):
         a = master.trim(a)
         soft_all = all(master.SOFT.search(p["direction"] + " " + p["cue"]) for p in u["pieces"])
         a = master.level(a, u["direction"] if (len(u["pieces"]) == 1 or soft_all) else "", u["cue"] if len(u["pieces"]) == 1 else "")
-        clips.append((a, u["pause"]))
+        pre = None
+        if breaths and i and u["kind"] == "speech" and units[i - 1]["pause"] >= 0.5:
+            words = len(u["text"].split())
+            seed = int(hashlib.sha1(u["text"].encode()).hexdigest()[:8], 16)
+            if words >= 30 or (words >= 6 and seed % 100 < 60):     # not before every line: people don't
+                pre = master.breath(seed, -44.0 if master.SOFT.search(u["direction"]) else -41.0)
+                # taking a breath takes time: the pause before grows to fit it, as it does for a person
+                prev = clips[-1]
+                clips[-1] = (prev[0], max(prev[1], len(pre) / master.SR + 0.32), prev[2])
+        clips.append((a, u["pause"], pre))
     audio, spans = master.assemble(clips, tone_db=room_tone_db)
     stem = f"ch{n:03d}" + ("_preview" if preview else "")
     book.audio_dir.mkdir(parents=True, exist_ok=True)

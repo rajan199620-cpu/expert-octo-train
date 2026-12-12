@@ -52,11 +52,25 @@ def score(voice: dict, role: dict, narrator: bool = False) -> float:
     s += 0.8 * len(words & tags)
     if narrator:
         s += 1.2 * len(tags & NARRATOR_TAGS)
+    # Voice quality matters more than a perfect description match: a low-grade voice sounds synthetic.
+    if "quality" in voice:
+        s += (2.0 if narrator else 1.2) * voice["quality"]
     return s
 
 
-def cast(bible: dict, engine, overrides: dict[str, str] | None = None, recast: bool = False) -> dict:
+# How far the narrator's voice leans toward a character when "doing" them (narrator style).
+TINT_SAME_GENDER = 0.30
+TINT_OTHER_GENDER = 0.45
+
+
+def cast(bible: dict, engine, overrides: dict[str, str] | None = None, recast: bool = False,
+         style: str | None = None) -> dict:
+    """style "cast": every character gets their own voice. style "narrator": one narrator performs everyone,
+    leaning their voice toward a character voice (engines that can blend voices, e.g. Kokoro)."""
     voices = engine.voices()
+    style = style or getattr(engine, "voice_style", "cast")
+    if style == "narrator" and not hasattr(engine, "blend"):
+        style = "cast"
     if not voices:
         raise SystemExit(f"No voices available from {engine.name}.")
     by_id = {v["id"]: v for v in voices}
@@ -64,8 +78,11 @@ def cast(bible: dict, engine, overrides: dict[str, str] | None = None, recast: b
     eng = engine.name
     overrides = overrides or {}
 
+    def valid(v: str) -> bool:
+        return v in by_id or (hasattr(engine, "valid_voice") and engine.valid_voice(v))
+
     def resolve(v: str) -> str:
-        if v in by_id:
+        if valid(v):
             return v
         if v.lower() in by_name:
             return by_name[v.lower()]["id"]
@@ -77,7 +94,7 @@ def cast(bible: dict, engine, overrides: dict[str, str] | None = None, recast: b
     if "narrator" in overrides:
         nar["voices"][eng] = resolve(overrides["narrator"])
         nar.setdefault("locked", []).append(eng)
-    elif recast or eng not in nar["voices"] or nar["voices"][eng] not in by_id:
+    elif recast or eng not in nar["voices"] or not valid(nar["voices"][eng]):
         if eng not in nar.get("locked", []) or recast:
             nar["voices"][eng] = max(voices, key=lambda v: score(v, nar, narrator=True))["id"]
     used[nar["voices"][eng]] = 99   # never give the narrator's voice to a character if avoidable
@@ -91,7 +108,8 @@ def cast(bible: dict, engine, overrides: dict[str, str] | None = None, recast: b
         if name in overrides:
             c["voices"][eng] = resolve(overrides[name])
             c.setdefault("locked", []).append(eng)
-        elif (recast and eng not in c.get("locked", [])) or eng not in c["voices"] or c["voices"][eng] not in by_id:
+        elif ((recast or style == "narrator") and eng not in c.get("locked", [])) or eng not in c["voices"] \
+                or not valid(c["voices"][eng]):   # narrator style: always follow the current narrator voice
             if _norm_gender(c.get("gender")) not in ("female", "male"):
                 # We don't know who this is: the narrator voices them, as in a solo reading. Never a
                 # random voice that might be the wrong gender.
@@ -100,7 +118,16 @@ def cast(bible: dict, engine, overrides: dict[str, str] | None = None, recast: b
             role = dict(c, accent=c.get("accent") or house_accent)   # a cast shares the book's accent by default
             major = c.get("lines", 0) >= 3
             penalty = 6 if major else 2
-            best = max(voices, key=lambda v: score(v, role) - penalty * used.get(v["id"], 0))
+            pool = voices
+            if style == "narrator":    # colour only with decent voices; a bad voice drags the blend down
+                pool = [v for v in voices if v.get("quality", 2) >= 1.6 and v["id"] != nar["voices"][eng]] or voices
+            best = max(pool, key=lambda v: score(v, role) - penalty * used.get(v["id"], 0))
+            if style == "narrator":
+                nar_g = _norm_gender(by_id.get(nar["voices"][eng], {}).get("gender"))
+                amount = TINT_SAME_GENDER if _norm_gender(c.get("gender")) == nar_g else TINT_OTHER_GENDER
+                c["voices"][eng] = engine.blend(nar["voices"][eng], best["id"], amount)
+                used[best["id"]] = used.get(best["id"], 0) + 1
+                continue
             c["voices"][eng] = best["id"]
         used[c["voices"][eng]] = used.get(c["voices"][eng], 0) + 1
     return bible
