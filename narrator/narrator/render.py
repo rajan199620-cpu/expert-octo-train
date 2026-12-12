@@ -49,7 +49,7 @@ def spoken_title(title: str) -> str:
 def split_sentences(text: str, limit: int) -> list[str]:
     if len(text) <= limit:
         return [text]
-    sents = re.split(r"(?<=[.!?…][\"”’)]?)\s+(?=[\"“‘(]?[A-Z0-9])", text)
+    sents = re.split(r"(?:(?<=[.!?…])|(?<=[.!?…][\"”’)]))\s+(?=[\"“‘(]?[A-Z0-9])", text)
     out, cur = [], ""
     for s in sents:
         while len(s) > limit:                        # a single monster sentence: break at a comma or space

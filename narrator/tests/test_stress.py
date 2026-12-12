@@ -364,3 +364,14 @@ def test_heuristic_honorific_speakers_and_no_place_names():
     speakers = {s["speaker"] for s in segs if s["speaker"] != "narrator"}
     assert "Lord Henry" in speakers, speakers
     assert "London" not in speakers, speakers
+
+
+def test_long_paragraph_splits_at_sentences():
+    """Paragraphs longer than an engine's take limit (Wilde's run to 3,000+ characters) split at sentence ends."""
+    from narrator.render import split_sentences
+    text = ("“It is your best work, Basil,” he said. " + "The Academy is too large and too vulgar. " * 30
+            + "Whenever I have gone there, there have been so many people that I could not see the pictures.”")
+    parts = split_sentences(text, 500)
+    assert len(parts) > 2 and all(len(p) <= 500 for p in parts)
+    assert norm_for_compare(" ".join(parts)) == norm_for_compare(text)
+    assert all(p.rstrip().endswith((".", "”")) for p in parts)
