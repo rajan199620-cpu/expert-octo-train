@@ -1,0 +1,239 @@
+{
+  "chapter": 1,
+  "title": "CHAPTER 1: The Letter",
+  "director": "claude-code",
+  "segments": [
+    {
+      "para": 0,
+      "speaker": "narrator",
+      "text": "The rain had not stopped for three days, and Mara had stopped counting the hours somewhere around the second.",
+      "direction": "opening line; quiet and grey, a little weary, set the stillness",
+      "cue": "",
+      "pause_after": 0.4
+    },
+    {
+      "para": 1,
+      "speaker": "narrator",
+      "text": "She sat at the kitchen table with the letter in front of her, unopened. The envelope was soft from being handled, the corners gone round, her name written across the front in a hand she had not seen in eleven years.",
+      "direction": "slow and observational; the last phrase heavier, eleven years lands",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 2,
+      "speaker": "Ellis",
+      "text": "“You’re going to wear a hole in it,”",
+      "direction": "gentle teasing to break her trance; warm, unhurried",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 2,
+      "speaker": "narrator",
+      "text": "said Ellis from the doorway.",
+      "direction": "light, matter-of-fact",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 3,
+      "speaker": "narrator",
+      "text": "Mara didn’t look up.",
+      "direction": "flat, simple",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 3,
+      "speaker": "Mara",
+      "text": "“I haven’t decided if I’m reading it.”",
+      "direction": "defensive, quiet, not looking at him; a touch clipped",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "Ellis",
+      "text": "“You’ve been not deciding since Tuesday.”",
+      "direction": "dry, affectionate, a smile in it",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "narrator",
+      "text": "He crossed the room, pulled out the chair opposite her, and sat down heavily, the way he did everything now. His knee had never been right since the storm.",
+      "direction": "slower; a touch of tenderness on his tiredness",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "Ellis",
+      "text": "“Whatever’s in there, it was true before you opened it. It’ll still be true after.”",
+      "direction": "patient, kind, plain-spoken wisdom; no lecture",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 5,
+      "speaker": "Mara",
+      "text": "“That’s very wise.”",
+      "direction": "dry, faintly sarcastic, deflecting",
+      "cue": "sarcastic",
+      "pause_after": 0.0
+    },
+    {
+      "para": 6,
+      "speaker": "Ellis",
+      "text": "“I have my moments.”",
+      "direction": "self-mocking, light, a soft chuckle under it",
+      "cue": "chuckles",
+      "pause_after": 0.0
+    },
+    {
+      "para": 7,
+      "speaker": "narrator",
+      "text": "She almost smiled. Almost.",
+      "direction": "warm then catching on the second 'almost'; hold it",
+      "cue": "",
+      "pause_after": 0.5
+    },
+    {
+      "para": 7,
+      "speaker": "narrator",
+      "text": "Then she turned the envelope over, slid her thumb under the flap, and tore.",
+      "direction": "decisive, quicker, the word 'tore' short and sharp",
+      "cue": "",
+      "pause_after": 0.6
+    },
+    {
+      "para": 8,
+      "speaker": "narrator",
+      "text": "The letter was a single page. She read it once, quickly, the way you pull a splinter. Then she read it again, slower, and by the end her hand had begun to shake.",
+      "direction": "tension building; first half brisk, second half slowing, quieter at the end",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 9,
+      "speaker": "Ellis",
+      "text": "“Mara?”",
+      "direction": "sudden concern, soft",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 9,
+      "speaker": "narrator",
+      "text": "Ellis leaned forward.",
+      "direction": "quiet",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 9,
+      "speaker": "Ellis",
+      "text": "“What is it? What does he say?”",
+      "direction": "worried, gentle, coaxing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 10,
+      "speaker": "Mara",
+      "text": "“He says…”",
+      "direction": "voice catching, can't get the words out",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 10,
+      "speaker": "narrator",
+      "text": "Her voice caught. She pressed her lips together until it steadied.",
+      "direction": "hushed, slow, giving her time",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 10,
+      "speaker": "Mara",
+      "text": "“He says he’s sorry. He says the light is failing, and there’s no one left to keep it, and he’s too old to climb the stairs.”",
+      "direction": "holding herself together by reciting it flatly; strain rising underneath",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 10,
+      "speaker": "narrator",
+      "text": "She laughed, a small broken sound.",
+      "direction": "soft, sad",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 10,
+      "speaker": "Mara",
+      "text": "“Eleven years, and he wants me to come and fix his lamp.”",
+      "direction": "bitter laugh through tears; hurt disguised as disbelief",
+      "cue": "laughs sadly",
+      "pause_after": 0.0
+    },
+    {
+      "para": 11,
+      "speaker": "Ellis",
+      "text": "“Is that all he wants?”",
+      "direction": "very gently; he already suspects the answer",
+      "cue": "",
+      "pause_after": 0.3
+    },
+    {
+      "para": 12,
+      "speaker": "narrator",
+      "text": "She folded the letter along its creases, very carefully, as if it might cut her.",
+      "direction": "slow, careful, almost a whisper at the end",
+      "cue": "",
+      "pause_after": 0.4
+    },
+    {
+      "para": 13,
+      "speaker": "Mara",
+      "text": "“No,”",
+      "direction": "barely voiced, a whisper",
+      "cue": "whispers",
+      "pause_after": 0.0
+    },
+    {
+      "para": 13,
+      "speaker": "narrator",
+      "text": "she whispered.",
+      "direction": "soft",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 13,
+      "speaker": "Mara",
+      "text": "“That’s never all he wants.”",
+      "direction": "whispered, resigned, old pain",
+      "cue": "whispers",
+      "pause_after": 1.8
+    },
+    {
+      "para": 15,
+      "speaker": "narrator",
+      "text": "That night she dreamed of the lighthouse: the white tower on the black rock, the beam turning over the water like a slow, patient eye. In the dream she was nine years old again, and her father was standing at the top of the stairs, calling her name.",
+      "direction": "dreamlike, hushed and slow; a little wonder, a little ache",
+      "cue": "",
+      "pause_after": 0.6
+    },
+    {
+      "para": 16,
+      "speaker": "narrator",
+      "text": "She woke before she could answer him.",
+      "direction": "quiet, final; let it hang",
+      "cue": "",
+      "pause_after": 0.0
+    }
+  ]
+}

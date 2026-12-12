@@ -1,0 +1,71 @@
+{
+  "title": "The Lighthouse Keeper's Daughter",
+  "author": "Narrator Sample (original story)",
+  "tone": "Quiet literary drama about an estranged daughter and her father. Weather-heavy, intimate, restrained: grief and pride under the surface. Let silences do the work; never melodramatic.",
+  "narrator": {
+    "gender": "female",
+    "age": "middle-aged",
+    "accent": "british",
+    "persona": "a low, warm, slightly husky storyteller; close to the microphone, unhurried, dry where the prose is dry",
+    "voices": {
+      "kokoro": "bf_emma",
+      "gemini": "Sulafat",
+      "elevenlabs": "v0"
+    }
+  },
+  "characters": {
+    "Ellis": {
+      "gender": "male",
+      "age": "middle-aged",
+      "accent": "british",
+      "persona": "gentle, tired, wry; a slow low voice with a smile hiding in it",
+      "voices": {
+        "kokoro": "bm_george",
+        "gemini": "Charon",
+        "elevenlabs": "v1"
+      },
+      "lines": 7
+    },
+    "Mara": {
+      "gender": "female",
+      "age": "adult",
+      "accent": "british",
+      "persona": "mid-thirties, guarded, controlled; her voice goes thin and careful when she is close to tears",
+      "voices": {
+        "kokoro": "bf_alice",
+        "gemini": "Zephyr",
+        "elevenlabs": "v2"
+      },
+      "lines": 13
+    },
+    "Ferryman": {
+      "gender": "male",
+      "age": "elderly",
+      "accent": "british",
+      "aliases": [],
+      "persona": "gruff coastal old man, clipped and suspicious, gravel in the voice",
+      "voices": {
+        "kokoro": "bm_fable",
+        "gemini": "Algenib",
+        "elevenlabs": "v3"
+      },
+      "lines": 6
+    },
+    "Tom Hale": {
+      "gender": "male",
+      "age": "elderly",
+      "accent": "british",
+      "aliases": [
+        "Dad"
+      ],
+      "persona": "frail old man, voice rough and unsteady with emotion he has held back for years",
+      "voices": {
+        "kokoro": "bm_lewis",
+        "gemini": "Sadaltager",
+        "elevenlabs": "v4"
+      },
+      "lines": 3
+    }
+  },
+  "pronunciations": {}
+}

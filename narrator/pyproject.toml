@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "narrator"
+version = "1.0.0"
+description = "Turn any book into a directed, human-sounding audiobook with a read-along player."
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "soundfile>=0.12",
+  "requests>=2.31",
+  "ebooklib>=0.18",
+  "beautifulsoup4>=4.12",
+  "pypdf>=4.0",
+]
+
+[project.optional-dependencies]
+claude = ["anthropic>=2.0"]
+offline = ["kokoro-onnx>=0.4"]
+all = ["anthropic>=2.0", "kokoro-onnx>=0.4"]
+
+[project.scripts]
+narrate = "narrator.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["narrator*"]
+
+[tool.setuptools.package-data]
+narrator = ["player_template.html"]

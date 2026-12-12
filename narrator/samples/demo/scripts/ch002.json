@@ -1,0 +1,239 @@
+{
+  "chapter": 2,
+  "title": "CHAPTER 2: The Crossing",
+  "director": "claude-code",
+  "segments": [
+    {
+      "para": 0,
+      "speaker": "narrator",
+      "text": "The ferryman was a narrow, weathered man who smelled of diesel and tobacco, and he looked at Mara’s suitcase as though it had insulted him.",
+      "direction": "brisk, dry humour in the last clause",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 1,
+      "speaker": "Ferryman",
+      "text": "“Nobody goes out to Carrow Rock this time of year,”",
+      "direction": "flat, dismissive, discouraging",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 1,
+      "speaker": "narrator",
+      "text": "he said.",
+      "direction": "plain",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 2,
+      "speaker": "Mara",
+      "text": "“I do.”",
+      "direction": "short, firm, unshakeable",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 3,
+      "speaker": "Ferryman",
+      "text": "“Storm’s coming in by Thursday. Big one.”",
+      "direction": "gruff warning, low",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 3,
+      "speaker": "narrator",
+      "text": "He spat over the side.",
+      "direction": "matter-of-fact",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 3,
+      "speaker": "Ferryman",
+      "text": "“If you get stuck out there, I’m not coming back for you. Not for any money.”",
+      "direction": "harder, testing her resolve",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "Mara",
+      "text": "“I’m not asking you to,”",
+      "direction": "level and calm, refusing to rise to it",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "narrator",
+      "text": "Mara said evenly.",
+      "direction": "even",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 4,
+      "speaker": "Mara",
+      "text": "“I’m asking you to take me there today.”",
+      "direction": "polite steel; quietly final",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 5,
+      "speaker": "narrator",
+      "text": "He studied her for a long moment. Then something changed in his face, a recognition, slow and unwelcome.",
+      "direction": "slowing down; suspense on 'recognition'",
+      "cue": "",
+      "pause_after": 0.3
+    },
+    {
+      "para": 6,
+      "speaker": "Ferryman",
+      "text": "“You’re Tom Hale’s girl.”",
+      "direction": "realisation, quiet, half to himself",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 7,
+      "speaker": "Mara",
+      "text": "“I was.”",
+      "direction": "clipped, cool, closing the subject",
+      "cue": "",
+      "pause_after": 0.4
+    },
+    {
+      "para": 8,
+      "speaker": "Ferryman",
+      "text": "“Well.”",
+      "direction": "a long resigned exhale",
+      "cue": "sighs",
+      "pause_after": 0.0
+    },
+    {
+      "para": 8,
+      "speaker": "narrator",
+      "text": "He untied the rope and threw it into the boat.",
+      "direction": "practical",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 8,
+      "speaker": "Ferryman",
+      "text": "“God help you, then. Get in.”",
+      "direction": "gruff, grudging, a flicker of pity underneath",
+      "cue": "",
+      "pause_after": 0.8
+    },
+    {
+      "para": 9,
+      "speaker": "narrator",
+      "text": "The crossing took forty minutes. The sea was the colour of slate, heaving and restless, and Mara stood at the rail the whole way with the spray in her face, watching the tower grow out of the grey.",
+      "direction": "wide and rolling, like the sea; steady pace",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 9,
+      "speaker": "narrator",
+      "text": "It was smaller than she remembered. Everything from childhood is, she supposed. But the paint was peeling now, and the great lamp at the top was dark.",
+      "direction": "reflective, gentler; sadness creeping in on 'dark'",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 10,
+      "speaker": "narrator",
+      "text": "When they reached the jetty, an old man was waiting at the end of it. He was thinner than she remembered, stooped, one hand gripping the rail as if the wind might take him.",
+      "direction": "slow, tender, careful; this is her father",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 11,
+      "speaker": "narrator",
+      "text": "For a long moment neither of them moved.",
+      "direction": "very quiet, held breath",
+      "cue": "",
+      "pause_after": 1.2
+    },
+    {
+      "para": 12,
+      "speaker": "Mara",
+      "text": "“Hello, Dad,”",
+      "direction": "soft, careful, trying for neutral and not quite managing",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 12,
+      "speaker": "narrator",
+      "text": "she said.",
+      "direction": "soft",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 13,
+      "speaker": "narrator",
+      "text": "His face crumpled.",
+      "direction": "gentle, slow",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 13,
+      "speaker": "Tom Hale",
+      "text": "“Mara. You came.”",
+      "direction": "overcome, voice breaking with disbelief and relief",
+      "cue": "emotional",
+      "pause_after": 0.0
+    },
+    {
+      "para": 14,
+      "speaker": "Mara",
+      "text": "“You asked.”",
+      "direction": "simple and quiet; not cruel, just true",
+      "cue": "",
+      "pause_after": 0.5
+    },
+    {
+      "para": 15,
+      "speaker": "Tom Hale",
+      "text": "“I didn’t think…”",
+      "direction": "faltering, ashamed, trailing off",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 15,
+      "speaker": "narrator",
+      "text": "He shook his head, and when he spoke again his voice was rough.",
+      "direction": "low, slow",
+      "cue": "",
+      "pause_after": 0.0
+    },
+    {
+      "para": 15,
+      "speaker": "Tom Hale",
+      "text": "“I didn’t think you would.”",
+      "direction": "rough whisper, near tears",
+      "cue": "",
+      "pause_after": 0.9
+    },
+    {
+      "para": 16,
+      "speaker": "narrator",
+      "text": "Neither did I, she thought. But she picked up her suitcase and walked toward him anyway, one step and then another, across the wet planks, into the wind.",
+      "direction": "inner voice soft and wry at first, then steady and resolved, building gently to the last words; warm ending",
+      "cue": "",
+      "pause_after": 0.0
+    }
+  ]
+}

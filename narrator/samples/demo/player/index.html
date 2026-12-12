@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Lighthouse Keeper's Daughter</title>
+<style>
+:root{--bg:#f7f3ec;--fg:#2b2620;--muted:#7a7166;--accent:#9a4b1f;--hl:#f3dfb8;--panel:#efe8dc;--line:#e2d8c8;--fs:20px}
+body.dark{--bg:#17150f;--fg:#e9e2d4;--muted:#9a917f;--accent:#e39b62;--hl:#43361f;--panel:#201d16;--line:#2f2a20}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif}
+#app{display:grid;grid-template-columns:280px 1fr;grid-template-rows:minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
+#side{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:18px 0}
+#side h1{font-size:18px;margin:0 18px 2px;line-height:1.3}
+#side .by{color:var(--muted);margin:0 18px 14px;font-size:14px}
+#side h2{font:600 11px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 18px 8px}
+.ch,.bm{display:flex;justify-content:space-between;gap:8px;padding:8px 18px;cursor:pointer;font:14px/1.35 system-ui,sans-serif}
+.ch:hover,.bm:hover{background:var(--line)}
+.ch.on{color:var(--accent);font-weight:600}
+.ch small,.bm small{color:var(--muted);white-space:nowrap}
+.bm .x{opacity:.5}.bm .x:hover{opacity:1}
+#main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#text{flex:1;min-height:0;overflow:auto;padding:40px max(24px,calc(50% - 360px)) 160px;font-size:var(--fs);line-height:1.7}
+#text h3{font-weight:normal;font-size:1.3em;text-align:center;margin:0 0 1.4em}
+#text p{margin:0 0 1em;text-indent:1.4em}
+#text p.scene{text-align:center;text-indent:0;color:var(--muted);letter-spacing:.4em}
+.seg{cursor:pointer;border-radius:3px;transition:background .25s}
+.seg:hover{text-decoration:underline dotted var(--muted)}
+.seg.now,h3.now{background:var(--hl)}
+#bar{border-top:1px solid var(--line);background:var(--panel);padding:10px 18px 14px;font:14px system-ui,sans-serif}
+#prog{display:flex;align-items:center;gap:10px}
+#seek{flex:1;accent-color:var(--accent)}
+#ctrl{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+button,select{font:inherit;background:none;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+#play{font-size:20px;width:56px;height:44px;border-color:var(--accent);color:var(--accent)}
+.sp{flex:1}
+#who{color:var(--muted);min-width:110px}
+#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font:14px system-ui;opacity:0;transition:opacity .3s;pointer-events:none}
+#menu{display:none}
+@media (max-width:800px){#app{grid-template-columns:1fr}#side{display:none;position:fixed;inset:0 20% 0 0;z-index:5}#side.open{display:block}#menu{display:inline-block}#text{padding:24px 18px 160px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="side">
+    <h1 id="btitle"></h1><div class="by" id="bauthor"></div>
+    <h2>Chapters</h2><div id="chapters"></div>
+    <h2>Bookmarks</h2><div id="bookmarks"></div>
+  </nav>
+  <main id="main">
+    <div id="text"></div>
+    <div id="bar">
+      <div id="prog"><span id="cur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0"><span id="left">-0:00</span></div>
+      <div id="ctrl">
+        <button id="menu" title="Chapters">☰</button>
+        <span id="who"></span><span class="sp"></span>
+        <button id="prevch" title="Previous chapter (Shift+←)">⏮</button>
+        <button id="back" title="Back 15s (←)">↺15</button>
+        <button id="play" title="Play/pause (Space)">▶</button>
+        <button id="fwd" title="Forward 30s (→)">30↻</button>
+        <button id="nextch" title="Next chapter (Shift+→)">⏭</button>
+        <span class="sp"></span>
+        <select id="speed" title="Speed ([ and ])"></select>
+        <select id="sleep" title="Sleep timer">
+          <option value="0">Sleep: off</option><option value="5">5 min</option><option value="15">15 min</option>
+          <option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option>
+          <option value="-1">End of chapter</option>
+        </select>
+        <button id="mark" title="Bookmark (B)">🔖</button>
+        <button id="follow" title="Auto-scroll with the reading">⇣ Follow</button>
+        <button id="smaller" title="Smaller text">A−</button><button id="bigger" title="Larger text">A+</button>
+        <button id="theme" title="Dark/light">◐</button>
+      </div>
+      <div style="text-align:center;color:var(--muted);margin-top:4px" id="booktime"></div>
+    </div>
+  </main>
+</div>
+<div id="toast"></div>
+<audio id="audio" preload="auto"></audio>
+<script>
+const BOOK = {"slug": "the-lighthouse-keeper-s-daughter", "title": "The Lighthouse Keeper's Daughter", "author": "Narrator Sample (original story)", "chapters": [{"n": 1, "title": "CHAPTER 1: The Letter", "duration": 128.76, "audio": "../audio/ch001.mp3", "paragraphs": ["The rain had not stopped for three days, and Mara had stopped counting the hours somewhere around the second.", "She sat at the kitchen table with the letter in front of her, unopened. The envelope was soft from being handled, the corners gone round, her name written across the front in a hand she had not seen in eleven years.", "“You’re going to wear a hole in it,” said Ellis from the doorway.", "Mara didn’t look up. “I haven’t decided if I’m reading it.”", "“You’ve been not deciding since Tuesday.” He crossed the room, pulled out the chair opposite her, and sat down heavily, the way he did everything now. His knee had never been right since the storm. “Whatever’s in there, it was true before you opened it. It’ll still be true after.”", "“That’s very wise.”", "“I have my moments.”", "She almost smiled. Almost. Then she turned the envelope over, slid her thumb under the flap, and tore.", "The letter was a single page. She read it once, quickly, the way you pull a splinter. Then she read it again, slower, and by the end her hand had begun to shake.", "“Mara?” Ellis leaned forward. “What is it? What does he say?”", "“He says…” Her voice caught. She pressed her lips together until it steadied. “He says he’s sorry. He says the light is failing, and there’s no one left to keep it, and he’s too old to climb the stairs.” She laughed, a small broken sound. “Eleven years, and he wants me to come and fix his lamp.”", "“Is that all he wants?”", "She folded the letter along its creases, very carefully, as if it might cut her.", "“No,” she whispered. “That’s never all he wants.”", "* * *", "That night she dreamed of the lighthouse: the white tower on the black rock, the beam turning over the water like a slow, patient eye. In the dream she was nine years old again, and her father was standing at the top of the stairs, calling her name.", "She woke before she could answer him."], "segments": [{"para": 0, "text": "The rain had not stopped for three days, and Mara had stopped counting the hours somewhere around the second.", "speaker": "narrator"}, {"para": 1, "text": "She sat at the kitchen table with the letter in front of her, unopened. The envelope was soft from being handled, the corners gone round, her name written across the front in a hand she had not seen in eleven years.", "speaker": "narrator"}, {"para": 2, "text": "“You’re going to wear a hole in it,”", "speaker": "Ellis"}, {"para": 2, "text": "said Ellis from the doorway.", "speaker": "narrator"}, {"para": 3, "text": "Mara didn’t look up.", "speaker": "narrator"}, {"para": 3, "text": "“I haven’t decided if I’m reading it.”", "speaker": "Mara"}, {"para": 4, "text": "“You’ve been not deciding since Tuesday.”", "speaker": "Ellis"}, {"para": 4, "text": "He crossed the room, pulled out the chair opposite her, and sat down heavily, the way he did everything now. His knee had never been right since the storm.", "speaker": "narrator"}, {"para": 4, "text": "“Whatever’s in there, it was true before you opened it. It’ll still be true after.”", "speaker": "Ellis"}, {"para": 5, "text": "“That’s very wise.”", "speaker": "Mara"}, {"para": 6, "text": "“I have my moments.”", "speaker": "Ellis"}, {"para": 7, "text": "She almost smiled. Almost.", "speaker": "narrator"}, {"para": 7, "text": "Then she turned the envelope over, slid her thumb under the flap, and tore.", "speaker": "narrator"}, {"para": 8, "text": "The letter was a single page. She read it once, quickly, the way you pull a splinter. Then she read it again, slower, and by the end her hand had begun to shake.", "speaker": "narrator"}, {"para": 9, "text": "“Mara?”", "speaker": "Ellis"}, {"para": 9, "text": "Ellis leaned forward.", "speaker": "narrator"}, {"para": 9, "text": "“What is it? What does he say?”", "speaker": "Ellis"}, {"para": 10, "text": "“He says…”", "speaker": "Mara"}, {"para": 10, "text": "Her voice caught. She pressed her lips together until it steadied.", "speaker": "narrator"}, {"para": 10, "text": "“He says he’s sorry. He says the light is failing, and there’s no one left to keep it, and he’s too old to climb the stairs.”", "speaker": "Mara"}, {"para": 10, "text": "She laughed, a small broken sound.", "speaker": "narrator"}, {"para": 10, "text": "“Eleven years, and he wants me to come and fix his lamp.”", "speaker": "Mara"}, {"para": 11, "text": "“Is that all he wants?”", "speaker": "Ellis"}, {"para": 12, "text": "She folded the letter along its creases, very carefully, as if it might cut her.", "speaker": "narrator"}, {"para": 13, "text": "“No,”", "speaker": "Mara"}, {"para": 13, "text": "she whispered.", "speaker": "narrator"}, {"para": 13, "text": "“That’s never all he wants.”", "speaker": "Mara"}, {"para": 15, "text": "That night she dreamed of the lighthouse: the white tower on the black rock, the beam turning over the water like a slow, patient eye. In the dream she was nine years old again, and her father was standing at the top of the stairs, calling her name.", "speaker": "narrator"}, {"para": 16, "text": "She woke before she could answer him.", "speaker": "narrator"}], "units": [{"start": 0.8, "segs": [], "speaker": "narrator", "kind": "credit"}, {"start": 7.404, "segs": [], "speaker": "narrator", "kind": "title"}, {"start": 10.521, "segs": [0], "speaker": "narrator", "kind": "speech"}, {"start": 16.39, "segs": [1], "speaker": "narrator", "kind": "speech"}, {"start": 28.607, "segs": [2], "speaker": "Ellis", "kind": "speech"}, {"start": 30.839, "segs": [3], "speaker": "narrator", "kind": "speech"}, {"start": 33.137, "segs": [4], "speaker": "narrator", "kind": "speech"}, {"start": 34.713, "segs": [5], "speaker": "Mara", "kind": "speech"}, {"start": 37.557, "segs": [6], "speaker": "Ellis", "kind": "speech"}, {"start": 40.133, "segs": [7], "speaker": "narrator", "kind": "speech"}, {"start": 48.622, "segs": [8], "speaker": "Ellis", "kind": "speech"}, {"start": 54.007, "segs": [9], "speaker": "Mara", "kind": "speech"}, {"start": 55.925, "segs": [10], "speaker": "Ellis", "kind": "speech"}, {"start": 58.083, "segs": [11], "speaker": "narrator", "kind": "speech"}, {"start": 60.427, "segs": [12], "speaker": "narrator", "kind": "speech"}, {"start": 64.668, "segs": [13], "speaker": "narrator", "kind": "speech"}, {"start": 74.336, "segs": [14], "speaker": "Ellis", "kind": "speech"}, {"start": 75.505, "segs": [15], "speaker": "narrator", "kind": "speech"}, {"start": 77.185, "segs": [16], "speaker": "Ellis", "kind": "speech"}, {"start": 79.575, "segs": [17], "speaker": "Mara", "kind": "speech"}, {"start": 80.76, "segs": [18], "speaker": "narrator", "kind": "speech"}, {"start": 84.395, "segs": [19], "speaker": "Mara", "kind": "speech"}, {"start": 91.462, "segs": [20], "speaker": "narrator", "kind": "speech"}, {"start": 93.862, "segs": [21], "speaker": "Mara", "kind": "speech"}, {"start": 97.592, "segs": [22], "speaker": "Ellis", "kind": "speech"}, {"start": 99.463, "segs": [23], "speaker": "narrator", "kind": "speech"}, {"start": 104.328, "segs": [24], "speaker": "Mara", "kind": "speech"}, {"start": 105.323, "segs": [25], "speaker": "narrator", "kind": "speech"}, {"start": 106.555, "segs": [26], "speaker": "Mara", "kind": "speech"}, {"start": 110.217, "segs": [27], "speaker": "narrator", "kind": "speech"}, {"start": 124.353, "segs": [28], "speaker": "narrator", "kind": "speech"}]}, {"n": 2, "title": "CHAPTER 2: The Crossing", "duration": 108.54, "audio": "../audio/ch002.mp3", "paragraphs": ["The ferryman was a narrow, weathered man who smelled of diesel and tobacco, and he looked at Mara’s suitcase as though it had insulted him.", "“Nobody goes out to Carrow Rock this time of year,” he said.", "“I do.”", "“Storm’s coming in by Thursday. Big one.” He spat over the side. “If you get stuck out there, I’m not coming back for you. Not for any money.”", "“I’m not asking you to,” Mara said evenly. “I’m asking you to take me there today.”", "He studied her for a long moment. Then something changed in his face, a recognition, slow and unwelcome.", "“You’re Tom Hale’s girl.”", "“I was.”", "“Well.” He untied the rope and threw it into the boat. “God help you, then. Get in.”", "The crossing took forty minutes. The sea was the colour of slate, heaving and restless, and Mara stood at the rail the whole way with the spray in her face, watching the tower grow out of the grey. It was smaller than she remembered. Everything from childhood is, she supposed. But the paint was peeling now, and the great lamp at the top was dark.", "When they reached the jetty, an old man was waiting at the end of it. He was thinner than she remembered, stooped, one hand gripping the rail as if the wind might take him.", "For a long moment neither of them moved.", "“Hello, Dad,” she said.", "His face crumpled. “Mara. You came.”", "“You asked.”", "“I didn’t think…” He shook his head, and when he spoke again his voice was rough. “I didn’t think you would.”", "Neither did I, she thought. But she picked up her suitcase and walked toward him anyway, one step and then another, across the wet planks, into the wind."], "segments": [{"para": 0, "text": "The ferryman was a narrow, weathered man who smelled of diesel and tobacco, and he looked at Mara’s suitcase as though it had insulted him.", "speaker": "narrator"}, {"para": 1, "text": "“Nobody goes out to Carrow Rock this time of year,”", "speaker": "Ferryman"}, {"para": 1, "text": "he said.", "speaker": "narrator"}, {"para": 2, "text": "“I do.”", "speaker": "Mara"}, {"para": 3, "text": "“Storm’s coming in by Thursday. Big one.”", "speaker": "Ferryman"}, {"para": 3, "text": "He spat over the side.", "speaker": "narrator"}, {"para": 3, "text": "“If you get stuck out there, I’m not coming back for you. Not for any money.”", "speaker": "Ferryman"}, {"para": 4, "text": "“I’m not asking you to,”", "speaker": "Mara"}, {"para": 4, "text": "Mara said evenly.", "speaker": "narrator"}, {"para": 4, "text": "“I’m asking you to take me there today.”", "speaker": "Mara"}, {"para": 5, "text": "He studied her for a long moment. Then something changed in his face, a recognition, slow and unwelcome.", "speaker": "narrator"}, {"para": 6, "text": "“You’re Tom Hale’s girl.”", "speaker": "Ferryman"}, {"para": 7, "text": "“I was.”", "speaker": "Mara"}, {"para": 8, "text": "“Well.”", "speaker": "Ferryman"}, {"para": 8, "text": "He untied the rope and threw it into the boat.", "speaker": "narrator"}, {"para": 8, "text": "“God help you, then. Get in.”", "speaker": "Ferryman"}, {"para": 9, "text": "The crossing took forty minutes. The sea was the colour of slate, heaving and restless, and Mara stood at the rail the whole way with the spray in her face, watching the tower grow out of the grey.", "speaker": "narrator"}, {"para": 9, "text": "It was smaller than she remembered. Everything from childhood is, she supposed. But the paint was peeling now, and the great lamp at the top was dark.", "speaker": "narrator"}, {"para": 10, "text": "When they reached the jetty, an old man was waiting at the end of it. He was thinner than she remembered, stooped, one hand gripping the rail as if the wind might take him.", "speaker": "narrator"}, {"para": 11, "text": "For a long moment neither of them moved.", "speaker": "narrator"}, {"para": 12, "text": "“Hello, Dad,”", "speaker": "Mara"}, {"para": 12, "text": "she said.", "speaker": "narrator"}, {"para": 13, "text": "His face crumpled.", "speaker": "narrator"}, {"para": 13, "text": "“Mara. You came.”", "speaker": "Tom Hale"}, {"para": 14, "text": "“You asked.”", "speaker": "Mara"}, {"para": 15, "text": "“I didn’t think…”", "speaker": "Tom Hale"}, {"para": 15, "text": "He shook his head, and when he spoke again his voice was rough.", "speaker": "narrator"}, {"para": 15, "text": "“I didn’t think you would.”", "speaker": "Tom Hale"}, {"para": 16, "text": "Neither did I, she thought. But she picked up her suitcase and walked toward him anyway, one step and then another, across the wet planks, into the wind.", "speaker": "narrator"}], "units": [{"start": 0.8, "segs": [], "speaker": "narrator", "kind": "title"}, {"start": 4.057, "segs": [0], "speaker": "narrator", "kind": "speech"}, {"start": 11.763, "segs": [1], "speaker": "Ferryman", "kind": "speech"}, {"start": 15.304, "segs": [2], "speaker": "narrator", "kind": "speech"}, {"start": 16.644, "segs": [3], "speaker": "Mara", "kind": "speech"}, {"start": 18.176, "segs": [4], "speaker": "Ferryman", "kind": "speech"}, {"start": 21.44, "segs": [5], "speaker": "narrator", "kind": "speech"}, {"start": 23.185, "segs": [6], "speaker": "Ferryman", "kind": "speech"}, {"start": 27.255, "segs": [7], "speaker": "Mara", "kind": "speech"}, {"start": 29.205, "segs": [8], "speaker": "narrator", "kind": "speech"}, {"start": 30.762, "segs": [9], "speaker": "Mara", "kind": "speech"}, {"start": 33.697, "segs": [10], "speaker": "narrator", "kind": "speech"}, {"start": 40.018, "segs": [11], "speaker": "Ferryman", "kind": "speech"}, {"start": 42.363, "segs": [12], "speaker": "Mara", "kind": "speech"}, {"start": 43.808, "segs": [13], "speaker": "Ferryman", "kind": "speech"}, {"start": 44.99, "segs": [14], "speaker": "narrator", "kind": "speech"}, {"start": 47.521, "segs": [15], "speaker": "Ferryman", "kind": "speech"}, {"start": 50.395, "segs": [16], "speaker": "narrator", "kind": "speech"}, {"start": 60.611, "segs": [17], "speaker": "narrator", "kind": "speech"}, {"start": 69.213, "segs": [18], "speaker": "narrator", "kind": "speech"}, {"start": 78.94, "segs": [19], "speaker": "narrator", "kind": "speech"}, {"start": 82.439, "segs": [20], "speaker": "Mara", "kind": "speech"}, {"start": 83.975, "segs": [21], "speaker": "narrator", "kind": "speech"}, {"start": 85.562, "segs": [22], "speaker": "narrator", "kind": "speech"}, {"start": 87.147, "segs": [23], "speaker": "Tom Hale", "kind": "speech"}, {"start": 88.882, "segs": [24], "speaker": "Mara", "kind": "speech"}, {"start": 90.541, "segs": [25], "speaker": "Tom Hale", "kind": "speech"}, {"start": 91.946, "segs": [26], "speaker": "narrator", "kind": "speech"}, {"start": 95.401, "segs": [27], "speaker": "Tom Hale", "kind": "speech"}, {"start": 97.967, "segs": [28], "speaker": "narrator", "kind": "speech"}]}]};
+const KEY = "narrator:" + BOOK.slug;
+const $ = id => document.getElementById(id);
+const audio = $("audio");
+const state = Object.assign({ch: 0, t: 0, speed: 1, follow: true, dark: matchMedia("(prefers-color-scheme: dark)").matches, fs: 20, marks: []},
+  JSON.parse(localStorage.getItem(KEY) || "{}"));
+let cur = -1, units = [], segEls = [], sleepAt = 0, sleepEnd = false, fading = false;
+
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function fmt(s){ s = Math.max(0, Math.round(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = String(s%60).padStart(2,"0");
+  return h ? `${h}:${String(m).padStart(2,"0")}:${x}` : `${m}:${x}`; }
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(()=>t.style.opacity = 0, 1600); }
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+function renderChapters(){
+  $("btitle").textContent = BOOK.title; $("bauthor").textContent = BOOK.author ? "by " + BOOK.author : "";
+  document.title = BOOK.title;
+  $("chapters").innerHTML = BOOK.chapters.map((c,i)=>`<div class="ch ${i===state.ch?"on":""}" data-i="${i}"><span>${esc(c.title||("Chapter "+c.n))}</span><small>${fmt(c.duration)}</small></div>`).join("");
+  document.querySelectorAll(".ch").forEach(el=>el.onclick=()=>{ load(+el.dataset.i, 0, true); $("side").classList.remove("open"); });
+  renderMarks();
+}
+function renderMarks(){
+  $("bookmarks").innerHTML = state.marks.length ? state.marks.map((m,i)=>`<div class="bm" data-i="${i}"><span>${esc(m.label)}</span><small>${fmt(m.t)} <span class="x" data-x="${i}">✕</span></small></div>`).join("")
+    : `<div class="bm" style="cursor:default"><small>Press B or 🔖 to bookmark</small></div>`;
+  document.querySelectorAll(".bm[data-i]").forEach(el=>el.onclick=e=>{
+    if (e.target.dataset.x !== undefined){ state.marks.splice(+e.target.dataset.x,1); save(); renderMarks(); return; }
+    const m = state.marks[+el.dataset.i]; load(m.ch, m.t, true); });
+}
+function renderText(c){
+  const paras = {}; units = c.units;
+  c.segments.forEach((s,i)=>{ (paras[s.para] = paras[s.para] || []).push(`<span class="seg" data-s="${i}">${esc(s.text)}</span>`); });
+  let html = c.title ? `<h3>${esc(c.title)}</h3>` : "";
+  c.paragraphs.forEach((p,i)=>{ html += p === "* * *" ? `<p class="scene">* * *</p>` : `<p>${(paras[i]||[esc(p)]).join(" ")}</p>`; });
+  $("text").innerHTML = html; $("text").scrollTop = 0;
+  segEls = [...document.querySelectorAll(".seg")];
+  segEls.forEach(el=>el.onclick=()=>{ const i = +el.dataset.s; const u = units.find(u=>u.segs.includes(i)); if (u){ audio.currentTime = u.start; play(); } });
+}
+function load(i, t, autoplay){
+  i = Math.max(0, Math.min(BOOK.chapters.length-1, i));
+  const c = BOOK.chapters[i]; state.ch = i; save();
+  audio.src = c.audio; audio.playbackRate = state.speed; audio.preservesPitch = true;
+  renderText(c); renderChapters(); cur = -1;
+  audio.addEventListener("loadedmetadata", function once(){ audio.removeEventListener("loadedmetadata", once);
+    audio.currentTime = t || 0; audio.playbackRate = state.speed; if (autoplay) play(); });
+  if ("mediaSession" in navigator){
+    navigator.mediaSession.metadata = new MediaMetadata({title: c.title || BOOK.title, artist: BOOK.author, album: BOOK.title,
+      artwork: BOOK.cover ? [{src: BOOK.cover}] : []});
+  }
+}
+function play(){ audio.play().catch(()=>{}); }
+function togglePlay(){ audio.paused ? play() : audio.pause(); }
+function highlight(){
+  const t = audio.currentTime; let k = -1;
+  for (let i = 0; i < units.length; i++){ if (units[i].start <= t + 0.05) k = i; else break; }
+  if (k === cur) return; cur = k;
+  segEls.forEach(e=>e.classList.remove("now"));
+  const h3 = document.querySelector("#text h3"); if (h3) h3.classList.remove("now");
+  if (k < 0) return;
+  const u = units[k]; $("who").textContent = u.speaker === "narrator" ? "" : u.speaker;
+  let first = null;
+  if (u.kind === "title" && h3){ h3.classList.add("now"); first = h3; }
+  u.segs.forEach(i=>{ const e = segEls[i]; if (e){ e.classList.add("now"); first = first || e; } });
+  if (first && state.follow){ const r = first.getBoundingClientRect(), box = $("text").getBoundingClientRect();
+    if (r.top < box.top + 60 || r.bottom > box.bottom - 120) first.scrollIntoView({block: "center", behavior: "smooth"}); }
+}
+function tick(){
+  const d = audio.duration || BOOK.chapters[state.ch].duration, t = audio.currentTime;
+  $("seek").value = d ? t / d * 1000 : 0; $("cur").textContent = fmt(t);
+  $("left").textContent = "-" + fmt((d - t) / state.speed);
+  const done = BOOK.chapters.slice(0, state.ch).reduce((a,c)=>a + c.duration, 0) + t;
+  const total = BOOK.chapters.reduce((a,c)=>a + c.duration, 0);
+  $("booktime").textContent = `${Math.round(done/total*100)}% · ${fmt((total-done)/state.speed)} left in book` +
+    (sleepAt ? ` · sleep in ${fmt((sleepAt-Date.now())/1000)}` : sleepEnd ? " · sleep at chapter end" : "");
+  if (Math.abs(t - state.t) > 2){ state.t = t; save(); }
+  highlight();
+  if (sleepAt && Date.now() >= sleepAt - 8000 && !fading) fadeOut();
+}
+function fadeOut(){ fading = true; const v0 = audio.volume; let k = 0;
+  const h = setInterval(()=>{ k++; audio.volume = Math.max(0, v0 * (1 - k/40)); if (k >= 40){ clearInterval(h); audio.pause(); audio.volume = v0;
+    sleepAt = 0; sleepEnd = false; fading = false; $("sleep").value = "0"; toast("Sleep timer: paused"); } }, 200); }
+function seekBy(s){ audio.currentTime = Math.max(0, Math.min((audio.duration||0) - 0.1, audio.currentTime + s)); }
+function setSpeed(v){ state.speed = Math.round(v*100)/100; audio.playbackRate = state.speed; $("speed").value = state.speed; save(); toast(state.speed + "×"); }
+function bookmark(){ const c = BOOK.chapters[state.ch]; const u = units[Math.max(cur,0)];
+  const seg = u && u.segs.length ? BOOK.chapters[state.ch].segments[u.segs[0]].text : "";
+  state.marks.push({ch: state.ch, t: audio.currentTime, label: (c.title || "Chapter") + " — " + (seg.slice(0,40) || fmt(audio.currentTime))});
+  save(); renderMarks(); toast("Bookmarked"); }
+function applyLook(){ document.body.classList.toggle("dark", state.dark); document.documentElement.style.setProperty("--fs", state.fs + "px");
+  $("follow").style.borderColor = state.follow ? "var(--accent)" : ""; }
+
+[0.75,0.8,0.9,1,1.1,1.2,1.3,1.5,1.75,2,2.5,3].forEach(v=>$("speed").insertAdjacentHTML("beforeend", `<option value="${v}">${v}×</option>`));
+$("play").onclick = togglePlay; $("back").onclick = ()=>seekBy(-15); $("fwd").onclick = ()=>seekBy(30);
+$("prevch").onclick = ()=>{ audio.currentTime > 5 ? audio.currentTime = 0 : load(state.ch-1, 0, !audio.paused); };
+$("nextch").onclick = ()=>load(state.ch+1, 0, !audio.paused);
+$("speed").onchange = e=>setSpeed(+e.target.value);
+$("seek").oninput = e=>{ if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
+$("sleep").onchange = e=>{ const v = +e.target.value; sleepAt = v > 0 ? Date.now() + v*60000 : 0; sleepEnd = v === -1; toast(v ? "Sleep timer set" : "Sleep timer off"); };
+$("mark").onclick = bookmark; $("menu").onclick = ()=>$("side").classList.toggle("open");
+$("follow").onclick = ()=>{ state.follow = !state.follow; save(); applyLook(); toast(state.follow ? "Following the text" : "Free scrolling"); };
+$("theme").onclick = ()=>{ state.dark = !state.dark; save(); applyLook(); };
+$("smaller").onclick = ()=>{ state.fs = Math.max(14, state.fs-2); save(); applyLook(); };
+$("bigger").onclick = ()=>{ state.fs = Math.min(34, state.fs+2); save(); applyLook(); };
+audio.onplay = ()=>$("play").textContent = "❚❚"; audio.onpause = ()=>{ $("play").textContent = "▶"; state.t = audio.currentTime; save(); };
+audio.ontimeupdate = tick;
+audio.onended = ()=>{ if (sleepEnd){ sleepEnd = false; $("sleep").value = "0"; toast("Sleep timer: stopped at chapter end"); return; }
+  if (state.ch < BOOK.chapters.length - 1) load(state.ch + 1, 0, true); else toast("The end"); };
+document.addEventListener("keydown", e=>{
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.code === "Space"){ e.preventDefault(); togglePlay(); }
+  else if (e.key === "ArrowLeft"){ e.shiftKey ? $("prevch").onclick() : seekBy(-15); }
+  else if (e.key === "ArrowRight"){ e.shiftKey ? $("nextch").onclick() : seekBy(30); }
+  else if (e.key === "]") setSpeed(Math.min(3, state.speed + 0.1));
+  else if (e.key === "[") setSpeed(Math.max(0.5, state.speed - 0.1));
+  else if (e.key.toLowerCase() === "b") bookmark();
+});
+if ("mediaSession" in navigator){
+  navigator.mediaSession.setActionHandler("play", play); navigator.mediaSession.setActionHandler("pause", ()=>audio.pause());
+  navigator.mediaSession.setActionHandler("seekbackward", ()=>seekBy(-15)); navigator.mediaSession.setActionHandler("seekforward", ()=>seekBy(30));
+  navigator.mediaSession.setActionHandler("previoustrack", ()=>$("prevch").onclick()); navigator.mediaSession.setActionHandler("nexttrack", ()=>$("nextch").onclick());
+}
+applyLook(); $("speed").value = state.speed;
+load(Math.min(state.ch, BOOK.chapters.length-1), state.t, false);
+</script>
+</body>
+</html>
