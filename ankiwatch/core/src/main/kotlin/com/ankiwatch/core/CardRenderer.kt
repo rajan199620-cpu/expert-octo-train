@@ -708,7 +708,10 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
      * it must have at least two titles, no image and no cloze, and be marked as titles
      * (`<th>`, `<thead>`, bold) or sit over rows that do hold clozes.
      */
-    private fun columnTitles(table: TableCtx): Map<Int, String>? {
+    /** A title over columns: which cell of the title row it is, and its text. */
+    private class Title(val cell: Int, val text: String)
+
+    private fun columnTitles(table: TableCtx): Map<Int, Title>? {
         val rows = table.rows.filter { it.end >= 0 }
         if (rows.size < 2) return null
         val first = rows[0]
@@ -716,19 +719,24 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
         val own = blocks.subList(first.start, first.end)
         // An always-open cloze around the whole table hides nothing; any other would be given away.
         if (own.any { it.kind == BlockKind.IMAGE || it.runs.any { r -> r.cloze != null && r.cloze.state != ClozeState.CONTEXT } }) return null
+        val anyCloze = own.any { b -> b.runs.any { it.cloze != null } }
         val marked = first.inHead || own.all { b ->
             b.kind == BlockKind.HEADING || b.kind == BlockKind.SUBHEADING ||
                 b.runs.all { it.text.isBlank() || it.style and Style.BOLD != 0 }
         }
         if (!marked && !hasCloze(first.end, blocks.size)) return null
-        val titles = HashMap<Int, String>()
+        val titles = HashMap<Int, Title>()
         for ((k, cell) in first.cells.withIndex()) {
             val text = blocks.subList(cell.start, cellEnd(first, k)).joinToString(" ") { it.text }
                 .collapseWhitespace().trim().removeSuffix(":").trim()
             if (text.isEmpty()) continue
-            for (c in cell.col until cell.col + cell.span) titles.putIfAbsent(c, shortTitle(text))
+            // Shortened, a title loses part of its text with the row: only a row marked as
+            // titles, holding no cloze, may be cut short. Any other is the table's content.
+            if (text.length > MAX_HEADER_LABEL && (anyCloze || !marked)) return null
+            val title = Title(k, shortTitle(text))
+            for (c in cell.col until cell.col + cell.span) titles.putIfAbsent(c, title)
         }
-        return if (titles.values.distinct().size >= 2) titles else null
+        return if (titles.values.map { it.text }.distinct().size >= 2) titles else null
     }
 
     /** A long column title loses its bracketed units first ("Area (in sq. km)"), then its end. */
@@ -742,9 +750,24 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
     private fun layOutTable(table: TableCtx) {
         val rows = table.rows.filter { it.end >= 0 }
         if (rows.isEmpty()) return
-        val titles = columnTitles(table)
+        // Where each title goes: the first line of each cell under it. The title row is taken
+        // out only if every title is shown somewhere; one over cells that are empty, hidden or
+        // missing would take its text with it, so the table is then laid out as it is.
+        var labels: Map<Int, String>? = null
+        columnTitles(table)?.let { titles ->
+            val plan = HashMap<Int, String>()
+            val shown = HashSet<Int>()
+            for (row in rows.drop(1)) for ((k, cell) in row.cells.withIndex()) {
+                val title = titles[cell.col] ?: continue
+                val at = (cell.start until cellEnd(row, k)).firstOrNull { blocks[it].kind != BlockKind.IMAGE && blocks[it].kind != BlockKind.RULE }
+                    ?: continue
+                plan[at] = title.text
+                shown.add(title.cell)
+            }
+            if (shown.containsAll(titles.values.map { it.cell }.toSet())) labels = plan
+        }
         for ((r, row) in rows.withIndex()) {
-            if (titles != null && r == 0) continue
+            if (labels != null && r == 0) continue
             val ids = (row.start until row.end).toList()
             for (i in ids) {
                 var b = blocks[i]
@@ -753,17 +776,14 @@ private class Renderer(private val field: ParsedField, private val opt: RenderOp
                 if (ids.size in 2..MAX_ROW_CONTEXT) b = b.copy(context = (b.context + ids.filter { it != i }).distinct().sorted())
                 blocks[i] = b
             }
-            if (titles == null) continue
-            for ((k, cell) in row.cells.withIndex()) {
-                val title = titles[cell.col] ?: continue
-                val at = (cell.start until cellEnd(row, k)).firstOrNull { blocks[it].kind != BlockKind.IMAGE && blocks[it].kind != BlockKind.RULE }
-                    ?: continue
-                // A list in the cell keeps its marker after the title: "Points: • p".
-                val marker = blocks[at].label
-                blocks[at] = blocks[at].copy(label = if (marker == null) "$title:" else "$title: $marker")
-            }
         }
-        if (titles != null) removeBlocks(rows[0].start, rows[0].end)
+        if (labels == null) return
+        for ((at, title) in labels) {
+            // A list in the cell keeps its marker after the title: "Points: • p".
+            val marker = blocks[at].label
+            blocks[at] = blocks[at].copy(label = if (marker == null) "$title:" else "$title: $marker")
+        }
+        removeBlocks(rows[0].start, rows[0].end)
     }
 
     /** Takes blocks [from] until [to] out, renumbering the rest and every pointer to them. */

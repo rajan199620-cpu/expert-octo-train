@@ -3,6 +3,8 @@ package com.ankiwear.mobile
 import android.content.Context
 import android.os.PowerManager
 import android.util.Log
+import com.ankiwatch.core.MediaName
+import com.ankiwatch.core.MediaTopUp
 import com.ankiwatch.core.Wire
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
@@ -52,6 +54,8 @@ class WearListenerService : WearableListenerService() {
         // offline download reads hundreds of notes. The lock is released as soon as the work
         // is done; this only caps it.
         private const val LONG_WAKELOCK_TIMEOUT_MS = 10 * 60_000L
+        /** How long one batch of pictures may spend downloading those that are web addresses. */
+        private const val MEDIA_DOWNLOAD_MS = 60_000L
     }
 
     override fun onCreate() {
@@ -82,6 +86,11 @@ class WearListenerService : WearableListenerService() {
                 exchangeLog.request("offline download")
                 val data = messageEvent.data
                 runProcessing(LONG_WAKELOCK_TIMEOUT_MS) { handleOfflineRequest(data) }
+            }
+            Wire.PATH_REQUEST_MEDIA -> {
+                exchangeLog.request("pictures")
+                val data = messageEvent.data
+                runProcessing(LONG_WAKELOCK_TIMEOUT_MS) { handleMediaRequest(data) }
             }
             // Legacy path: an older watch build that still sends answers as messages. No
             // UUID, so no dedupe/ack — but still applied so those users aren't broken.
@@ -244,6 +253,27 @@ class WearListenerService : WearableListenerService() {
         } catch (e: Exception) {
             Log.e(TAG, "Error preparing the offline download", e)
             reportError("The phone couldn't prepare the offline download: ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * Sends the pictures the watch's downloads show but it hasn't got (images imported after a
+     * download, more than one download had room for, or lost on the watch), as many as fit,
+     * and says which ones the phone hasn't got either.
+     */
+    private suspend fun handleMediaRequest(data: ByteArray) {
+        try {
+            val names = DataMap.fromByteArray(data).getStringArray(Wire.KEY_NAMES).orEmpty()
+                .filter { MediaName.isMediaFile(it) }.distinct().take(MediaTopUp.MAX_NAMES)
+            if (names.isEmpty()) return
+            val library = MediaLibrary(this)
+            val deadline = System.currentTimeMillis() + MEDIA_DOWNLOAD_MS
+            val reply = MediaBudget.reply(names, Wire.TOPUP_MEDIA_BYTES) { library.forWatch(it, deadline) }
+            exchangeLog.outcome(dataLayerManager.sendMedia(reply.files, reply.missing))
+        } catch (e: Exception) {
+            // Nothing to tell the user: the watch asks again next time.
+            Log.e(TAG, "Couldn't send the pictures the watch asked for", e)
+            exchangeLog.outcome("failed: ${e.message ?: e.javaClass.simpleName}")
         }
     }
 

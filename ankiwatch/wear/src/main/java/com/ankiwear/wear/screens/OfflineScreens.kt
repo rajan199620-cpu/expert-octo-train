@@ -62,6 +62,7 @@ object OfflineTags {
     fun refresh(deckId: Long) = "offline-refresh-$deckId"
     const val REFRESH_ALL = "offline-refresh-all"
     const val DECK = "offline-deck"
+    const val PICTURES = "offline-pictures"
     /** The line naming the decks a downloaded deck sits in. */
     fun parents(deckId: Long) = "offline-parents-$deckId"
 }
@@ -86,7 +87,9 @@ fun OfflineScreen(
     /** Downloads these decks again, fresh from AnkiDroid; null hides Refresh. */
     onRefresh: ((List<OfflineStore.Summary>) -> Unit)? = null,
     /** Decks being downloaded again or queued to be: not opened until the fresh one is in. */
-    busy: Set<Long> = emptySet()
+    busy: Set<Long> = emptySet(),
+    /** Pictures the downloads show that neither the watch nor the phone has. */
+    picturesNotOnPhone: Int = 0
 ) {
     val listState = rememberScalingLazyListState()
     var confirmRemove by remember { mutableStateOf<Long?>(null) }
@@ -117,6 +120,19 @@ fun OfflineScreen(
                     .fillMaxWidth()
                     .padding(bottom = 4.dp)
                     .testTag(OfflineTags.SYNC)
+            )
+        }
+        if (picturesNotOnPhone > 0) item {
+            Text(
+                text = "${if (picturesNotOnPhone == 1) "1 picture isn't" else "$picturesNotOnPhone pictures aren't"} on the phone. " +
+                    "Import a new export in the phone app, then open this screen again.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colors.secondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 4.dp)
+                    .testTag(OfflineTags.PICTURES)
             )
         }
         if (download !is Download.Idle) {

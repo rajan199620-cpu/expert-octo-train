@@ -100,6 +100,12 @@ function Install-Apk([string]$Serial, [string]$Apk, [switch]$OverWifi) {
     if ($out -match "INSTALL_FAILED_MISSING_SHARED_LIBRARY") {
         Fail "$Serial is not a Wear OS watch, so it refuses the watch app."
     }
+    if ($out -match "INSTALL_FAILED_VERSION_DOWNGRADE") {
+        # Usually an older download extracted by mistake: browsers save each new one as "(1)", "(2)" ...
+        Fail ("This download is OLDER than the AnkiWatch already on $Serial, so Android refuses it.`n" +
+            "Extract the newest download instead: in Downloads, the ankiwatch-apks zip with the latest date`n" +
+            "(the browser names repeats 'ankiwatch-apks (1).zip', '(2)' ...), then run this again from that folder.")
+    }
     if ($out -notmatch "Success") {
         $hint = ""
         if ($OverWifi -and $out -notmatch "Failure \[|INSTALL_") {

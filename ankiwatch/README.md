@@ -54,6 +54,13 @@ offline download; one that fails is tried again after 10 minutes), and a picture
 into the card itself** (`src="data:image/…;base64,…"`), which the phone saves as a file.
 Pictures with an unusual extension (`.jfif`) or none are recognised by their content.
 
+A download carries up to 24 MB of pictures. Those it had no room for, those the phone hadn't
+got yet (images imported after the download), and any the watch lost come afterwards: each
+time AnkiWatch or its Offline screen opens with the phone near, the watch asks for the
+pictures its downloads show but it hasn't got, a batch at a time. Pictures the phone hasn't
+got either are counted on the Offline screen (*3 pictures aren't on the phone*): import a new
+export in the phone app, then open the Offline screen again.
+
 The phone shrinks each image (to 960 px on its long side) and sends it with the cards that
 show it, and in offline downloads (up to 24 MB of images each). The watch keeps up to 200 MB
 of images and drops the least used first, but never one an offline download still needs.
@@ -282,6 +289,10 @@ Never commit the keystore; this repository is public.
   undecodable ones skipped, pictures told by their first bytes; on the emulator, a download
   through a redirect, a sign-in page and a missing file refused, a dead address not holding
   up the cards.
+  Pictures a download lacks: asked for in batches that fit a message and end with every
+  picture on the watch or known missing (random exchanges), never asked again while the phone
+  says it hasn't got them; on the emulator, a download's missing pictures asked for, an answer
+  that arrived while the app was closed kept, the rest counted for the Offline screen.
   Deck names: subdecks of the same name told apart by the decks above them, however deep
   (random collections; 30-level paths); deck order by parent, ignoring case, numbers by
   value (checked to be a true order on random names).

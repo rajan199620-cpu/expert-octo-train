@@ -50,4 +50,18 @@ class MediaBudgetTest {
             assertTrue(prepared <= groups.sumOf { it.size })
         }
     }
+
+    @Test
+    fun aReplySendsWhatFitsAndNamesWhatThePhoneHasNot() {
+        val sizes = mapOf("a.png" to 400, "b.png" to 500, "c.png" to 300)
+        val reply = MediaBudget.reply(listOf("a.png", "gone.png", "b.png", "a.png", "c.png"), budget = 1_000, minRoom = 1) { name ->
+            sizes[name]?.let { file(name, it) }
+        }
+        // a and b fill 900 of 1000; c (300) waits for the next round; gone isn't on the phone.
+        assertEquals(listOf("a.png", "b.png"), reply.files.map { it.name })
+        assertEquals(listOf("gone.png"), reply.missing)
+        val next = MediaBudget.reply(listOf("c.png"), budget = 1_000, minRoom = 1) { name -> sizes[name]?.let { file(name, it) } }
+        assertEquals(listOf("c.png"), next.files.map { it.name })
+        assertEquals(emptyList<String>(), next.missing)
+    }
 }

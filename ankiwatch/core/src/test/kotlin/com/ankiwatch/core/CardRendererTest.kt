@@ -283,6 +283,38 @@ class CardRendererTest {
     }
 
     @Test
+    fun aTitleOverColumnsNoRowReachesKeepsTheTableAsItIs() {
+        // The second title spans columns 2–3, but the rows below have only two cells: its
+        // text would label nothing, so nothing is taken as titles and nothing is lost.
+        val html = "<table><tr><td colspan=\"2\">Name</td><td colspan=\"2\">{{c2::#Kept}} too</td></tr>" +
+            "<tr><td>a</td><td>{{c1::b}}</td></tr></table>"
+        val text = render(html, ord = 1).text()
+        assertTrue(text, text.contains("Kept too"))
+        assertEquals("Name\nKept too\na\n[…]", text)
+    }
+
+    @Test
+    fun aTitleOverOnlyEmptyCellsKeepsTheTableAsItIs() {
+        // "Year" would label nothing (its cells are empty): taken out, its text would be lost.
+        val html = "<table><tr><th>Act</th><th>Year</th></tr><tr><td>NDPS</td><td> </td></tr><tr><td>{{c1::BNS}}</td><td></td></tr></table>"
+        assertEquals("Act\nYear\nNDPS\n[…]", render(html, ord = 1).text())
+    }
+
+    @Test
+    fun aLongPlainFirstRowIsContentNotTitles() {
+        // Plain text over rows with clozes, but too long to be a title: cut short, its end
+        // (an open anchor here) would be lost.
+        val long = "Caste and tribe in India, as described by Ghurye, with {{c2::#the anchor}} at the end"
+        val html = "<table><tr><td>$long</td><td>Notes</td></tr><tr><td>a</td><td>{{c1::b}}</td></tr></table>"
+        val text = render(html, ord = 1).text()
+        assertTrue(text, text.contains("the anchor at the end"))
+        // A marked title row may be shortened: its text is titles, not answers.
+        val marked = "<table><tr><th>Area of the core or critical tiger habitat in square kilometres</th><th>Name</th></tr>" +
+            "<tr><td>{{c1::574}}</td><td>Kawal</td></tr></table>"
+        assertTrue(render(marked, ord = 1).blocks[0].label!!.endsWith("…:"))
+    }
+
+    @Test
     fun aTableOfOnlyTitlesIsShownAsItIs() {
         assertEquals("Act\nYear", render("<table><tr><th>Act</th><th>Year</th></tr></table>").text())
     }

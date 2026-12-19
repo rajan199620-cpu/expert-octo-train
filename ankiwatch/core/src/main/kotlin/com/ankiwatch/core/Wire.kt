@@ -60,6 +60,18 @@ object Wire {
     const val PATH_REQUEST_OFFLINE = "/request/offline"
     const val PATH_OFFLINE_PACK = "/offline/pack"
 
+    /**
+     * The watch asking for pictures its downloads show but it hasn't got ([MediaTopUp]): a
+     * message whose DataMap holds the names under [KEY_NAMES]. The phone answers with a
+     * DataItem at [PATH_MEDIA]: the files it has (as [KEY_MEDIA_NAMES] and Assets, within
+     * [TOPUP_MEDIA_BYTES]) and, under [KEY_MEDIA_MISSING], the names it hasn't got.
+     */
+    const val PATH_REQUEST_MEDIA = "/request/media"
+    const val PATH_MEDIA = "/media"
+    const val KEY_NAMES = "names"
+    const val KEY_MEDIA_MISSING = "media_missing"
+    const val TOPUP_MEDIA_BYTES = 8_000_000L
+
     /** Most cards one offline download holds; AnkiDroid's daily limits usually give fewer. */
     const val OFFLINE_CARD_LIMIT = 1_000
 

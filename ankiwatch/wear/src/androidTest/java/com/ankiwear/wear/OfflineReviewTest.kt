@@ -577,11 +577,16 @@ class OfflineReviewTest {
                         packs = state.packs.value, pendingGrades = state.pending.value, download = state.download.value,
                         phoneReachable = state.phone.value, now = now,
                         onReview = { reviewed += it.deckId }, onDownload = {}, onRemove = {}, onDismissDownload = {},
-                        onRefresh = { list -> refreshed += list.map { it.deckId } }, busy = busy.value
+                        onRefresh = { list -> refreshed += list.map { it.deckId } }, busy = busy.value,
+                        picturesNotOnPhone = 3
                     )
                 }
             }
         }
+        // Pictures neither the watch nor the phone has: said, with what to do.
+        scrollOfflineTo(OfflineTags.PICTURES)
+        rule.onNodeWithTag(OfflineTags.PICTURES, useUnmergedTree = true)
+            .assertTextEquals("3 pictures aren't on the phone. Import a new export in the phone app, then open this screen again.")
         scrollOfflineTo(OfflineTags.refresh(1))
         rule.onNodeWithTag(OfflineTags.refresh(1)).assertIsEnabled().performClick()
         assertEquals(listOf(listOf(1L)), refreshed)

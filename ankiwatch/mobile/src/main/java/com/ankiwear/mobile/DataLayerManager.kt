@@ -175,6 +175,23 @@ class DataLayerManager(context: Context) : AnswerQueue {
     }
 
     /**
+     * Sends the watch the pictures it asked for ([Wire.PATH_REQUEST_MEDIA]): [files] as Assets,
+     * and the names the phone hasn't got, so the watch stops asking for them for a while.
+     */
+    suspend fun sendMedia(files: List<com.ankiwatch.core.MediaFile>, missing: List<String>): String {
+        val request = PutDataMapRequest.create(Wire.PATH_MEDIA).apply {
+            dataMap.putStringArray(Wire.KEY_MEDIA_NAMES, files.map { it.name }.toTypedArray())
+            files.forEachIndexed { i, file -> dataMap.putAsset(Wire.mediaKey(i), Asset.createFromBytes(file.bytes)) }
+            dataMap.putStringArray(Wire.KEY_MEDIA_MISSING, missing.toTypedArray())
+            // A new item each time, even for the same answer: the watch deletes it once read.
+            dataMap.putLong(KEY_TIMESTAMP, System.currentTimeMillis())
+        }
+        request.setUrgent()
+        dataClient.putDataItem(request.asPutDataRequest()).await()
+        return "sent ${files.size} picture${if (files.size == 1) "" else "s"}" + if (missing.isEmpty()) "" else ", ${missing.size} not on the phone"
+    }
+
+    /**
      * Sends a deck's offline download: one DataItem whose Asset holds the encoded pack (an
      * Asset may be far larger than a DataItem's 100 KiB). Returns what was sent, for the
      * status screen; throws if the Data Layer refused it.

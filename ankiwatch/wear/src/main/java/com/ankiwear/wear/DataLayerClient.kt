@@ -5,6 +5,7 @@ import android.net.Uri
 import android.util.Log
 import com.ankiwatch.core.DeckListCodec
 import com.ankiwatch.core.Link
+import com.ankiwatch.core.MediaTopUp
 import com.ankiwatch.core.OcclusionCard
 import com.ankiwatch.core.Wire
 import com.ankiwear.wear.media.ImageStore
@@ -184,6 +185,18 @@ class DataLayerClient(
     private val _downloading = MutableStateFlow<Set<Long>>(emptySet())
     val downloading: StateFlow<Set<Long>> = _downloading.asStateFlow()
 
+    /** Pictures the phone said it hasn't got, with when it said so ([MediaTopUp]). */
+    private val notOnPhone = ConcurrentHashMap<String, Long>()
+    private val _picturesNotOnPhone = MutableStateFlow(0)
+
+    /** How many pictures the downloads' cards show that neither the watch nor the phone has. */
+    val picturesNotOnPhone: StateFlow<Int> = _picturesNotOnPhone.asStateFlow()
+    private val topUpLock = Mutex()
+
+    /** When the last batch of pictures was asked for; 0 once it came. */
+    @Volatile
+    private var topUpAskedAt = 0L
+
     private fun publishDownloading(current: Long?) {
         _downloading.value = synchronized(downloadQueue) { listOfNotNull(current) + downloadQueue.map { it.id } }.toSet()
     }
@@ -240,6 +253,12 @@ class DataLayerClient(
 
         /** Longest wait for the images that came with cards before showing the cards without them. */
         const val MEDIA_TIMEOUT_MS = 15_000L
+
+        /** Longest wait for a batch of pictures ([requestMissingImages]) to arrive whole. */
+        const val TOPUP_TIMEOUT_MS = 180_000L
+
+        /** A batch of pictures asked for that never came is asked for again after this. */
+        const val TOPUP_WAIT_MS = 4 * 60_000L
     }
 
     fun register() {
@@ -247,7 +266,76 @@ class DataLayerClient(
         messageClient.addListener(this)
         // Listeners only hear of changes while registered: a download that came while the app
         // was paused (a big one takes minutes, and the screen goes off meanwhile) is taken now.
-        if (offlineStore != null) ioScope.launch { importArrivedPacks() }
+        if (offlineStore != null) ioScope.launch {
+            importArrivedPacks()
+            takeArrivedMedia()
+            requestMissingImages()
+        }
+    }
+
+    /**
+     * Asks the phone for pictures the downloads' cards show but the watch hasn't got: the
+     * download had no room for them, the phone hadn't got them yet, or the watch lost them.
+     * A batch at a time ([MediaTopUp.batch]); each one that brings something asks for the
+     * next ([takeMedia]). Quiet when the phone isn't there: asked again on the next open.
+     * [again]: ask for those the phone lately said it hasn't got too (the user has just been
+     * told to import them and come back).
+     */
+    suspend fun requestMissingImages(again: Boolean = false) {
+        val store = offlineStore ?: return
+        val pictures = images ?: return
+        topUpLock.withLock {
+            if (again) notOnPhone.clear()
+            val now = System.currentTimeMillis()
+            val needed = store.neededImages()
+            _picturesNotOnPhone.value = MediaTopUp.notOnPhone(needed, pictures::has, notOnPhone, now)
+            // One batch on its way at a time; one that never comes is given up after a while.
+            if (now - topUpAskedAt < TOPUP_WAIT_MS) return
+            val names = MediaTopUp.batch(needed, pictures::has, notOnPhone, now)
+            if (names.isEmpty()) return
+            val data = DataMap().apply { putStringArray(Wire.KEY_NAMES, names.toTypedArray()) }.toByteArray()
+            if (sendQuietly(Wire.PATH_REQUEST_MEDIA, data)) topUpAskedAt = now
+        }
+    }
+
+    /** Pictures the phone sent while nobody listened. */
+    private suspend fun takeArrivedMedia() {
+        val items = try {
+            val buffer = dataClient.getDataItems(prefixUri(Wire.PATH_MEDIA)).await()
+            try {
+                buffer.map { it.freeze() }
+            } finally {
+                buffer.release()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't look for pictures that arrived meanwhile: ${e.message}")
+            return
+        }
+        items.forEach { takeMedia(it, askForMore = false) }
+    }
+
+    /**
+     * Keeps the pictures in a reply to [requestMissingImages], notes those the phone hasn't
+     * got, and asks for the next batch if this one got anywhere.
+     */
+    private suspend fun takeMedia(item: DataItem, askForMore: Boolean = true) {
+        val map = DataMapItem.fromDataItem(item).dataMap
+        val names = map.getStringArray(Wire.KEY_MEDIA_NAMES).orEmpty()
+        // A batch is several megabytes over Bluetooth: more time than a cards reply gets.
+        val saved = if (names.isEmpty()) 0 else saveMedia(map, names, TOPUP_TIMEOUT_MS)
+        val missing = map.getStringArray(Wire.KEY_MEDIA_MISSING).orEmpty()
+        val now = System.currentTimeMillis()
+        missing.forEach { notOnPhone[it] = now }
+        try {
+            dataClient.deleteDataItems(item.uri).await()
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't remove the pictures' DataItem: ${e.message}")
+        }
+        Log.d(TAG, "Pictures from the phone: $saved kept, ${missing.size} not on the phone")
+        topUpAskedAt = 0L
+        // Only while it gets somewhere: a batch that brought nothing is asked for next time.
+        if (askForMore && (saved > 0 || missing.isNotEmpty())) requestMissingImages()
+        else offlineStore?.let { store -> images?.let { _picturesNotOnPhone.value = MediaTopUp.notOnPhone(store.neededImages(), it::has, notOnPhone, now) } }
     }
 
     /** Stores any download waiting in the Data Layer: one that arrived while nobody listened. */
@@ -502,6 +590,8 @@ class DataLayerClient(
             }
             // Its DataItem is gone, so the next download can't be mistaken for this one.
             if (waited) fetchNext()
+            // Pictures it had no room for, or the phone lacked, are asked for now.
+            ioScope.launch { requestMissingImages() }
         }
     }
 
@@ -684,6 +774,10 @@ class DataLayerClient(
                     val item = event.dataItem.freeze()
                     ioScope.launch { importPack(item) }
                 }
+                Wire.PATH_MEDIA -> {
+                    val item = event.dataItem.freeze()
+                    ioScope.launch { takeMedia(item) }
+                }
             }
         }
         if (answersChanged) ioScope.launch { refreshPendingGrades() }
@@ -753,9 +847,10 @@ class DataLayerClient(
      * [MEDIA_TIMEOUT_MS] together: an image that hasn't arrived by then is left out (the
      * next response brings it again) rather than holding the cards back.
      */
-    private suspend fun saveMedia(map: DataMap, names: Array<String>) {
-        val store = images ?: return
-        withTimeoutOrNull(MEDIA_TIMEOUT_MS) {
+    private suspend fun saveMedia(map: DataMap, names: Array<String>, timeoutMs: Long = MEDIA_TIMEOUT_MS): Int {
+        val store = images ?: return 0
+        val saved = java.util.concurrent.atomic.AtomicInteger()
+        withTimeoutOrNull(timeoutMs) {
             coroutineScope {
                 names.mapIndexed { i, name ->
                     async {
@@ -763,6 +858,7 @@ class DataLayerClient(
                         try {
                             val bytes = dataClient.getFdForAsset(asset).await().inputStream.use { it.readBytes() }
                             store.put(name, bytes)
+                            saved.incrementAndGet()
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -771,7 +867,8 @@ class DataLayerClient(
                     }
                 }.awaitAll()
             }
-        } ?: Log.w(TAG, "Images still arriving after ${MEDIA_TIMEOUT_MS}ms: showing the cards without them")
+        } ?: Log.w(TAG, "Images still arriving after ${timeoutMs}ms: going on without them")
+        return saved.get()
     }
 
     /** Counts cards responses as they arrive; [lastApplied] is the newest one shown. */
@@ -825,6 +922,19 @@ class DataLayerClient(
         Log.d(TAG, "Received ${cardList.size} cards, remaining=$remaining " +
             "(new=${_newRemaining.value} learn=${_learnRemaining.value} " +
             "review=${_reviewRemaining.value}), firstNoteId=${cardList.firstOrNull()?.noteId}")
+    }
+
+    /** Sends [data] to the phone if it's there, without a word on screen either way. */
+    private suspend fun sendQuietly(path: String, data: ByteArray): Boolean {
+        sendToPhone?.let { return it(path, data) }
+        return try {
+            val ids = phoneNodeIds()
+            for (id in ids) messageClient.sendMessage(id, path, data).await()
+            ids.isNotEmpty()
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't ask the phone ($path): ${e.message}")
+            false
+        }
     }
 
     /** Sends [data] to the phone; false (with the reason in [errorMessage]) if it couldn't. */

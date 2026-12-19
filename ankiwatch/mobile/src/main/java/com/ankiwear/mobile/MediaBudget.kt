@@ -27,4 +27,19 @@ internal object MediaBudget {
         }
         return picked.values.toList()
     }
+
+    /** What the phone sends back for the pictures the watch asked for ([com.ankiwatch.core.MediaTopUp]). */
+    class Reply(val files: List<MediaFile>, val missing: List<String>)
+
+    /**
+     * The files of [names] that fit [budget], and the names the phone hasn't got at all. Names
+     * neither sent nor missing didn't fit this time: the watch asks for them again.
+     */
+    fun reply(names: List<String>, budget: Long, minRoom: Long = 8L * 1024, prepare: (String) -> MediaFile?): Reply {
+        val missing = ArrayList<String>()
+        val files = pick(names.distinct().map { listOf(it) }, budget, minRoom) { name ->
+            prepare(name).also { if (it == null) missing.add(name) }
+        }
+        return Reply(files, missing)
+    }
 }

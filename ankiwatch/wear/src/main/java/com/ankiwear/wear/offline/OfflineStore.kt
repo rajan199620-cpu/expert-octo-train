@@ -6,6 +6,7 @@ import com.ankiwatch.core.CardKey
 import com.ankiwatch.core.OfflinePack
 import com.ankiwatch.core.OfflinePackCodec
 import com.ankiwatch.core.OfflineQueue
+import com.ankiwatch.core.images
 import com.ankiwear.wear.media.ImageStore
 import java.io.File
 import java.io.IOException
@@ -98,7 +99,10 @@ class OfflineStore(private val dir: File, private val images: ImageStore? = null
         val pack = decoded.copy(media = emptyList())
         val existing = pack(pack.deckId)
         if (existing?.id != pack.id) {
-            val names = decoded.media.map { it.name }
+            // Every picture its cards show, not just those it brought: the ones it had no room
+            // for, or the phone hadn't got yet, come later (DataLayerClient's top-up), and stay
+            // too.
+            val names = (decoded.media.map { it.name } + pack.cards.flatMap { it.images() }).distinct()
             // Which images it needs first, so none it brings is trimmed away while saving; the
             // previous download's stay too, until this one is safely stored in its place.
             write(mediaFile(pack.deckId), lines((mediaList(pack.deckId) + names).distinct()))
@@ -148,6 +152,14 @@ class OfflineStore(private val dir: File, private val images: ImageStore? = null
         remaining = queue.remaining,
         answers = queue.state.answers
     )
+
+    /**
+     * The pictures the stored downloads' cards show, each once: what the watch should have to
+     * show them whole, whether or not it has them yet.
+     */
+    @Synchronized
+    fun neededImages(): List<String> =
+        deckIds().flatMap { id -> pack(id)?.cards.orEmpty().flatMap { it.images() } }.distinct()
 
     private fun pack(deckId: Long): OfflinePack? {
         packs[deckId]?.let { return it }

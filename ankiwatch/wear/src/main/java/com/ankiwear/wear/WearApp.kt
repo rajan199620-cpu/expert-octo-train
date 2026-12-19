@@ -132,6 +132,7 @@ private fun LiveWearApp(dataLayerClient: DataLayerClient, prefs: ReviewPrefs?, o
         val pendingGrades by dataLayerClient.pendingGrades.collectAsState()
         val download by dataLayerClient.download.collectAsState()
         val downloading by dataLayerClient.downloading.collectAsState()
+        val picturesNotOnPhone by dataLayerClient.picturesNotOnPhone.collectAsState()
         val offlineVersion by dataLayerClient.offlineVersion.collectAsState()
         val heldAnswer by dataLayerClient.heldAnswer.collectAsState()
 
@@ -541,6 +542,9 @@ private fun LiveWearApp(dataLayerClient: DataLayerClient, prefs: ReviewPrefs?, o
             composable("offline") {
                 // Keep the phone and grade status current while this screen is up.
                 var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                // Pictures the downloads lack: asked for whenever this screen opens (say, once
+                // images have been imported on the phone).
+                LaunchedEffect(Unit) { dataLayerClient.requestMissingImages(again = true) }
                 LaunchedEffect(Unit) {
                     while (true) {
                         dataLayerClient.checkConnection()
@@ -566,6 +570,7 @@ private fun LiveWearApp(dataLayerClient: DataLayerClient, prefs: ReviewPrefs?, o
                     onDismissDownload = { dataLayerClient.clearDownload() },
                     onVoice = sayDeck,
                     busy = downloading,
+                    picturesNotOnPhone = picturesNotOnPhone,
                     // The same decks again, one after another, by the ids AnkiDroid gave them.
                     onRefresh = { packs ->
                         scope.launch { dataLayerClient.requestOfflinePacks(packs.map { DeckInfo(it.deckId, it.deckName, 0, 0, 0) }) }

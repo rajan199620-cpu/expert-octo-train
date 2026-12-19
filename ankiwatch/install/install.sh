@@ -110,6 +110,10 @@ install_apk() {
     echo "$serial is not a Wear OS watch, so it refuses the watch app." >&2
     exit 1
   fi
+  if grep -q "INSTALL_FAILED_VERSION_DOWNGRADE" <<<"$out"; then
+    echo "This download is OLDER than the AnkiWatch already on $serial, so Android refuses it. Use the newest download (the ankiwatch-apks zip with the latest date) and run this again from its folder." >&2
+    exit 1
+  fi
   if ! grep -q "Success" <<<"$out"; then
     echo "Install failed on $serial:" >&2
     echo "$out" >&2
