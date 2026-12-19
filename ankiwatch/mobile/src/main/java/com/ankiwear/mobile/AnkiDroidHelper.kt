@@ -70,8 +70,14 @@ class AnkiDroidHelper(private val context: Context) {
         // Pattern: content://com.ichi2.anki.flashcards/notes/{noteId}/cards/{cardOrd}
         private const val CARD_URI_TEMPLATE = "content://$AUTHORITY/notes/%d/cards/%d"
         private const val CARD_QUESTION = "question"
-        /** How many times a card has been answered: newer AnkiDroid versions give it. */
-        private const val CARD_REPS = "reps"
+        /**
+         * A card's scheduling, which every grade changes: newer AnkiDroid versions give these.
+         * Its count of answers first; the rest catch the grades that don't count one (a
+         * filtered deck that doesn't reschedule).
+         */
+        private val CARD_STATE = arrayOf("reps", "type", "queue", "due", "interval", "left", "deck_id", "original_deck_id")
+        /** The same from versions that give only some of it: an unknown column fails the query. */
+        private val CARD_STATE_BASIC = arrayOf("reps", "type", "queue", "due")
         private const val CARD_ANSWER = "answer"
         private const val CARD_DECK_ID = "deck_id"
 
@@ -308,14 +314,31 @@ class AnkiDroidHelper(private val context: Context) {
     }
 
     /**
-     * How many times AnkiDroid says the card has been answered, to tell that a grade went in;
-     * null when it can't say (versions before AnkiDroid gave this column, or not reachable).
+     * The card's scheduling as AnkiDroid has it (its count of answers, type, queue, due date,
+     * interval, steps left and deck), to tell that a grade went in: every grade changes some
+     * of it. Null when AnkiDroid can't say (versions before it gave these, or not reachable).
      */
-    fun cardReps(noteId: Long, cardOrd: Int): Int? = try {
-        contentResolver.query(Uri.parse(String.format(CARD_URI_TEMPLATE, noteId, cardOrd)), arrayOf(CARD_REPS), null, null, null)
-            ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getInt(0) else null }
+    fun cardState(noteId: Long, cardOrd: Int): List<String?>? =
+        cardColumns(noteId, cardOrd, CARD_STATE) ?: cardColumns(noteId, cardOrd, CARD_STATE_BASIC)
+
+    private fun cardColumns(noteId: Long, cardOrd: Int, columns: Array<String>): List<String?>? = try {
+        contentResolver.query(Uri.parse(String.format(CARD_URI_TEMPLATE, noteId, cardOrd)), columns, null, null, null)
+            ?.use { c -> if (c.moveToFirst()) columns.indices.map { if (c.isNull(it)) null else c.getString(it) } else null }
     } catch (e: Exception) {
         null
+    }
+
+    /** The card's count of answers, from [cardState]; null when AnkiDroid can't say. */
+    fun cardReps(noteId: Long, cardOrd: Int): Int? = cardState(noteId, cardOrd)?.firstOrNull()?.toIntOrNull()
+
+    /**
+     * Whether AnkiDroid's collection can be read right now. A grade that fails while it can't
+     * (AnkiDroid syncing, say) says nothing about that grade: it isn't counted against it.
+     */
+    fun collectionReadable(): Boolean = try {
+        contentResolver.query(DECK_CONTENT_ALL_URI, arrayOf(DECK_ID), null, null, null)?.use { it.count > 0 } ?: false
+    } catch (e: Exception) {
+        false
     }
 
     /**

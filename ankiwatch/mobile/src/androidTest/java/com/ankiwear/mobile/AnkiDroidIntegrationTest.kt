@@ -463,7 +463,10 @@ class AnkiDroidIntegrationTest {
         val cards = helper.getScheduledCards(deck.id, limit = 10)
         assertEquals(4, cards.size)
         val repsBefore = cards.map { helper.cardReps(it.noteId, it.cardOrd) }
-        Log.i(TAG, "reps before: $repsBefore (null: this AnkiDroid doesn't give them)")
+        Log.i(TAG, "reps before: $repsBefore, state: ${helper.cardState(cards[0].noteId, cards[0].cardOrd)}")
+        // The check that a grade went in needs AnkiDroid's card state: this AnkiDroid must give
+        // it in full, or the check would quietly never run.
+        assertEquals(8, helper.cardState(cards[0].noteId, cards[0].cardOrd)?.size)
 
         // Good, Easy, Again, Hard on four new cards, and two grades for a card that isn't there
         // (a note deleted on the phone, say), between them.
@@ -499,6 +502,45 @@ class AnkiDroidIntegrationTest {
         assertEquals(0, third.waiting)
         assertTrue("left behind: ${queue.items.size}", queue.items.isEmpty())
         assertTrue(ExchangeLog(context).gradeLines().first().contains("refused by AnkiDroid"))
+    }
+
+    /**
+     * Random queues of grades (any card, any grade, in any order of arrival), with grades for
+     * cards that aren't there and the watch now and then not reachable to be told: run after
+     * run, every grade goes into AnkiDroid exactly once (each card's count of answers goes up
+     * by exactly the grades it was given), and the queue empties.
+     */
+    @Test
+    fun randomGradeQueuesGoInExactlyOnce() {
+        val rnd = Random(77)
+        val deck = deckWith("AnkiWatch grade stress ${System.nanoTime()}", (1..8).map { "g$it {{c1::x$it}} {{c2::y$it}}" })
+        helper.setSelectedDeck(deck.id)
+        val cards = helper.getScheduledCards(deck.id, limit = 50).map { it.noteId to it.cardOrd }
+        assertEquals(16, cards.size)
+        val before = cards.associateWith { helper.cardReps(it.first, it.second)!! }
+        val given = HashMap<Pair<Long, Int>, Int>()
+        val items = ArrayList<QueuedAnswer>()
+        var seq = 0L
+        repeat(60) {
+            if (rnd.nextInt(8) == 0) {
+                items += queued(Long.MAX_VALUE - rnd.nextInt(3), 0, 3, deck.id, ++seq) // a deleted note's card
+            } else {
+                val card = cards[rnd.nextInt(cards.size)]
+                items += queued(card.first, card.second, 1 + rnd.nextInt(4), deck.id, ++seq)
+                given.merge(card, 1, Int::plus)
+            }
+        }
+        val queue = FakeQueue(items.shuffled(rnd))
+        var runs = 0
+        while (queue.items.isNotEmpty()) {
+            queue.failAcks = rnd.nextInt(4) == 0
+            runBlocking { AnswerSync(helper, queue, AnswerDedupeStore(context), ExchangeLog(context)).run() }
+            assertTrue("the queue never empties: ${queue.items.size} left", ++runs < 30)
+        }
+        Log.i(TAG, "grade stress: ${items.size} grades, ${given.values.sum()} real, emptied in $runs runs")
+        for ((card, n) in given) {
+            assertEquals("card $card: answers", before.getValue(card) + n, helper.cardReps(card.first, card.second))
+        }
     }
 
     @Test

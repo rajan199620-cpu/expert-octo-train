@@ -265,6 +265,11 @@ class DataLayerClient(
 
         /** A batch of pictures asked for that never came is asked for again after this. */
         const val TOPUP_WAIT_MS = 4 * 60_000L
+
+        private const val KEY_HOLDER = "holder"
+
+        /** Clients in this process holding an answer: theirs isn't a leftover to recover. */
+        private val HOLDERS: MutableSet<String> = ConcurrentHashMap.newKeySet()
     }
 
     fun register() {
@@ -283,11 +288,16 @@ class DataLayerClient(
         }
     }
 
+    /** This client, as the holder of an answer kept in [heldFile]. */
+    private val holder = UUID.randomUUID().toString()
+
     /** Writes the held answer to [heldFile], whole or not at all. */
     private fun keepHeld(answer: HeldAnswer) {
         val file = heldFile ?: return
+        HOLDERS.add(holder)
         try {
             val bytes = DataMap().apply {
+                putString(KEY_HOLDER, holder)
                 putLong(KEY_NOTE_ID, answer.noteId)
                 putInt(KEY_CARD_ORD, answer.cardOrd)
                 putInt(KEY_EASE, answer.ease)
@@ -323,6 +333,9 @@ class DataLayerClient(
                 file.delete()
                 return
             }
+            // Held by another client still running here (the screen made afresh): that one
+            // sends it when its hold runs out. Sent from here too, it would count twice.
+            if (map.getString(KEY_HOLDER) in HOLDERS) return
             val sent = sendAnswer(
                 map.getLong(KEY_NOTE_ID), map.getInt(KEY_CARD_ORD), map.getInt(KEY_EASE, -1),
                 map.getLong(KEY_TIME_TAKEN), map.getLong(KEY_DECK_ID), offline = true
@@ -695,6 +708,7 @@ class DataLayerClient(
         holdJob?.cancel()
         holdJob = null
         heldFile?.delete()
+        HOLDERS.remove(holder)
         _heldAnswer.value.also { _heldAnswer.value = null }
     }
 
@@ -711,6 +725,7 @@ class DataLayerClient(
         val quiet = held.offline || noReply
         // Off the disk only once it's in the Data Layer, which delivers it from then on.
         if (sendAnswer(held.noteId, held.cardOrd, held.ease, held.timeTakenMs, held.deckId, offline = quiet)) heldFile?.delete()
+        HOLDERS.remove(holder)
         return !quiet
     }
 

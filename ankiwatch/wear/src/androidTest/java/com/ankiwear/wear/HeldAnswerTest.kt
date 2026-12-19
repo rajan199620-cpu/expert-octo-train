@@ -164,6 +164,22 @@ class HeldAnswerTest {
             third.flushHeldAnswer()
             assertFalse(file.isFile)
             assertEquals(setOf(21L to true, 23L to true), sent().toSet())
+
+            // Held by a client still running (the screen made afresh meanwhile): left to it,
+            // so it goes out once, not twice.
+            val live = DataLayerClient(context, holdMs = 60_000, heldFile = file)
+            live.holdAnswer(answer(24, offline = true))
+            val fresh = DataLayerClient(context, heldFile = file)
+            try {
+                fresh.register()
+                delay(1_000)
+                assertEquals(0, sent().count { it.first == 24L })
+            } finally {
+                fresh.unregister()
+            }
+            live.flushHeldAnswer()
+            assertEquals(1, sent().count { it.first == 24L })
+            assertFalse(file.isFile)
         }
     }
 

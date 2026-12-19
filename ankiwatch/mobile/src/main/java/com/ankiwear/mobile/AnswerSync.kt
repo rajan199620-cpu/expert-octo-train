@@ -81,16 +81,18 @@ class AnswerApplier(
 
     /**
      * Grades the card, and checks it went in: AnkiDroid reports success even when its
-     * scheduler failed to record a grade, so the card's count of answers must have gone up.
-     * (Where AnkiDroid doesn't give that count, its word is taken.)
+     * scheduler failed to record a grade, so the card's scheduling must have changed. (Where
+     * AnkiDroid doesn't say, its word is taken.)
      */
     private suspend fun grade(a: WatchAnswer): Boolean {
         if (a.deckId != 0L && preparedDeck != a.deckId) prepare(a.deckId)
-        val before = anki.cardReps(a.noteId, a.cardOrd)
+        val before = anki.cardState(a.noteId, a.cardOrd)
         fun wentIn(): Boolean {
             before ?: return true
-            val after = anki.cardReps(a.noteId, a.cardOrd) ?: return true
-            return after > before
+            val after = anki.cardState(a.noteId, a.cardOrd) ?: return true
+            // Only what both readings have (one may have come from the shorter column set).
+            val n = minOf(before.size, after.size)
+            return after.take(n) != before.take(n)
         }
         if (anki.answerCard(a.noteId, a.cardOrd, a.ease, a.timeTaken) && wentIn()) return true
         if (a.deckId == 0L) return false
@@ -244,6 +246,12 @@ class AnswerSync(
                     AnswerApplier.Result.NOT_APPLIED -> notApplied++
                     AnswerApplier.Result.MALFORMED -> malformed++
                     AnswerApplier.Result.FAILED -> {
+                        // AnkiDroid not working at all (syncing, closed): nothing is counted or
+                        // given up; this and the rest stay queued for the next run.
+                        if (!anki.collectionReadable()) {
+                            stopped = "AnkiDroid isn't answering right now"
+                            break
+                        }
                         val tries = answer.uuid?.let { processed.recordFailure(it) } ?: MAX_TRIES
                         if (tries < MAX_TRIES) {
                             // Stays queued (not acknowledged, not deleted): tried again next run.
