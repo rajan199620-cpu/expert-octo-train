@@ -551,10 +551,10 @@ class AnkiDroidIntegrationTest {
      */
     @Test
     fun gradesGoInWhicheverCardAnkiDroidWouldShowNext() {
-        val deck = deckWith("AnkiWatch out of order ${System.nanoTime()}", (1..12).map { "q$it {{c1::x$it}} {{c2::y$it}}" })
+        val deck = deckWith("AnkiWatch out of order ${System.nanoTime()}", (1..9).map { "q$it {{c1::x$it}} {{c2::y$it}}" }) // within 20 new a day
         helper.setSelectedDeck(deck.id)
         val order = helper.getScheduledCards(deck.id, limit = 30)
-        assertEquals(24, order.size)
+        assertEquals(18, order.size)
 
         // AnkiDroid on its own, for the record: a card off the top, with a queue built.
         val last = order.last()
