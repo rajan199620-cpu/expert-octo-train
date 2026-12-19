@@ -564,6 +564,18 @@ class AnkiDroidIntegrationTest {
         }
         Log.i(TAG, "grade stress: ${items.size} grades, ${given.values.sum()} real, emptied in $runs runs")
         probeNewCardGrades("after")
+        // Out of AnkiDroid's order: from the back of the queue, each kind of grade.
+        val back = deckWith("AnkiWatch probe back ${System.nanoTime()}", (1..12).map { "q$it {{c1::x$it}}" })
+        val queueOrder = helper.getScheduledCards(back.id, limit = 20)
+        helper.setSelectedDeck(back.id)
+        queueOrder.reversed().forEachIndexed { i, c ->
+            val ease = listOf(2, 3, 1, 4)[i % 4]
+            val top = helper.getScheduledCards(back.id, limit = 1).firstOrNull()
+            val before = helper.cardState(c.noteId, c.cardOrd)
+            helper.answerCard(c.noteId, c.cardOrd, ease, 4_000)
+            val after = helper.cardState(c.noteId, c.cardOrd)
+            Log.i(TAG, "probe back #$i ease=$ease top=${top?.noteId == c.noteId} went in=${before != after}")
+        }
         for ((card, n) in given) {
             assertEquals("card $card: answers", before.getValue(card) + n, helper.cardReps(card.first, card.second))
         }
