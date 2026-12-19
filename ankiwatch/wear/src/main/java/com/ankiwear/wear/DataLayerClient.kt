@@ -320,7 +320,7 @@ class DataLayerClient(
      */
     private suspend fun takeMedia(item: DataItem, askForMore: Boolean = true) {
         val map = DataMapItem.fromDataItem(item).dataMap
-        val names = map.getStringArray(Wire.KEY_MEDIA_NAMES).orEmpty()
+        val names: Array<String> = map.getStringArray(Wire.KEY_MEDIA_NAMES) ?: arrayOf()
         // A batch is several megabytes over Bluetooth: more time than a cards reply gets.
         val saved = if (names.isEmpty()) 0 else saveMedia(map, names, TOPUP_TIMEOUT_MS)
         val missing = map.getStringArray(Wire.KEY_MEDIA_MISSING).orEmpty()
