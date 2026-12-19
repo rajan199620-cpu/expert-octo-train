@@ -32,6 +32,8 @@ class AnkiDroidHelper(private val context: Context) {
 
     companion object {
         private const val TAG = "AnkiDroidHelper"
+        /** Anki's Default deck: every collection has it, even when it is hidden. */
+        private const val DEFAULT_DECK = 1L
         const val ANKIDROID_PACKAGE = "com.ichi2.anki"
         const val READ_WRITE_PERMISSION = "com.ichi2.anki.permission.READ_WRITE_DATABASE"
 
@@ -459,21 +461,8 @@ class AnkiDroidHelper(private val context: Context) {
     }
 
     /**
-     * Explicitly sets the selected deck in AnkiDroid by UPDATING the selected_deck URI.
-     *
-     * This is the critical operation that mirrors what AnkiDroid's UI does when the
-     * user taps a deck to start reviewing. It triggers AnkiDroid's:
-     *   1. Deck selection in the collection (col.decks.select)
-     *   2. Scheduler reset (col.reset) — this is what makes the scheduler ready to
-     *      serve and ANSWER cards for this deck
-     *
-     * Without this, the scheduler may not be properly initialized for the deck and
-     * answerCard returns 0 rows. Doing a card on AnkiDroid's UI works around this
-     * by triggering the same internal state — that's why users see the bug disappear
-     * after a single card answered on the phone.
-     *
-     * The old `selectDeck` (which QUERIED the deck URI) did NOT do this — queries
-     * are read-only and don't change AnkiDroid's review state.
+     * Chooses the deck in AnkiDroid, as tapping it in the deck list does. When that changes
+     * the chosen deck, AnkiDroid drops the review queue it had built (see [dropReviewQueue]).
      */
     fun setSelectedDeck(deckId: Long): Boolean {
         return try {
@@ -488,44 +477,32 @@ class AnkiDroidHelper(private val context: Context) {
     }
 
     /**
-     * "Warms up" AnkiDroid's scheduler by querying the schedule for the given deck.
+     * Leaves AnkiDroid on [deckId] with no review queue built, so that any of its cards can
+     * be graded.
      *
-     * AnkiDroid's ContentProvider maintains an internal review session that must be
-     * initialized before answerCard (an `update` call) will succeed. The session is
-     * created lazily when the schedule query cursor is actually READ (not just opened).
-     * If AnkiDroid's process was killed between our previous query and the user's
-     * answer (common during watch screen-off), the session is gone and answerCard
-     * returns 0 rows.
-     *
-     * This method queries with limit=1 and READS the cursor to force full initialization.
-     *
-     * @return the noteId of the card that was loaded as "current", or null if nothing loaded.
+     * While AnkiDroid has a review queue built (its reviewer, or any read of the schedule,
+     * builds one), its scheduler refuses to grade a new or review card that isn't the one at
+     * the top ("not at top of queue"), and the provider still reports the grade as done.
+     * Grades given offline, or on a card AnkiDroid would have shown later, were lost that
+     * way. Choosing another deck and then this one makes AnkiDroid drop its queue; grading
+     * never builds a new one. Nothing about the collection changes but the chosen deck.
      */
-    fun warmUpScheduler(deckId: Long): Long? {
-        try {
-            val cursor = contentResolver.query(
-                REVIEW_INFO_URI,
-                null,
-                "limit=?, deckID=?",
-                arrayOf("1", deckId.toString()),
-                null
-            )
-            var loadedNoteId: Long? = null
-            cursor?.use {
-                if (it.moveToFirst()) {
-                    loadedNoteId = it.getLong(it.getColumnIndexOrThrow(NOTE_ID))
-                    // Read additional columns to ensure full cursor materialization
-                    val cardOrd = it.getInt(it.getColumnIndexOrThrow(CARD_ORD))
-                    Log.d(TAG, "Scheduler warmed for deck=$deckId: noteId=$loadedNoteId cardOrd=$cardOrd")
-                } else {
-                    Log.w(TAG, "Scheduler warmup for deck=$deckId returned empty cursor")
-                }
-            }
-            return loadedNoteId
-        } catch (e: Exception) {
-            Log.e(TAG, "Error warming up scheduler for deckId=$deckId", e)
-            return null
+    fun dropReviewQueue(deckId: Long): Boolean {
+        val away = if (deckId != DEFAULT_DECK) DEFAULT_DECK else otherDeck(deckId)
+        val left = away != null && (setSelectedDeck(away) || otherDeck(deckId)?.let { setSelectedDeck(it) } == true)
+        val back = setSelectedDeck(deckId)
+        if (!left) Log.w(TAG, "No other deck to choose: AnkiDroid's review queue for deck $deckId may stay")
+        return back
+    }
+
+    private fun otherDeck(deckId: Long): Long? = try {
+        contentResolver.query(DECK_CONTENT_ALL_URI, arrayOf(DECK_ID), null, null, null)?.use { c ->
+            var found: Long? = null
+            while (found == null && c.moveToNext()) c.getLong(0).takeIf { it != deckId && it != DEFAULT_DECK }?.let { found = it }
+            found
         }
+    } catch (e: Exception) {
+        null
     }
 
     /**

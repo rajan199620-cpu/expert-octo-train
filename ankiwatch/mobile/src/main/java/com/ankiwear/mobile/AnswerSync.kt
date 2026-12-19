@@ -97,24 +97,27 @@ class AnswerApplier(
             return changed
         }
         if (anki.answerCard(a.noteId, a.cardOrd, a.ease, a.timeTaken) && wentIn()) return true
-        if (a.deckId == 0L) return false
-        // Cold start: AnkiDroid's scheduler wasn't ready for this deck yet. Set it up again.
-        // Tried again only when the grade certainly didn't go in, so it can't count twice.
+        // AnkiDroid refused it: a review queue was built again meanwhile (AnkiDroid's own
+        // reviewer, or a read of the schedule) and this card isn't at its top. Refusing threw
+        // that queue away, so trying again at once goes in; failing that, the queue is dropped
+        // on purpose. Tried again only when the grade certainly didn't go in: never twice.
         for (attempt in 2..3) {
-            delay(100L * attempt)
-            prepare(a.deckId)
-            // The last try may have gone in after all (AnkiDroid was slow to say): not twice.
+            if (attempt == 3) {
+                delay(300)
+                if (a.deckId != 0L) prepare(a.deckId)
+            }
             if (before != null && wentIn()) return true
             if (anki.answerCard(a.noteId, a.cardOrd, a.ease, a.timeTaken) && wentIn()) return true
         }
         return false
     }
 
-    /** Selects the deck and reads one card, as AnkiDroid's reviewer would before answering. */
-    private suspend fun prepare(deckId: Long) {
-        anki.setSelectedDeck(deckId)
-        delay(50)
-        anki.warmUpScheduler(deckId)
+    /**
+     * Chooses the deck and leaves AnkiDroid with no review queue built, so any of its cards
+     * can be graded, not only the one AnkiDroid would show next.
+     */
+    private fun prepare(deckId: Long) {
+        anki.dropReviewQueue(deckId)
         preparedDeck = deckId
     }
 

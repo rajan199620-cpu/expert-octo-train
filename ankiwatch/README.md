@@ -46,6 +46,14 @@ closing it) before it goes out no longer loses it: it goes out the next time Ank
 AnkiWatch Phone lists how each batch of grades went under **Grades from the watch**
 (*48 offline grades → applied 48 (3 buried: back tomorrow)*).
 
+Why new cards' grades went missing before: while AnkiDroid has its review queue built (its
+own reviewer, or any read of the schedule, builds one), it refuses to grade any new or review
+card except the one it would show next, and still tells other apps the grade went in. Offline
+grades arrive in a different order (reviews fall due overnight and go ahead of new cards), so
+they were refused, and retrying didn't help because each retry read the schedule again.
+The phone now makes AnkiDroid drop its queue before applying grades (it picks another deck,
+then the grade's deck again), and tries a refused grade again straight away.
+
 ## Images
 
 AnkiDroid keeps its images where no other app may read them (Android/data on a Play Store
@@ -353,7 +361,10 @@ Never commit the keystore; this repository is public.
   that comes back shows the times AnkiDroid shows for it then; duplicated,
   out-of-order and unreadable grades; 200 offline grades from ten decks in one go; every
   grade the phone is done with acknowledged to the watch before it is deleted, and none it
-  isn't; grades kept queued, and not applied twice, while the watch can't be told.
+  isn't; grades kept queued, and not applied twice, while the watch can't be told; every
+  card of a deck graded from the back of AnkiDroid's queue, with AnkiDroid reading its next
+  card in between, goes in exactly once; 60 random grades (some for deleted cards) over
+  two-cloze notes, delivered shuffled with failing acks, go in exactly once each.
 - The downloadable APKs themselves: on a phone emulator the watch APK must be refused and
   the phone APK must install and keep running; on the Wear OS emulator the watch APK must.
   The install scripts are run against a fake adb (watch, phone, wrong address, a watch on

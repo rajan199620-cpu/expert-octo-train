@@ -510,33 +510,8 @@ class AnkiDroidIntegrationTest {
      * run, every grade goes into AnkiDroid exactly once (each card's count of answers goes up
      * by exactly the grades it was given), and the queue empties.
      */
-    /**
-     * Diagnosis, logged: does a grade of each kind go into a brand-new card right away, after
-     * a pause, after the deck is selected? (Hard on new cards was seen not to, at times.)
-     */
-    private fun probeNewCardGrades(label: String) {
-        val deck = deckWith("AnkiWatch probe $label ${System.nanoTime()}", (1..8).map { "p$it {{c1::x$it}}" })
-        val cards = helper.getScheduledCards(deck.id, limit = 20)
-        Log.i(TAG, "probe $label: steps ${helper.getDeckSteps()[deck.id]}, ${cards.size} cards")
-        cards.forEachIndexed { i, c ->
-            when (i) {
-                2 -> SystemClock.sleep(3_000)
-                4 -> {
-                    helper.setSelectedDeck(deck.id)
-                    helper.getScheduledCards(deck.id, limit = 1)
-                }
-            }
-            val ease = listOf(2, 3, 2, 1, 2, 4, 2, 2)[i % 8]
-            val before = helper.cardState(c.noteId, c.cardOrd)
-            val rows = helper.answerCard(c.noteId, c.cardOrd, ease, 4_000)
-            val after = helper.cardState(c.noteId, c.cardOrd)
-            Log.i(TAG, "probe $label #$i ease=$ease rows=$rows went in=${before != after}: $before -> $after")
-        }
-    }
-
     @Test
     fun randomGradeQueuesGoInExactlyOnce() {
-        probeNewCardGrades("before")
         val rnd = Random(77)
         val deck = deckWith("AnkiWatch grade stress ${System.nanoTime()}", (1..8).map { "g$it {{c1::x$it}} {{c2::y$it}}" })
         helper.setSelectedDeck(deck.id)
@@ -563,21 +538,43 @@ class AnkiDroidIntegrationTest {
             assertTrue("the queue never empties: ${queue.items.size} left", ++runs < 30)
         }
         Log.i(TAG, "grade stress: ${items.size} grades, ${given.values.sum()} real, emptied in $runs runs")
-        probeNewCardGrades("after")
-        // Out of AnkiDroid's order: from the back of the queue, each kind of grade.
-        val back = deckWith("AnkiWatch probe back ${System.nanoTime()}", (1..12).map { "q$it {{c1::x$it}}" })
-        val queueOrder = helper.getScheduledCards(back.id, limit = 20)
-        helper.setSelectedDeck(back.id)
-        queueOrder.reversed().forEachIndexed { i, c ->
-            val ease = listOf(2, 3, 1, 4)[i % 4]
-            val top = helper.getScheduledCards(back.id, limit = 1).firstOrNull()
-            val before = helper.cardState(c.noteId, c.cardOrd)
-            helper.answerCard(c.noteId, c.cardOrd, ease, 4_000)
-            val after = helper.cardState(c.noteId, c.cardOrd)
-            Log.i(TAG, "probe back #$i ease=$ease top=${top?.noteId == c.noteId} went in=${before != after}")
-        }
         for ((card, n) in given) {
             assertEquals("card $card: answers", before.getValue(card) + n, helper.cardReps(card.first, card.second))
+        }
+    }
+
+    /**
+     * While AnkiDroid has a review queue built (its reviewer, or any read of the schedule,
+     * builds one), it refuses to grade any new or review card but the one at the top, and
+     * says the grade went in. Grades given offline arrive in another order: every one must
+     * still go in, with AnkiDroid reading its next card in between, as its reviewer would.
+     */
+    @Test
+    fun gradesGoInWhicheverCardAnkiDroidWouldShowNext() {
+        val deck = deckWith("AnkiWatch out of order ${System.nanoTime()}", (1..12).map { "q$it {{c1::x$it}} {{c2::y$it}}" })
+        helper.setSelectedDeck(deck.id)
+        val order = helper.getScheduledCards(deck.id, limit = 30)
+        assertEquals(24, order.size)
+
+        // AnkiDroid on its own, for the record: a card off the top, with a queue built.
+        val last = order.last()
+        val untouched = helper.cardState(last.noteId, last.cardOrd)
+        helper.getScheduledCards(deck.id, limit = 1)
+        val said = helper.answerCard(last.noteId, last.cardOrd, 3, 4_000)
+        val tookIt = helper.cardState(last.noteId, last.cardOrd) != untouched
+        Log.i(TAG, "AnkiDroid alone, a card off the top of its queue: says $said, took it $tookIt")
+
+        val reps = order.associate { (it.noteId to it.cardOrd) to helper.cardReps(it.noteId, it.cardOrd)!! }
+        val applier = AnswerApplier(helper, AnswerDedupeStore(context))
+        runBlocking {
+            order.reversed().forEachIndexed { i, c ->
+                if (i % 2 == 1) helper.getScheduledCards(deck.id, limit = 1) // AnkiDroid's reviewer reads its next card
+                val answer = WatchAnswer(UUID.randomUUID().toString(), c.noteId, c.cardOrd, listOf(2, 3, 1, 4)[i % 4], 4_000, deck.id)
+                assertEquals("grade #$i", AnswerApplier.Result.APPLIED, applier.apply(answer))
+            }
+        }
+        for (c in order) {
+            assertEquals("card ${c.noteId}/${c.cardOrd}", reps.getValue(c.noteId to c.cardOrd) + 1, helper.cardReps(c.noteId, c.cardOrd))
         }
     }
 
