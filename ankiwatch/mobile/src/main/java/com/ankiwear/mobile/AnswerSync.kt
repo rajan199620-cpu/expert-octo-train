@@ -52,7 +52,11 @@ class AnswerApplier(
     private val anki: AnkiDroidHelper,
     private val processed: AnswerDedupeStore
 ) {
-    enum class Result { APPLIED, DUPLICATE, NOT_APPLIED, MALFORMED }
+    /**
+     * NOT_APPLIED: a Bury AnkiDroid couldn't do (the card is gone). FAILED: a grade AnkiDroid
+     * didn't take, or took without the card changing; it stays queued and is tried again.
+     */
+    enum class Result { APPLIED, DUPLICATE, NOT_APPLIED, MALFORMED, FAILED }
 
     // Deck setup is redone only when the deck changes or an answer doesn't go through, so a
     // batch of hundreds doesn't pay for it every time.
@@ -68,22 +72,36 @@ class AnswerApplier(
             grade(answer)
         }
         if (!ok) {
-            Log.w(TAG, "Not applied (card gone or not accepted): note=${answer.noteId} ord=${answer.cardOrd} ease=${answer.ease}")
-            return Result.NOT_APPLIED
+            Log.w(TAG, "Not applied: note=${answer.noteId} ord=${answer.cardOrd} ease=${answer.ease}")
+            return if (answer.ease == Wire.EASE_BURY) Result.NOT_APPLIED else Result.FAILED
         }
         uuid?.let { processed.markProcessed(it) }
         return Result.APPLIED
     }
 
+    /**
+     * Grades the card, and checks it went in: AnkiDroid reports success even when its
+     * scheduler failed to record a grade, so the card's count of answers must have gone up.
+     * (Where AnkiDroid doesn't give that count, its word is taken.)
+     */
     private suspend fun grade(a: WatchAnswer): Boolean {
         if (a.deckId != 0L && preparedDeck != a.deckId) prepare(a.deckId)
-        if (anki.answerCard(a.noteId, a.cardOrd, a.ease, a.timeTaken)) return true
+        val before = anki.cardReps(a.noteId, a.cardOrd)
+        fun wentIn(): Boolean {
+            before ?: return true
+            val after = anki.cardReps(a.noteId, a.cardOrd) ?: return true
+            return after > before
+        }
+        if (anki.answerCard(a.noteId, a.cardOrd, a.ease, a.timeTaken) && wentIn()) return true
         if (a.deckId == 0L) return false
         // Cold start: AnkiDroid's scheduler wasn't ready for this deck yet. Set it up again.
+        // Tried again only when the grade certainly didn't go in, so it can't count twice.
         for (attempt in 2..3) {
             delay(100L * attempt)
             prepare(a.deckId)
-            if (anki.answerCard(a.noteId, a.cardOrd, a.ease, a.timeTaken)) return true
+            // The last try may have gone in after all (AnkiDroid was slow to say): not twice.
+            if (before != null && wentIn()) return true
+            if (anki.answerCard(a.noteId, a.cardOrd, a.ease, a.timeTaken) && wentIn()) return true
         }
         return false
     }
@@ -129,13 +147,21 @@ class AnswerSync(
         /** The last answer, when it was given live: the watch is waiting for the next card. */
         val replyTo: WatchAnswer?,
         /** Put into AnkiDroid but left queued, as the watch couldn't be told: acked next run. */
-        val unconfirmed: Int = 0
+        val unconfirmed: Int = 0,
+        /** Of [applied], Buries: those cards come back tomorrow, unchanged. */
+        val buried: Int = 0,
+        /** Grades AnkiDroid didn't take, kept queued to be tried again (with those after them for the same card). */
+        val waiting: Int = 0,
+        /** Grades AnkiDroid refused [MAX_TRIES] runs running: given up on. */
+        val refused: Int = 0
     ) {
         val outcome: String
             get() = buildList {
-                add("applied $applied")
+                add("applied $applied" + if (buried > 0) " ($buried buried: back tomorrow)" else "")
                 if (duplicates > 0) add("$duplicates already in")
                 if (notApplied > 0) add("$notApplied not accepted (card gone?)")
+                if (waiting > 0) add("$waiting not taken by AnkiDroid yet: tried again next time")
+                if (refused > 0) add("$refused refused by AnkiDroid $MAX_TRIES times: given up")
                 if (malformed > 0) add("$malformed unreadable")
                 if (unconfirmed > 0) add("$unconfirmed not yet confirmed to the watch")
                 stopped?.let { add("stopped: $it; ${total - applied - duplicates - notApplied - malformed} still queued") }
@@ -178,12 +204,30 @@ class AnswerSync(
         var stopped: String? = null
         var done = 0
         var unconfirmed = 0
+        var buried = 0
+        var waiting = 0
+        var refused = 0
+        // A card whose grade AnkiDroid didn't take: its later grades wait too, as each one
+        // follows from the one before. Other cards go on.
+        val held = HashSet<Pair<Long, Int>>()
+        // A card whose grade was given up on: its later grades can't go in either.
+        val givenUp = HashSet<Pair<Long, Int>>()
         // In batches, each acknowledged to the watch before its items are deleted here. The
         // watch may hear of a deletion late or never, and would then show the grade as
         // waiting for good: so no item goes before the watch has been told.
         for (batch in ordered.chunked(BATCH)) {
             val handled = ArrayList<Uri>()
             for ((uri, answer) in batch) {
+                val card = answer.noteId to answer.cardOrd
+                if (card in held) {
+                    waiting++
+                    continue
+                }
+                if (card in givenUp) {
+                    refused++
+                    handled += uri
+                    continue
+                }
                 val result = try {
                     applier.apply(answer)
                 } catch (e: Exception) {
@@ -192,10 +236,25 @@ class AnswerSync(
                     break
                 }
                 when (result) {
-                    AnswerApplier.Result.APPLIED -> applied++
+                    AnswerApplier.Result.APPLIED -> {
+                        applied++
+                        if (answer.ease == Wire.EASE_BURY) buried++
+                    }
                     AnswerApplier.Result.DUPLICATE -> duplicates++
                     AnswerApplier.Result.NOT_APPLIED -> notApplied++
                     AnswerApplier.Result.MALFORMED -> malformed++
+                    AnswerApplier.Result.FAILED -> {
+                        val tries = answer.uuid?.let { processed.recordFailure(it) } ?: MAX_TRIES
+                        if (tries < MAX_TRIES) {
+                            // Stays queued (not acknowledged, not deleted): tried again next run.
+                            held += card
+                            waiting++
+                            continue
+                        }
+                        Log.e(TAG, "AnkiDroid refused a grade $tries times; giving up: note=${answer.noteId} ord=${answer.cardOrd}")
+                        givenUp += card
+                        refused++
+                    }
                 }
                 handled += uri
             }
@@ -224,9 +283,15 @@ class AnswerSync(
             notApplied = notApplied,
             malformed = malformed,
             stopped = stopped,
-            replyTo = last?.takeIf { stopped == null && done == answers.size && !it.offline && Wire.isAnswerEase(it.ease) },
-            unconfirmed = unconfirmed
+            // A live answer gets the next cards even when a grade waits: the watch is waiting,
+            // and a card whose grade didn't go in simply comes again.
+            replyTo = last?.takeIf { stopped == null && done + waiting == answers.size && !it.offline && Wire.isAnswerEase(it.ease) },
+            unconfirmed = unconfirmed,
+            buried = buried,
+            waiting = waiting,
+            refused = refused
         )
+        exchangeLog.grades(report)
         if (log) exchangeLog.outcome(report.outcome)
         Log.d(TAG, "Applied ${answers.size} queued answers: ${report.outcome}")
         report
@@ -254,6 +319,9 @@ class AnswerSync(
 
         /** Answers applied per ack: well inside the dedupe store, should the app die mid-batch. */
         private const val BATCH = 100
+
+        /** Runs in which AnkiDroid may refuse a grade before it is given up on. */
+        const val MAX_TRIES = 3
     }
 }
 

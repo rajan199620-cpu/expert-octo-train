@@ -45,6 +45,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
+import java.io.File
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -62,7 +63,12 @@ class DataLayerClient(
     /** Stands in for the phone in tests: gets each message, says whether it was sent. */
     private val sendToPhone: (suspend (path: String, data: ByteArray) -> Boolean)? = null,
     /** Where images that arrive with cards are kept; null drops them (tests). */
-    private val images: ImageStore? = null
+    private val images: ImageStore? = null,
+    /**
+     * Where the held answer is also kept, so a grade isn't lost when the app is closed before
+     * it goes out: the card is already done on the watch. The app's own client; tests pass none.
+     */
+    private val heldFile: File? = null
 ) : DataClient.OnDataChangedListener,
     MessageClient.OnMessageReceivedListener {
 
@@ -264,12 +270,67 @@ class DataLayerClient(
     fun register() {
         dataClient.addListener(this)
         messageClient.addListener(this)
-        // Listeners only hear of changes while registered: a download that came while the app
-        // was paused (a big one takes minutes, and the screen goes off meanwhile) is taken now.
-        if (offlineStore != null) ioScope.launch {
-            importArrivedPacks()
-            takeArrivedMedia()
-            requestMissingImages()
+        ioScope.launch {
+            // A grade held when the app was last closed goes out first, before any new one.
+            recoverHeldAnswer()
+            // Listeners only hear of changes while registered: a download that came while the
+            // app was paused (a big one takes minutes, the screen goes off meanwhile) is taken now.
+            if (offlineStore != null) {
+                importArrivedPacks()
+                takeArrivedMedia()
+                requestMissingImages()
+            }
+        }
+    }
+
+    /** Writes the held answer to [heldFile], whole or not at all. */
+    private fun keepHeld(answer: HeldAnswer) {
+        val file = heldFile ?: return
+        try {
+            val bytes = DataMap().apply {
+                putLong(KEY_NOTE_ID, answer.noteId)
+                putInt(KEY_CARD_ORD, answer.cardOrd)
+                putInt(KEY_EASE, answer.ease)
+                putLong(KEY_TIME_TAKEN, answer.timeTakenMs)
+                putLong(KEY_DECK_ID, answer.deckId)
+            }.toByteArray()
+            file.parentFile?.mkdirs()
+            val temp = File(file.parentFile, file.name + ".tmp")
+            temp.writeBytes(bytes)
+            if (!temp.renameTo(file)) {
+                file.delete()
+                if (!temp.renameTo(file)) temp.delete()
+            }
+        } catch (e: IOException) {
+            Log.w(TAG, "Couldn't keep the held answer: ${e.message}")
+        }
+    }
+
+    /**
+     * Sends the answer that was held when the app was last closed (or killed) before it went
+     * out. Its card is already done on the watch; without this, AnkiDroid would never hear of
+     * it and the card would come back unchanged, a new card as new.
+     */
+    private suspend fun recoverHeldAnswer() {
+        val file = heldFile ?: return
+        holdLock.withLock {
+            // One held in this run of the app is this run's own, not a leftover.
+            if (_heldAnswer.value != null || !file.isFile) return
+            val map = try {
+                DataMap.fromByteArray(file.readBytes())
+            } catch (e: Exception) {
+                Log.w(TAG, "Dropping an unreadable held answer: ${e.message}")
+                file.delete()
+                return
+            }
+            val sent = sendAnswer(
+                map.getLong(KEY_NOTE_ID), map.getInt(KEY_CARD_ORD), map.getInt(KEY_EASE, -1),
+                map.getLong(KEY_TIME_TAKEN), map.getLong(KEY_DECK_ID), offline = true
+            )
+            if (sent) {
+                file.delete()
+                Log.i(TAG, "Sent an answer held when the app was last closed")
+            }
         }
     }
 
@@ -604,6 +665,7 @@ class DataLayerClient(
         holdJob = null
         val sentLive = sendHeld(noReply = false)
         _heldAnswer.value = answer
+        keepHeld(answer)
         holdJob = ioScope.launch {
             delay(holdMs)
             holdLock.withLock { if (_heldAnswer.value === answer) sendHeld(noReply = true) }
@@ -632,6 +694,7 @@ class DataLayerClient(
     suspend fun undoHeldAnswer(): HeldAnswer? = holdLock.withLock {
         holdJob?.cancel()
         holdJob = null
+        heldFile?.delete()
         _heldAnswer.value.also { _heldAnswer.value = null }
     }
 
@@ -646,7 +709,8 @@ class DataLayerClient(
         _heldAnswer.value = null
         // "Offline" here means only that the phone applies it without sending cards back.
         val quiet = held.offline || noReply
-        sendAnswer(held.noteId, held.cardOrd, held.ease, held.timeTakenMs, held.deckId, offline = quiet)
+        // Off the disk only once it's in the Data Layer, which delivers it from then on.
+        if (sendAnswer(held.noteId, held.cardOrd, held.ease, held.timeTakenMs, held.deckId, offline = quiet)) heldFile?.delete()
         return !quiet
     }
 
@@ -664,7 +728,7 @@ class DataLayerClient(
         deckId: Long,
         /** Given from an offline download: the phone applies it without sending cards back. */
         offline: Boolean = false
-    ) {
+    ): Boolean {
         val uuid = UUID.randomUUID().toString()
         val request = PutDataMapRequest.create("$PATH_ANSWER_PREFIX$uuid").apply {
             dataMap.putBoolean(Wire.KEY_OFFLINE, offline)
@@ -685,8 +749,11 @@ class DataLayerClient(
         } catch (e: Exception) {
             Log.e(TAG, "Error queueing answer", e)
             _errorMessage.value = "Couldn't queue your answer: ${e.message}"
+            refreshPendingGrades()
+            return false
         }
         refreshPendingGrades()
+        return true
     }
 
     /**

@@ -118,6 +118,55 @@ class HeldAnswerTest {
         }
     }
 
+    /**
+     * The app closed (or killed) while an answer was held: the card is done on the watch, so
+     * the grade goes out the next time the app starts, once; undone or sent, none is left.
+     */
+    @Test
+    fun anAnswerHeldWhenTheAppClosedGoesOutNextTime() {
+        runBlocking {
+            val file = java.io.File(context.cacheDir, "held-${System.nanoTime()}")
+            val first = DataLayerClient(context, holdMs = 60_000, heldFile = file)
+            first.holdAnswer(answer(21, offline = true))
+            assertTrue("not kept on disk", file.isFile)
+            assertEquals(emptyList<Pair<Long, Boolean>>(), sent())
+            // The app dies: its hold never runs out (taken back here only to stop it, the file
+            // put back as the dead app left it).
+            val left = file.readBytes()
+            first.undoHeldAnswer()
+            file.writeBytes(left)
+
+            val next = DataLayerClient(context, heldFile = file)
+            try {
+                next.register()
+                val until = System.currentTimeMillis() + 20_000
+                while (sent().none { it.first == 21L }) {
+                    assertTrue("the held answer never went out", System.currentTimeMillis() < until)
+                    delay(50)
+                }
+                assertEquals(listOf(21L to true), sent())
+                assertFalse(file.isFile)
+                // Opening again sends nothing more.
+                next.register()
+                delay(500)
+                assertEquals(listOf(21L to true), sent())
+            } finally {
+                next.unregister()
+                next.unregister()
+            }
+
+            // Undone, or sent as usual: nothing is left behind to send twice.
+            val third = DataLayerClient(context, holdMs = 60_000, heldFile = file)
+            third.holdAnswer(answer(22))
+            third.undoHeldAnswer()
+            assertFalse(file.isFile)
+            third.holdAnswer(answer(23, offline = true))
+            third.flushHeldAnswer()
+            assertFalse(file.isFile)
+            assertEquals(setOf(21L to true, 23L to true), sent().toSet())
+        }
+    }
+
     @Test
     fun theHoldRunsOutOnItsOwn() {
         runBlocking {

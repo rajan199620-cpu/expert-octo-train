@@ -34,6 +34,18 @@ double press of Home.
 If the bottom button doesn't grade, check that the same Customize keys screen has the Back
 key set to its default *Go back*.
 
+### Grades reaching AnkiDroid
+
+Every grade from the watch is checked to have gone into AnkiDroid: the phone reads the
+card's count of answers before and after (on AnkiDroid versions that give it), since
+AnkiDroid reports success even when its scheduler failed to record a grade. One that didn't go
+in stays queued and is tried again (only that card's later grades wait with it), and is given
+up on, with a message on the watch, after 3 runs (its card deleted, say). The latest grade,
+held back 30 s for Undo, is also kept on the watch's storage, so closing the app (or the watch
+closing it) before it goes out no longer loses it: it goes out the next time AnkiWatch opens.
+AnkiWatch Phone lists how each batch of grades went under **Grades from the watch**
+(*48 offline grades → applied 48 (3 buried: back tomorrow)*).
+
 ## Images
 
 AnkiDroid keeps its images where no other app may read them (Android/data on a Play Store

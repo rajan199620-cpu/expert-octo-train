@@ -70,6 +70,8 @@ class AnkiDroidHelper(private val context: Context) {
         // Pattern: content://com.ichi2.anki.flashcards/notes/{noteId}/cards/{cardOrd}
         private const val CARD_URI_TEMPLATE = "content://$AUTHORITY/notes/%d/cards/%d"
         private const val CARD_QUESTION = "question"
+        /** How many times a card has been answered: newer AnkiDroid versions give it. */
+        private const val CARD_REPS = "reps"
         private const val CARD_ANSWER = "answer"
         private const val CARD_DECK_ID = "deck_id"
 
@@ -303,6 +305,17 @@ class AnkiDroidHelper(private val context: Context) {
             null
         }
         return ModelInfo(name, fieldNames, type)
+    }
+
+    /**
+     * How many times AnkiDroid says the card has been answered, to tell that a grade went in;
+     * null when it can't say (versions before AnkiDroid gave this column, or not reachable).
+     */
+    fun cardReps(noteId: Long, cardOrd: Int): Int? = try {
+        contentResolver.query(Uri.parse(String.format(CARD_URI_TEMPLATE, noteId, cardOrd)), arrayOf(CARD_REPS), null, null, null)
+            ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getInt(0) else null }
+    } catch (e: Exception) {
+        null
     }
 
     /**

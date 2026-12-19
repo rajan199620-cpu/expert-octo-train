@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
                     uiState = uiState.copy(
                         watchLink = link,
                         lastExchange = exchangeLog.summary(),
+                        gradeHistory = exchangeLog.gradeLines().take(5),
                         queuedGrades = queued.size
                     )
                     delay(WATCH_CHECK_INTERVAL_MS)
@@ -265,6 +266,8 @@ data class PhoneUiState(
     val lastExchange: String? = null,
     /** Grades from the watch waiting to go into AnkiDroid. */
     val queuedGrades: Int = 0,
+    /** How the latest batches of grades from the watch went, newest first. */
+    val gradeHistory: List<String> = emptyList(),
     val decks: List<DeckData> = emptyList(),
     /** Images imported from an Anki export. */
     val importedImages: Int = 0,
@@ -374,6 +377,14 @@ fun PhoneScreen(state: PhoneUiState, currentVersion: String = "", images: ImageA
                 text = "Last watch request: " + (state.lastExchange ?: "none yet (the watch hasn't asked this phone for anything)"),
                 style = MaterialTheme.typography.bodySmall
             )
+            if (state.gradeHistory.isNotEmpty()) {
+                // So the user can see each session's grades went in (or why some didn't).
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = "Grades from the watch", style = MaterialTheme.typography.labelLarge)
+                for (line in state.gradeHistory) {
+                    Text(text = line, style = MaterialTheme.typography.bodySmall)
+                }
+            }
             if (state.queuedGrades > 0) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(

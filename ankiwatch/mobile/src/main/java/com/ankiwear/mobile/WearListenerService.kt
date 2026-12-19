@@ -131,6 +131,9 @@ class WearListenerService : WearableListenerService() {
             reportError("Your grades are safe on the watch but didn't go into AnkiDroid yet: $it. They go in next time.")
             return
         }
+        if (report.refused > 0) {
+            reportError("AnkiDroid wouldn't take ${report.refused} grade${if (report.refused == 1) "" else "s"} from the watch, after several tries (the card may have been deleted). The phone app lists them under Grades from the watch.")
+        }
         if (report.malformed > 0) {
             reportError("${report.malformed} grade${if (report.malformed == 1) "" else "s"} from the watch couldn't be read and were skipped.")
         }

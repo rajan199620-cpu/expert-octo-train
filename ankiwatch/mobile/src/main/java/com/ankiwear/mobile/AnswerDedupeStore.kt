@@ -34,7 +34,26 @@ class AnswerDedupeStore(context: Context) {
         prefs.edit().putString(KEY, set.serialize()).commit()
     }
 
+    /**
+     * Counts one more run in which AnkiDroid didn't take the grade [uuid]; returns how many
+     * there have been. Kept for the last [MAX_FAILURES] grades that failed.
+     */
+    fun recordFailure(uuid: String): Int {
+        val counts = LinkedHashMap<String, Int>()
+        prefs.getString(KEY_FAILURES, null)?.split(';')?.forEach { entry ->
+            val (id, n) = entry.split('=').takeIf { it.size == 2 } ?: return@forEach
+            n.toIntOrNull()?.let { counts[id] = it }
+        }
+        val n = (counts.remove(uuid) ?: 0) + 1
+        counts[uuid] = n
+        while (counts.size > MAX_FAILURES) counts.remove(counts.keys.first())
+        prefs.edit().putString(KEY_FAILURES, counts.entries.joinToString(";") { "${it.key}=${it.value}" }).commit()
+        return n
+    }
+
     companion object {
+        private const val KEY_FAILURES = "failures"
+        private const val MAX_FAILURES = 100
         private const val PREFS = "answer_dedupe"
         private const val KEY = "processed_uuids_ordered"
         private const val MAX = 200

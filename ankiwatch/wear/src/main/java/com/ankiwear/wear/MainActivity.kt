@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val images = ImageStore.get(this)
         val offlineStore = OfflineStore.get(this)
-        dataLayerClient = DataLayerClient(this, offlineStore, images = images)
+        dataLayerClient = DataLayerClient(this, offlineStore, images = images, heldFile = java.io.File(filesDir, "held-answer"))
         val prefs = ReviewPrefs(this)
         // Demo mode shows built-in sample decks without a phone: handy for trying the UI
         // and for the CI screenshot run (adb shell am start ... --ez demo true).

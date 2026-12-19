@@ -451,6 +451,56 @@ class AnkiDroidIntegrationTest {
 
     private fun counts(deck: Deck) = helper.getDeckDueBreakdown(deck.id)!!.let { Triple(it.newCount, it.learnCount, it.reviewCount) }
 
+    /**
+     * Brand-new cards graded offline really change in AnkiDroid (their count of answers goes
+     * up, which the phone checks for every grade); a grade AnkiDroid doesn't take stays
+     * queued with the card's later grades, others go on, and after a few runs it is given up.
+     */
+    @Test
+    fun newCardsGradedOfflineReallyGoInAndRefusedGradesWait() {
+        val deck = deckWith("AnkiWatch new cards ${System.nanoTime()}", (1..4).map { "n$it {{c1::x$it}}" })
+        helper.setSelectedDeck(deck.id)
+        val cards = helper.getScheduledCards(deck.id, limit = 10)
+        assertEquals(4, cards.size)
+        val repsBefore = cards.map { helper.cardReps(it.noteId, it.cardOrd) }
+        Log.i(TAG, "reps before: $repsBefore (null: this AnkiDroid doesn't give them)")
+
+        // Good, Easy, Again, Hard on four new cards, and two grades for a card that isn't there
+        // (a note deleted on the phone, say), between them.
+        val ghost = Long.MAX_VALUE - 7
+        val items = listOf(
+            queued(cards[0].noteId, cards[0].cardOrd, 3, deck.id, seq = 1),
+            queued(ghost, 0, 3, deck.id, seq = 2),
+            queued(cards[1].noteId, cards[1].cardOrd, 4, deck.id, seq = 3),
+            queued(ghost, 0, 3, deck.id, seq = 4),
+            queued(cards[2].noteId, cards[2].cardOrd, 1, deck.id, seq = 5),
+            queued(cards[3].noteId, cards[3].cardOrd, 2, deck.id, seq = 6)
+        )
+        val queue = FakeQueue(items)
+        val first = sync(queue)
+        assertEquals(4, first.applied)
+        assertEquals(2, first.waiting) // the ghost's grade, and its next one behind it
+        assertEquals(null, first.stopped)
+        assertEquals(names(listOf(items[1], items[3])), names(queue.items))
+        assertEquals(0, counts(deck).first) // no card left new
+        cards.forEachIndexed { i, c ->
+            val before = repsBefore[i] ?: return@forEachIndexed
+            val after = helper.cardReps(c.noteId, c.cardOrd)!!
+            assertTrue("card $i: answers $before → $after", after > before)
+        }
+        assertTrue(ExchangeLog(context).gradeLines().first().contains("not taken by AnkiDroid yet"))
+
+        // Tried again each run; given up on after the last try, the card's later grade with
+        // it, and gone from the queue.
+        val second = sync(queue)
+        assertEquals(2, second.waiting)
+        val third = sync(queue)
+        assertEquals(2, third.refused)
+        assertEquals(0, third.waiting)
+        assertTrue("left behind: ${queue.items.size}", queue.items.isEmpty())
+        assertTrue(ExchangeLog(context).gradeLines().first().contains("refused by AnkiDroid"))
+    }
+
     @Test
     fun anOfflineDownloadIsTheDeckAsAnkiDroidWouldServeIt() {
         val deck = deckWith("AnkiWatch offline pack ${System.nanoTime()}", (1..8).map { n ->
