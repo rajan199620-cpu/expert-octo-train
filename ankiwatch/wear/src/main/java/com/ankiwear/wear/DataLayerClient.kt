@@ -40,6 +40,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
@@ -685,6 +687,15 @@ class DataLayerClient(
         }
         sentLive
     }
+
+    /**
+     * [holdAnswer], begun right away on this client's own scope rather than a screen's: a
+     * screen left (or closed) the moment after the answer can't cancel it before the answer
+     * is held, and so lose the grade. Begun in the caller's order: answers given one after
+     * another are held one after another.
+     */
+    fun holdAnswerNow(answer: HeldAnswer): Deferred<Boolean> =
+        ioScope.async(start = CoroutineStart.UNDISPATCHED) { holdAnswer(answer) }
 
     /**
      * Sends the held answer now. No cards come back for it: the watch already shows the

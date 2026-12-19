@@ -501,10 +501,12 @@ private fun LiveWearApp(dataLayerClient: DataLayerClient, prefs: ReviewPrefs?, o
                         val exhausted = currentCardIndex + 1 >= cards.size
                         selectedDeck?.let { deck ->
                             val expectedTick = cardsResponseCount
+                            // Held on the client's own scope: leaving the review can't lose it.
+                            val held = dataLayerClient.holdAnswerNow(
+                                DataLayerClient.HeldAnswer(noteId, cardOrd, ease, timeTakenMs, deck.id, offline = false, card = answeredCard)
+                            )
                             scope.launch {
-                                val sentLive = dataLayerClient.holdAnswer(
-                                    DataLayerClient.HeldAnswer(noteId, cardOrd, ease, timeTakenMs, deck.id, offline = false, card = answeredCard)
-                                )
+                                val sentLive = held.await()
                                 // Out of cards: ask for more now (the held card is left out of
                                 // them) rather than wait for the hold to run out.
                                 if (exhausted) dataLayerClient.requestCards(deck.id)
@@ -640,15 +642,17 @@ private fun LiveWearApp(dataLayerClient: DataLayerClient, prefs: ReviewPrefs?, o
                         prefs?.focusMode = it
                     },
                     onAnswered = { card, ease, timeTakenMs ->
-                        // Stored first: if the watch dies right here, the worst case is a
-                        // card shown again, never a grade sent twice.
+                        // The grade first, held on the client's own scope (and its storage): a
+                        // review left right after the last answer can't cancel it. Then the
+                        // card is stored as done. Had it gone the other way round, a review left
+                        // in between would leave the card done here and never graded in AnkiDroid.
+                        dataLayerClient.holdAnswerNow(
+                            DataLayerClient.HeldAnswer(card.noteId, card.cardOrd, ease, timeTakenMs, queue.pack.deckId, offline = true, card = null)
+                        )
                         offlineStore?.save(queue)
                         scope.launch {
                             withContext(Dispatchers.IO) { offlineStore?.markDone(card.key, exceptDeckId = queue.pack.deckId) }
                             dataLayerClient.offlineChanged()
-                            dataLayerClient.holdAnswer(
-                                DataLayerClient.HeldAnswer(card.noteId, card.cardOrd, ease, timeTakenMs, queue.pack.deckId, offline = true, card = null)
-                            )
                         }
                     },
                     onExit = { navController.popBackStack() }

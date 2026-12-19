@@ -180,6 +180,15 @@ class HeldAnswerTest {
             live.flushHeldAnswer()
             assertEquals(1, sent().count { it.first == 24L })
             assertFalse(file.isFile)
+
+            // Held at once, on the client's own scope: by the time the screen could be left
+            // (the very next line), the answer is held and on disk, not waiting on the screen.
+            val quick = DataLayerClient(context, holdMs = 60_000, heldFile = file)
+            quick.holdAnswerNow(answer(25, offline = true))
+            assertEquals(25L, quick.heldAnswer.value?.noteId)
+            assertTrue(file.isFile)
+            quick.flushHeldAnswer()
+            assertEquals(1, sent().count { it.first == 25L })
         }
     }
 
