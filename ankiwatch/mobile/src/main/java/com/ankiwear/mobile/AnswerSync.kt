@@ -92,7 +92,9 @@ class AnswerApplier(
             val after = anki.cardState(a.noteId, a.cardOrd) ?: return true
             // Only what both readings have (one may have come from the shorter column set).
             val n = minOf(before.size, after.size)
-            return after.take(n) != before.take(n)
+            val changed = after.take(n) != before.take(n)
+            if (!changed) Log.w(TAG, "Grade didn't go in: note=${a.noteId} ord=${a.cardOrd} ease=${a.ease} state=$before")
+            return changed
         }
         if (anki.answerCard(a.noteId, a.cardOrd, a.ease, a.timeTaken) && wentIn()) return true
         if (a.deckId == 0L) return false

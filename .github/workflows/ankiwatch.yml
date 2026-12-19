@@ -210,11 +210,12 @@ jobs:
           # The full build asks for "All files access" on first run (its Continue button stays
           # disabled until then); grant it the way the Settings toggle would.
           script: |
+            adb logcat -G 16M || true
             adb install -r ankidroid.apk
             adb shell appops set --uid com.ichi2.anki MANAGE_EXTERNAL_STORAGE allow
             adb shell pm grant com.ichi2.anki android.permission.POST_NOTIFICATIONS || true
             ./ankiwatch/gradlew -p ankiwatch --no-daemon :mobile:connectedDebugAndroidTest || touch phone-failed
-            adb logcat -d -s AnkiWatchIT:* AnkiDroidHelper:* TestRunner:I AndroidRuntime:E > phone-logcat.log || true
+            adb logcat -d -s AnkiWatchIT:* AnkiDroidHelper:* AnswerApplier:* AnswerSync:* TestRunner:I AndroidRuntime:E > phone-logcat.log || true
             adb logcat -d > full-logcat.log || true
             bash .github/scripts/check_release_apks.sh release-apks phone || touch release-failed
             test ! -f phone-failed
@@ -226,6 +227,8 @@ jobs:
           cat phone-logcat.log || true
           echo "----- AnkiDroid log lines -----"
           grep -iE "ichi2|AnkiDroid" full-logcat.log | grep -viE "chatty|AnkiWatchIT" | tail -150 || true
+          echo "--- AnkiDroid's own errors while answering ---"
+          grep -iE "answerCard|card was modified|BackendException|RuntimeException|CardContentProvider|AnswerApplier" full-logcat.log | head -200 || true
 
       - uses: actions/upload-artifact@v4
         if: always()
