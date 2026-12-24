@@ -38,7 +38,7 @@ public class Main extends Activity {
             if (i.getBooleanExtra("ime", true)) bar.postDelayed(() -> getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(bar, 0), 500); }
     }
     /** Called by the page on every navigation; d is how many times Back can be used. */
-    @JavascriptInterface public void at(String url, int d) { runOnUiThread(() -> { depth = d; show(url); }); }
+    @JavascriptInterface public void at(String url, int d) { runOnUiThread(() -> { if (isFinishing()) return; depth = d; show(url); }); }
     void show(String url) {
         Log.i("FakeOpera", "at " + url);
         if (bar.isFocused()) return;

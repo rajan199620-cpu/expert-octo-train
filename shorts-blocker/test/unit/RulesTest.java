@@ -21,7 +21,7 @@ public class RulesTest {
         for (String s : new String[]{null, "", "player", "shorts-shelf-container", "shorts", "container"}) ok(!Rules.isShortsPlayerId(s), "not " + s);
         ok(Rules.isShortsLabel(" Shorts "), "label"); ok(!Rules.isShortsLabel("Shorts for men"), "label2"); ok(!Rules.isShortsLabel(null), "label3");
         ok(Rules.actionFor(1) == Rules.Action.BACK && Rules.actionFor(3) == Rules.Action.NEW_PAGE && Rules.actionFor(4) == Rules.Action.HOME, "escalation");
-        ok(Rules.isTallVideo(1080, 1900, 2300), "tall"); ok(!Rules.isTallVideo(1080, 608, 2300), "wide"); ok(!Rules.isTallVideo(600, 900, 2300), "small tall"); ok(!Rules.isTallVideo(0, 0, 0), "zero");
+        ok(Rules.isTallVideo(1080, 1900, 2300), "tall"); ok(Rules.isTallVideo(540, 680, 960), "tall on 16:9"); ok(!Rules.isTallVideo(1080, 1350, 2300), "4:5 post"); ok(!Rules.isTallVideo(1080, 1080, 1700), "square"); ok(!Rules.isTallVideo(1080, 608, 2300), "wide"); ok(!Rules.isTallVideo(600, 900, 2300), "small tall"); ok(!Rules.isTallVideo(0, 0, 0), "zero");
         // Fuzz: never throws, and any /shorts result must really contain both parts.
         Random r = new Random(1); String[] t = {"youtube.com", "m.", "/", "shorts", "?", "#", "@", ":", "https://", " ", ".", "\u200e", "…", "क", "%2F", "watch", "\n", "\\"};
         for (int i = 0; i < 300000; i++) {

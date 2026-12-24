@@ -13,6 +13,11 @@ run() { # name  expected(block|pass|back = one press, lands on the previous page
   local got=pass log='' at i
   logs() { log=$($ADB logcat -d -s NoShorts:I FakeOpera:I AndroidRuntime:E | tr -d '\r' | sed "1,/$mark/d"); }
   for ((i = 0; i < 40; i++)); do logs; grep -q ' at ' <<<"$log" && break; sleep 1; done
+  if [ $name = typing-address ]; then # real key presses, once the keyboard is up
+    for ((i = 0; i < 30; i++)); do $ADB shell dumpsys input_method | grep -q mInputShown=true && break; sleep 1; done
+    $ADB shell "input keyevent 67 67; input text youtube.com/shorts/"
+    $ADB shell "uiautomator dump /sdcard/u.xml >/dev/null; grep -o 'text=\"youtube.com/shorts/\"' /sdcard/u.xml" || echo "  (typed text not confirmed)"
+  fi
   for ((i = 0; i < WAIT; i++)); do # watch for WAIT seconds after the page loaded
     logs; grep -q 'block why' <<<"$log" && { got=block; break; }; sleep 1
   done
@@ -53,5 +58,5 @@ run watch-hidden      pass "$Y/watch?v=x" --es bar hidden
 run shop-full         pass "https://example.com/shorts" --es bar full
 run shop-domain       pass "https://example.com/shorts" --es bar domain
 run shop-hidden       pass "https://example.com/shorts" --es bar hidden
-run typing-address    pass "$Y/" --es bar full --es type youtube.com/shorts/
+run typing-address    pass "$Y/" --es bar full --es type go
 exit $fail

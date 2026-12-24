@@ -53,7 +53,7 @@ final class Rules {
     }
 
     static boolean isTallVideo(int w, int h, int screenH) {
-        return w > 0 && h * 10 >= w * 13 && h * 10 >= screenH * 6;
+        return w > 0 && h * 5 >= w * 6 && h * 100 >= screenH * 62;
     }
 
     /** What to do on the nth consecutive block (from 1). Opening a page stops Opera getting trapped on Shorts. */
