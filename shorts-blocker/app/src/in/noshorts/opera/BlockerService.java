@@ -23,12 +23,12 @@ import java.util.List;
 public class BlockerService extends AccessibilityService {
     static final String TAG = "NoShorts";
     private static final String[] BAR_IDS = {"url_field", "addressbarEdit", "url_bar"};
-    private static final long SCAN_GAP_MS = 300, ACTION_GAP_MS = 900, STREAK_MS = 5000;
+    private static final long SCAN_GAP_MS = 300, ACTION_GAP_MS = 1200, CONFIRM_MS = 400, STREAK_MS = 9000;
     private static final int MAX_NODES = 1500;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable scan = this::scanSafely;
-    private long lastScan, lastAction, scanGap = SCAN_GAP_MS;
+    private long lastScan, lastAction, slowness, suspectSince, scanGap = SCAN_GAP_MS;
     private int streak;
     private boolean scheduled;
     private Rules.Page lastBar = Rules.Page.UNKNOWN;
@@ -61,11 +61,13 @@ public class BlockerService extends AccessibilityService {
             if (!pkg.startsWith("com.opera.")) return;
             String why = findShorts(root, pkg);
             if (why != null) block(pkg, why);
+            else suspectSince = 0;
         } catch (RuntimeException ex) { // the page can change under us while it is being read
             Log.w(TAG, "scan failed", ex);
         } finally { // slow pages are scanned less often, so scanning stays a small share of the time
             long took = SystemClock.uptimeMillis() - lastScan;
             lastScan += took;
+            slowness = Math.max(took, slowness * 3 / 4);
             scanGap = Math.max(SCAN_GAP_MS, Math.min(2000, took * 5));
         }
     }
@@ -159,9 +161,17 @@ public class BlockerService extends AccessibilityService {
 
     private void block(String pkg, String why) {
         long now = SystemClock.uptimeMillis();
-        long wait = lastAction + ACTION_GAP_MS - now;
-        if (lastAction != 0 && wait > 0) { schedule(wait); return; }
-        streak = lastAction != 0 && now - lastAction < STREAK_MS ? streak + 1 : 1;
+        boolean repeat = lastAction != 0 && now - lastAction < STREAK_MS;
+        if (repeat) {
+            // Opera needs time to leave the page. Pressing Back again on stale information would close
+            // a page the user wants, so wait (longer on slow phones) and then look twice.
+            long wait = lastAction + actionGap() - now;
+            if (wait > 0) { suspectSince = 0; schedule(wait); return; }
+            if (suspectSince == 0) { suspectSince = now; schedule(CONFIRM_MS); return; }
+            if (now - suspectSince < CONFIRM_MS) { schedule(CONFIRM_MS); return; }
+        }
+        suspectSince = 0;
+        streak = repeat ? streak + 1 : 1;
         lastAction = now;
         Rules.Action action = Rules.actionFor(streak);
         Log.i(TAG, "block why=" + why + " attempt=" + streak + " action=" + action);
@@ -176,8 +186,10 @@ public class BlockerService extends AccessibilityService {
                 break;
             default: performGlobalAction(GLOBAL_ACTION_HOME); streak = 0;
         }
-        schedule(ACTION_GAP_MS); // check that it worked
+        schedule(actionGap()); // check that it worked
     }
+
+    private long actionGap() { return ACTION_GAP_MS + Math.min(3000, slowness * 5); }
 
     private void showBanner() {
         hideBanner();

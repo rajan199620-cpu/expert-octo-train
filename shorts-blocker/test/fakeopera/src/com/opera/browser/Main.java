@@ -12,7 +12,7 @@ import java.io.ByteArrayInputStream;
 
 /** extras: bar=full|domain|hidden, trap=true (Back never leaves the page), type=text (user is typing in the bar) */
 public class Main extends Activity {
-    WebView web; EditText bar; String mode = "full"; boolean trap;
+    WebView web; EditText bar; String mode = "full"; boolean trap; int depth;
     @Override protected void onCreate(Bundle b) { super.onCreate(b); setContentView(R.layout.main); bar = findViewById(R.id.url_field); open(getIntent()); }
     @Override protected void onNewIntent(Intent i) { open(i); }
     void open(Intent i) {
@@ -27,8 +27,9 @@ public class Main extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(Site.html(r.getUrl()).getBytes()));
             }
-            @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { show(url); }
         });
+        web.addJavascriptInterface(this, "Fake");
+        depth = 0;
         box.addView(web);
         String typed = i.getStringExtra("type");
         bar.setFocusable(typed != null); bar.setFocusableInTouchMode(typed != null);
@@ -36,11 +37,13 @@ public class Main extends Activity {
         if (typed != null) { bar.requestFocus(); bar.setText(typed);
             if (i.getBooleanExtra("ime", true)) bar.postDelayed(() -> getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(bar, 0), 500); }
     }
+    /** Called by the page on every navigation; d is how many times Back can be used. */
+    @JavascriptInterface public void at(String url, int d) { runOnUiThread(() -> { depth = d; show(url); }); }
     void show(String url) {
         Log.i("FakeOpera", "at " + url);
         if (bar.isFocused()) return;
         bar.setVisibility(mode.equals("hidden") ? View.GONE : View.VISIBLE);
         bar.setText(mode.equals("domain") ? Uri.parse(url).getHost() : url);
     }
-    @Override public void onBackPressed() { Log.i("FakeOpera", "back"); if (trap) return; if (web != null && web.canGoBack()) web.goBack(); else finish(); }
+    @Override public void onBackPressed() { Log.i("FakeOpera", "back"); if (trap) return; if (depth > 0) web.evaluateJavascript("history.back()", null); else { Log.i("FakeOpera", "at closed"); finish(); } }
 }
