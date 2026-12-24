@@ -21,10 +21,10 @@ data class SitProgress(
      * under a minute (as for an early end), or when the sit is already in the log: it finished,
      * and the app was closed before it could tidy up.
      */
-    fun record(logged: List<SessionRecord>): SessionRecord? {
+    fun record(logged: List<SessionRecord>, offsetSec: Int? = null): SessionRecord? {
         if (satSec < MIN_LOGGED_SEC) return null
         if (logged.any { it.startedAtMs / 60_000 == startedAtMs / 60_000 }) return null
-        return SessionRecord(startedAtMs, plannedSec, satSec, before = before, noticed = noticed)
+        return SessionRecord(startedAtMs, plannedSec, satSec, before = before, noticed = noticed, offsetSec = offsetSec)
     }
 
     fun encode(): String = "$startedAtMs,$plannedSec,$satMs,$before,$noticed"
@@ -66,6 +66,27 @@ data class CutShort(val satSec: Int, val plannedSec: Int) {
         fun decode(text: String?): CutShort? {
             val p = text?.split(',')?.takeIf { it.size == 2 } ?: return null
             return runCatching { CutShort(p[0].toInt(), p[1].toInt()) }.getOrNull()?.takeIf { it.plannedSec > 0 }
+        }
+    }
+}
+
+/**
+ * A sit that has finished and been logged but not yet reflected on, kept on disk until it is. The
+ * bell often rings with the screen off, and a phone that saves battery may close the app before you
+ * pick it up: the finish screen, with your check-in and journal line, still waits for you.
+ */
+data class Unreflected(val sit: SitProgress, val finishedAtMs: Long) {
+    /** Still worth asking about: how a sit felt is asked the same morning, not days later. */
+    fun fresh(nowMs: Long): Boolean = nowMs - finishedAtMs in 0..KEEP_MS
+
+    fun encode(): String = "$finishedAtMs;${sit.encode()}"
+
+    companion object {
+        const val KEEP_MS = 6 * 3_600_000L
+
+        fun decode(text: String?): Unreflected? {
+            val at = text?.substringBefore(';', "")?.toLongOrNull() ?: return null
+            return SitProgress.decode(text.substringAfter(';'))?.let { Unreflected(it, at) }
         }
     }
 }

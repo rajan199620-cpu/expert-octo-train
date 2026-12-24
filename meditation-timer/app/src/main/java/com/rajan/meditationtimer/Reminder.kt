@@ -11,9 +11,9 @@ data class Reminder(val enabled: Boolean, val minuteOfDay: Int, val cue: String)
     val timeLabel: String
         get() = "%d:%02d %s".format(((minuteOfDay / 60 + 11) % 12) + 1, minuteOfDay % 60, if (minuteOfDay < 12 * 60) "am" else "pm")
 
-    /** The next time to fire, strictly after [now]. */
+    /** The next time to fire, strictly after [now]: by the clock on the wall, also on the days it changes. */
     fun nextAt(now: ZonedDateTime): ZonedDateTime {
-        fun on(day: LocalDate) = day.atStartOfDay(now.zone).plusMinutes(minuteOfDay.toLong())
+        fun on(day: LocalDate) = day.atTime(minuteOfDay / 60, minuteOfDay % 60).atZone(now.zone)
         val today = on(now.toLocalDate())
         return if (today.isAfter(now)) today else on(now.toLocalDate().plusDays(1))
     }

@@ -36,6 +36,15 @@ class BreathSoundPlayer(context: Context) {
     @Volatile private var muted = false
     @Volatile private var focus: AudioFocusRequest? = null
 
+    /** Earphones came out: the sound has stopped, and the caller paces by vibration from here. */
+    var onLost: (() -> Unit)? = null
+    private val earphones = EarphonesOut(context) {
+        if (!stopping) {
+            stop()
+            onLost?.invoke()
+        }
+    }
+
     /** Whether the media volume is all the way down, so the breath can't be heard. */
     val silenced: Boolean
         get() = runCatching { audio?.getStreamVolume(AudioManager.STREAM_MUSIC) == 0 }.getOrDefault(false)
@@ -53,6 +62,7 @@ class BreathSoundPlayer(context: Context) {
         val t = Thread({ run(pattern, anchor, endMs) }, "breath-sound").apply { isDaemon = true }
         thread = t
         starts.incrementAndGet()
+        earphones.listen() // before the sound starts: one that fails at once puts this away again
         t.start()
         return true
     }
@@ -92,6 +102,7 @@ class BreathSoundPlayer(context: Context) {
     }
 
     private fun releaseFocus() {
+        earphones.rest()
         focus?.let { request -> runCatching { audio?.abandonAudioFocusRequest(request) } }
         focus = null
     }

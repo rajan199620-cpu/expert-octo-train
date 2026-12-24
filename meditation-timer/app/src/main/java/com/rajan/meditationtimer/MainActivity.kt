@@ -45,6 +45,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
@@ -92,8 +95,12 @@ class MainActivity : ComponentActivity() {
         // and log the minutes that sit got to (the Sit screen then says what happened).
         if (SessionRepository.state.value !is SessionState.Running) {
             Dnd(this).restore()
-            SitCheckpoint(this).recover(SessionLog.get(this))
+            val log = SessionLog.get(this)
+            SitCheckpoint(this).run { recover(log); offerReflection(log) }
         }
+        // A force stop wipes the app's alarms: the reminder's, and the widget's change of day.
+        ReminderScheduler.ensure(this)
+        SitWidget.refresh(this)
         if (savedInstanceState == null) handleShortcut(intent)
 
         setContent {
@@ -123,6 +130,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        SessionLog.get(this).catchUp()
         val quickStart = pendingQuickStart
         // Started here rather than in onCreate: a foreground service must be started while we're visible.
         if (pendingQuickStart) {
@@ -363,7 +371,11 @@ private fun TabBar(selected: Tab, onTab: (Tab) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 TabIcon(tab, color)
-                Text(tab.label, style = MaterialTheme.typography.labelMedium, color = color)
+                // Four words share the width: past 130% they would break mid-word ("Histor-y").
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+                    Text(tab.label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, softWrap = false)
+                }
             }
         }
     }

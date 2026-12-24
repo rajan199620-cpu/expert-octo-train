@@ -3,6 +3,7 @@ package com.rajan.meditationtimer
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.core.content.edit
 
@@ -30,8 +31,12 @@ class Dnd(context: Context) {
     fun restore() {
         if (!prefs.getBoolean(KEY_ENGAGED, false)) return
         prefs.edit { putBoolean(KEY_ENGAGED, false) }
-        // If the user changed DND themselves during the sit, leave their choice alone.
-        if (hasAccess && manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY) {
+        // If the user changed DND themselves during the sit, leave their choice alone. From Android 15
+        // the app only ever switches a rule of its own on and off, and Android adds it to theirs: it
+        // must always be switched off here. Left on because a stricter bedtime mode had started
+        // mid-sit, it would keep the phone silent all the next day.
+        val ownRuleOnly = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+        if (hasAccess && (ownRuleOnly || manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY)) {
             manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
         }
     }

@@ -146,7 +146,7 @@ fun HistoryTab() {
                     }
                     1 -> {
                         checkIns?.let { item { CheckInCard(it) } }
-                        item { GlassCard(Modifier.fillMaxWidth()) { MoodChart(mood, zone) } }
+                        item { GlassCard(Modifier.fillMaxWidth()) { MoodChart(mood) } }
                         if (noticing.isNotEmpty()) item { NoticingCard(noticing) }
                         item { GlassCard(Modifier.fillMaxWidth()) { Heatmap(heatmap) } }
                     }
@@ -555,7 +555,7 @@ private fun DataCard(hasRecords: Boolean, onBackup: () -> Unit, onRestore: () ->
 @Composable
 private fun SessionLine(session: SessionRecord, zone: ZoneId, onDelete: () -> Unit) {
     var asking by remember(session.startedAtMs) { mutableStateOf(false) }
-    val time = Instant.ofEpochMilli(session.startedAtMs).atZone(zone).toLocalTime().format(timeFormat)
+    val time = session.local(zone).format(timeFormat)
     val parts = buildList {
         add(time)
         add(formatDuration(session.actualSec.toLong()))
@@ -648,7 +648,7 @@ fun rememberRestoreAction(): () -> Unit {
         if (uri == null) return@rememberLauncherForActivityResult
         val message = runCatching {
             val text = context.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
-            val found = History.fromCsv(text, ZoneId.systemDefault())
+            val found = History.fromCsv(text, ZoneId.systemDefault(), here = log.records.value)
             val settings = History.settingsFrom(text)
             if (found.isEmpty() && settings == null) {
                 "No sessions found in that file"

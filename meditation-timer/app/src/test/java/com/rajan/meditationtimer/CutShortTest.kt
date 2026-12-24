@@ -58,4 +58,16 @@ class CutShortTest {
         }
         for (bad in listOf(null, "", "x,1200", "840,0", "1,2,3")) assertNull(bad, CutShort.decode(bad))
     }
+
+    @Test
+    fun `a finished sit waits to be reflected on for the morning, not for days`() {
+        val sit = SitProgress(start, 1200, 1_200_000, before = 2, noticed = 3)
+        val waiting = Unreflected(sit, finishedAtMs = start + 1_260_000)
+        assertEquals(waiting, Unreflected.decode(waiting.encode()))
+        assertTrue(waiting.fresh(waiting.finishedAtMs))
+        assertTrue(waiting.fresh(waiting.finishedAtMs + 6 * 3_600_000L))
+        assertFalse(waiting.fresh(waiting.finishedAtMs + 6 * 3_600_000L + 1))
+        assertFalse("the clock was set back", waiting.fresh(waiting.finishedAtMs - 1))
+        for (bad in listOf(null, "", "5", ";1,2,3,4,5", "x;$start,1200,1,0,0", "5;1,2")) assertNull(bad, Unreflected.decode(bad))
+    }
 }

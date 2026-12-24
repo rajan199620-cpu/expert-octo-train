@@ -9,17 +9,21 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import androidx.core.content.edit
 import java.time.ZonedDateTime
 
 /**
  * Schedules the daily reminder with an inexact alarm (no special permission, kind to the battery;
  * it may arrive a few minutes late, which is fine for a nudge) and re-arms it after each firing,
- * a reboot, an app update or a time-zone change.
+ * a reboot, an app update or a time-zone change, and when the app opens to find it gone (see [ensure]).
  */
 object ReminderScheduler {
     private const val ACTION_REMIND = "com.rajan.meditationtimer.REMIND"
     private const val CHANNEL_ID = "reminders"
     private const val NOTIFICATION_ID = 2
+    private const val KEY_ARMED_FOR = "armed_for"
+    /** Android may deliver the nudge this late; after that it isn't coming. */
+    private const val OVERDUE_MS = 60 * 60_000L
 
     fun schedule(context: Context) {
         val reminder = Prefs(context).reminder
@@ -29,7 +33,21 @@ object ReminderScheduler {
         if (!reminder.enabled) return
         val at = reminder.nextAt(ZonedDateTime.now()).toInstant().toEpochMilli()
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        prefs(context).edit { putLong(KEY_ARMED_FOR, at) }
     }
+
+    /**
+     * Arms the reminder again whenever the app opens. "Force stop" in system settings, and some
+     * phones' battery cleaners, wipe an app's alarms without a word: the reminder then stayed on in
+     * settings and never came again. Setting an alarm that is still there changes nothing; only one
+     * that is due and running a little late is left to arrive, not pushed to tomorrow.
+     */
+    fun ensure(context: Context) {
+        val late = System.currentTimeMillis() - prefs(context).getLong(KEY_ARMED_FOR, 0)
+        if (late !in 0..OVERDUE_MS) schedule(context)
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences("reminder", Context.MODE_PRIVATE)
 
     private fun alarmIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
         context, 0,

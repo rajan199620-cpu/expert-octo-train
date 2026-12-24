@@ -65,6 +65,11 @@ android {
     testOptions {
         // Robolectric runs the real Android code (service, storage, widget, screens) on the JVM.
         unitTests.isIncludeAndroidResources = true
+        // Classes run side by side on half the processors: the whole-app tests take about a minute each.
+        unitTests.all {
+            it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+            it.jvmArgs("--add-opens=java.base/java.io=ALL-UNNAMED") // Robolectric closes files through it
+        }
     }
 }
 

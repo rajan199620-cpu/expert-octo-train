@@ -83,4 +83,13 @@ class BellScheduleTest {
             cues.map { it.atMs to it.cue },
         )
     }
+
+    @Test
+    fun bellsSwitchedOffStayOff() {
+        assertEquals(listOf(TimedCue(5_000, Cue.OPENING)), BellSchedule.cues(config(closing = 0)))
+        assertEquals(
+            listOf(TimedCue(5_000, Cue.OPENING), TimedCue(20 * 60_000L, Cue.END)),
+            BellSchedule.cues(config(closing = 0, end = true)),
+        )
+    }
 }

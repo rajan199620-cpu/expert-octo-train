@@ -21,6 +21,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * It also gives way, as Android asks media to: a phone call or an app speaking for a moment
  * pauses it until they're done, and another app starting music or a video stops it for the rest
  * of the sit. (Navigation prompts and notification sounds just dip it, which Android does itself.)
+ * Earphones coming out pause it at once, rather than let it carry on from the loudspeaker; the sit
+ * and its bells go on, and pausing and resuming the sit brings the sound back.
  *
  * All calls are cheap and safe from the main thread, in any order and any number of times; if
  * audio can't be played for any reason, the sit simply goes on in silence.
@@ -60,6 +62,15 @@ class AmbientPlayer(private val context: Context) {
         .setOnAudioFocusChangeListener({ change -> onFocusChange(change) }, main)
         .build()
 
+    private val earphones = EarphonesOut(context) {
+        // Taken out during a call, too: the end of the call mustn't start it on the loudspeaker.
+        interrupted = false
+        if (state == State.PLAYING && !stopping) {
+            state = State.PAUSED
+            fade(0f, UNPLUGGED_FADE_MS)
+        }
+    }
+
     private fun onFocusChange(change: Int) {
         when (change) {
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
@@ -95,6 +106,7 @@ class AmbientPlayer(private val context: Context) {
         stopping = false
         state = State.PLAYING
         fade(1f, fadeInMs)
+        earphones.listen() // before the sound starts: one that fails at once puts this away again
         when (kind) {
             Ambience.CUSTOM -> customUri?.let(::startMedia) ?: run { state = State.STOPPED }
             else -> startSynth(kind)
@@ -174,6 +186,7 @@ class AmbientPlayer(private val context: Context) {
     }
 
     private fun releaseFocus() {
+        earphones.rest()
         interrupted = false
         focusLostForNow = false
         runCatching { audio?.abandonAudioFocusRequest(focusRequest) }
@@ -331,6 +344,7 @@ class AmbientPlayer(private val context: Context) {
         private const val BLOCK = 1024
         const val FADE_IN_MS = 8_000
         const val PAUSE_FADE_MS = 1_200
+        private const val UNPLUGGED_FADE_MS = 100
         const val RESUME_FADE_MS = 2_500
         const val END_FADE_MS = 6_000
         const val DUCK_MS = 5_000L

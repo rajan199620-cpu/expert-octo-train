@@ -1,5 +1,6 @@
 package com.rajan.meditationtimer
 
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -187,5 +188,19 @@ class AmbienceTest {
         assertTrue(sliderGain(0.5f) in 0.05f..0.2f)
         var last = 0f
         for (i in 1..100) { val v = sliderGain(i / 100f); assertTrue(v > last); last = v }
+    }
+
+    @Test
+    fun aFadeToSilenceEndsInExactSilenceWhereverItStarted() {
+        // Rounding used to leave about one fade in seven at 0.00000003 instead of 0. Nobody could
+        // hear it, but the player rests only at exactly 0, so the rain was made, unheard, for hours.
+        val rnd = Random(7)
+        repeat(3_000) {
+            val from = rnd.nextFloat()
+            val ms = rnd.nextInt(1, 120)
+            val g = GainRamp(rate, from).apply { to(0f, ms) }
+            while (!g.settled) g.next()
+            assertEquals("from $from over $ms ms", 0f, g.value, 0f)
+        }
     }
 }

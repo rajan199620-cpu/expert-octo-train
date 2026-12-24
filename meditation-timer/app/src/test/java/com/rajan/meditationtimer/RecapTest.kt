@@ -158,4 +158,10 @@ class RecapTest {
             assertEquals(records.sumOf { it.actualSec.toLong() }, total)
         }
     }
+
+    @Test
+    fun aSitWithNoWanderingLowersTheMonthsRate() {
+        val r = Recap.month(listOf(sit(today, noticed = 0), sit(today, hour = 20, noticed = 4)), zone, YearMonth.from(today), today)!!
+        assertEquals(1.0, r.noticingPerTenMin!!, 1e-9) // 4 in 40 minutes, not 4 in 20
+    }
 }

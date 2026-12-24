@@ -5,13 +5,19 @@ import java.net.URLEncoder
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 
 /** Sessions shorter than this (e.g. a mis-tap followed by End) are not logged. */
 const val MIN_LOGGED_SEC = 60
+
+/** The longest a sit in a backup can be and still be believed: a day. */
+private const val MAX_BELIEVABLE_MIN = 1440.0
 
 data class SessionRecord(
     /** Wall-clock start, epoch millis. The session counts towards the day it started on. */
@@ -28,37 +34,54 @@ data class SessionRecord(
     val after: Int = 0,
     /** Times you noticed the mind had wandered and tapped; -1 = not counted this sit. */
     val noticed: Int = -1,
+    /**
+     * How far the phone's clock was from UTC when the sit began, in seconds, so a sit keeps the day
+     * and time you sat it wherever you travel later. Null for sits logged before this was kept.
+     */
+    val offsetSec: Int? = null,
 ) {
     val completed: Boolean get() = actualSec >= plannedSec
 
-    fun day(zone: ZoneId): LocalDate = Instant.ofEpochMilli(startedAtMs).atZone(zone).toLocalDate()
+    /** The clock on the wall as the sit began; [zone] is only for sits that didn't record theirs. */
+    fun local(zone: ZoneId): LocalDateTime =
+        LocalDateTime.ofInstant(Instant.ofEpochMilli(startedAtMs), offsetSec?.let(ZoneOffset::ofTotalSeconds) ?: zone)
+
+    fun day(zone: ZoneId): LocalDate = local(zone).toLocalDate()
 
     // The note is URL-encoded so commas and newlines in it can't break the line format.
     fun encode(): String =
-        "$startedAtMs,$plannedSec,$actualSec,$rating,${URLEncoder.encode(note, "UTF-8")},$before,$after,$noticed"
+        "$startedAtMs,$plannedSec,$actualSec,$rating,${URLEncoder.encode(note, "UTF-8")},$before,$after,$noticed" +
+            (offsetSec?.let { ",$it" } ?: "")
 
     companion object {
         /**
          * Returns null for a corrupt line so one bad write never loses the whole history.
          * Accepts the original 3-field lines (before reflections existed), 5-field ones (before
-         * check-ins and the distraction count) and the current 8-field ones.
+         * check-ins and the distraction count), 8-field ones and, with the clock's offset, 9.
          */
         fun decode(line: String): SessionRecord? {
             val parts = line.trim().split(',')
-            if (parts.size != 3 && parts.size != 5 && parts.size != 8) return null
+            if (parts.size != 3 && parts.size != 5 && parts.size != 8 && parts.size != 9) return null
             return SessionRecord(
                 startedAtMs = parts[0].toLongOrNull() ?: return null,
                 plannedSec = parts[1].toIntOrNull() ?: return null,
                 actualSec = parts[2].toIntOrNull() ?: return null,
                 rating = if (parts.size >= 5) parts[3].toIntOrNull() ?: return null else 0,
                 note = if (parts.size >= 5) runCatching { URLDecoder.decode(parts[4], "UTF-8") }.getOrNull() ?: return null else "",
-                before = if (parts.size == 8) parts[5].toIntOrNull()?.takeIf { it in 0..5 } ?: return null else 0,
-                after = if (parts.size == 8) parts[6].toIntOrNull()?.takeIf { it in 0..5 } ?: return null else 0,
-                noticed = if (parts.size == 8) parts[7].toIntOrNull()?.takeIf { it >= -1 } ?: return null else -1,
+                before = if (parts.size >= 8) parts[5].toIntOrNull()?.takeIf { it in 0..5 } ?: return null else 0,
+                after = if (parts.size >= 8) parts[6].toIntOrNull()?.takeIf { it in 0..5 } ?: return null else 0,
+                noticed = if (parts.size >= 8) parts[7].toIntOrNull()?.takeIf { it >= -1 } ?: return null else -1,
+                offsetSec = if (parts.size == 9) parts[8].toIntOrNull()?.takeIf { it in OFFSETS } ?: return null else null,
             )
         }
+
+        /** Every offset a clock can have from UTC. */
+        internal val OFFSETS = ZoneOffset.MIN.totalSeconds..ZoneOffset.MAX.totalSeconds
     }
 }
+
+/** The phone clock's offset from UTC at a moment, for [SessionRecord.offsetSec]. */
+fun clockOffsetSec(atMs: Long, zone: ZoneId = ZoneId.systemDefault()): Int = zone.rules.getOffset(Instant.ofEpochMilli(atMs)).totalSeconds
 
 /** How you feel right now, asked just before and just after a sit. */
 val CHECK_IN_LABELS = listOf("Tense", "Restless", "Okay", "Settled", "Calm")
@@ -69,7 +92,14 @@ data class CheckInSummary(val sits: Int, val averageShift: Double, val better: I
 /** One counted sit: how often you caught the mind wandering, per 10 minutes so sits compare. */
 data class NoticingPoint(val startedAtMs: Long, val count: Int, val perTenMin: Double, val sec: Int = 0)
 
-data class MoodPoint(val startedAtMs: Long, val date: LocalDate, val rating: Int, val rollingAverage: Double)
+data class MoodPoint(
+    val startedAtMs: Long,
+    val date: LocalDate,
+    val rating: Int,
+    val rollingAverage: Double,
+    /** The clock on the wall as the sit began. */
+    val local: LocalDateTime = date.atStartOfDay(),
+)
 
 data class DayEntry(val date: LocalDate, val totalSec: Int, val sessions: List<SessionRecord>)
 
@@ -187,7 +217,7 @@ object History {
             .sortedBy { it.startedAtMs }
         return rated.mapIndexed { i, r ->
             val recent = rated.subList(maxOf(0, i - window + 1), i + 1)
-            MoodPoint(r.startedAtMs, r.day(zone), r.rating, recent.map { it.rating }.average())
+            MoodPoint(r.startedAtMs, r.day(zone), r.rating, recent.map { it.rating }.average(), r.local(zone))
         }
     }
 
@@ -252,7 +282,13 @@ object History {
             ?.split(';')?.mapNotNull { it.trim().toLongOrNull() }?.toSet()
             ?: emptySet()
 
-    /** Spreadsheet-friendly export, oldest first; optional settings and deleted-sits lines first. */
+    /**
+     * Spreadsheet-friendly export, oldest first; optional settings and deleted-sits lines first.
+     * The date and time are the ones on the wall where you sat. "started_at" is the exact moment
+     * with that clock's offset ("…+05:30"; "…Z" where the offset wasn't recorded), so the file means
+     * the same sits in any time zone. Before it, one trip abroad with the Google backup connected
+     * read every sit as a new one a few hours off, and doubled the history.
+     */
     fun toCsv(
         records: List<SessionRecord>,
         zone: ZoneId,
@@ -261,7 +297,7 @@ object History {
     ): String {
         val time = DateTimeFormatter.ofPattern("HH:mm")
         val rows = records.sortedBy { it.startedAtMs }.map { r ->
-            val start = Instant.ofEpochMilli(r.startedAtMs).atZone(zone)
+            val start = r.local(zone)
             listOf(
                 start.toLocalDate().toString(),
                 start.format(time),
@@ -272,29 +308,75 @@ object History {
                 if (r.before > 0) r.before.toString() else "",
                 if (r.after > 0) r.after.toString() else "",
                 if (r.noticed >= 0) r.noticed.toString() else "",
+                exactStart(r),
             ).joinToString(",")
         }
         val header = listOfNotNull(
             settings?.let(::settingsLine),
             deletedLine(deleted),
-            "date,start,planned_min,actual_min,rating,note,before,after,noticed",
+            "date,start,planned_min,actual_min,rating,note,before,after,noticed,started_at",
         )
         return (header + rows).joinToString("\n", postfix = "\n")
     }
 
+    /** RFC 9557: "Z" means the moment is exact and the local offset unknown; a known zero is +00:00. */
+    private fun exactStart(r: SessionRecord): String {
+        val at = Instant.ofEpochMilli(r.startedAtMs)
+        val offset = r.offsetSec ?: return at.toString()
+        val text = at.atOffset(ZoneOffset.ofTotalSeconds(offset)).toString()
+        return if (offset == 0) text.removeSuffix("Z") + "+00:00" else text
+    }
+
     /**
      * Reads a file written by [toCsv] back into records (for restoring onto a new phone or after
-     * a reinstall). Rows that don't parse are skipped rather than failing the whole import.
-     * Precision is what the CSV holds: start to the minute, durations to 0.1 min.
+     * a reinstall). Rows that don't parse, or that claim an impossible sit (less than nothing, or
+     * more than a day), are skipped rather than failing the whole import.
+     *
+     * Files from before "started_at" hold only the time on the wall, to the minute, with no zone:
+     * they are read in [zone], unless the sits already [here] show the file was written by another
+     * clock (see [writtenElsewhere]).
      */
-    fun fromCsv(text: String, zone: ZoneId): List<SessionRecord> = csvRows(text).mapNotNull { row ->
-        if (row.size < 4) return@mapNotNull null
-        val date = runCatching { LocalDate.parse(row[0].trim()) }.getOrNull() ?: return@mapNotNull null
-        val time = runCatching { LocalTime.parse(row[1].trim()) }.getOrNull() ?: return@mapNotNull null
-        val planned = row[2].trim().toDoubleOrNull() ?: return@mapNotNull null
-        val actual = row[3].trim().toDoubleOrNull() ?: return@mapNotNull null
-        SessionRecord(
-            startedAtMs = date.atTime(time).atZone(zone).toInstant().toEpochMilli(),
+    fun fromCsv(text: String, zone: ZoneId, here: List<SessionRecord> = emptyList()): List<SessionRecord> {
+        val rows = csvRows(text).filter { it.size >= 4 }
+        val exact = rows.map { row ->
+            row.getOrNull(9)?.trim()?.let { s -> runCatching { OffsetDateTime.parse(s) }.getOrNull()?.let { it to !s.endsWith("Z") } }
+        }
+        val wall = rows.map { row ->
+            val date = runCatching { LocalDate.parse(row[0].trim()) }.getOrNull()
+            // "6:50" and "06:50:00" are how spreadsheets give back our "06:50".
+            val time = runCatching { LocalTime.parse(row[1].trim().let { if (it.indexOf(':') == 1) "0$it" else it }) }.getOrNull()
+            if (date != null && time != null) date.atTime(time) else null
+        }
+        val clock = writtenElsewhere(wall.filterIndexed { i, _ -> exact[i] == null }.filterNotNull(), zone, here)
+        return rows.mapIndexedNotNull { i, row ->
+            val start = exact[i]?.first?.toInstant() ?: wall[i]?.let { clock?.invoke(it) ?: it.atZone(zone).toInstant() } ?: return@mapIndexedNotNull null
+            record(row, start, exact[i]?.takeIf { it.second }?.first?.offset?.totalSeconds)
+        }
+    }
+
+    /**
+     * Old backups don't say which clock wrote them. If this phone already has most of a file's sits,
+     * just all the same number of hours out, the file was written in another time zone (you flew):
+     * returns how to read its times so they land on those sits. Null to read it in [zone] as usual.
+     */
+    private fun writtenElsewhere(wall: List<LocalDateTime>, zone: ZoneId, here: List<SessionRecord>): ((LocalDateTime) -> Instant)? {
+        if (wall.size < 3 || here.size < 3) return null
+        val known = here.mapTo(HashSet()) { it.startedAtMs / 60_000 }
+        fun minute(t: LocalDateTime, offsetMin: Int) = t.toEpochSecond(ZoneOffset.UTC) / 60 - offsetMin
+        val own = wall.count { it.atZone(zone).toEpochSecond() / 60 in known }
+        if (own * 2 >= minOf(wall.size, known.size)) return null
+        val best = (-14 * 60..14 * 60 step 15).maxBy { o -> wall.count { minute(it, o) in known } }
+        if (wall.count { minute(it, best) in known } < maxOf(3, own + 1, minOf(wall.size, known.size) / 2)) return null
+        // Where clocks change with the seasons, part of the file is an hour either side.
+        return { t -> Instant.ofEpochSecond(60 * minute(t, listOf(best, best - 60, best + 60).firstOrNull { minute(t, it) in known } ?: best)) }
+    }
+
+    private fun record(row: List<String>, start: Instant, offsetSec: Int?): SessionRecord? {
+        fun minutes(i: Int) = row[i].trim().toDoubleOrNull()?.takeIf { it > 0 && it <= MAX_BELIEVABLE_MIN }
+        val planned = minutes(2) ?: return null
+        val actual = minutes(3) ?: return null
+        return SessionRecord(
+            startedAtMs = start.toEpochMilli(),
             plannedSec = Math.round(planned * 60).toInt(),
             actualSec = Math.round(actual * 60).toInt(),
             rating = row.getOrNull(4)?.trim()?.toIntOrNull()?.takeIf { it in 1..5 } ?: 0,
@@ -302,6 +384,7 @@ object History {
             before = row.getOrNull(6)?.trim()?.toIntOrNull()?.takeIf { it in 1..5 } ?: 0,
             after = row.getOrNull(7)?.trim()?.toIntOrNull()?.takeIf { it in 1..5 } ?: 0,
             noticed = row.getOrNull(8)?.trim()?.toIntOrNull()?.takeIf { it >= 0 } ?: -1,
+            offsetSec = offsetSec,
         )
     }
 

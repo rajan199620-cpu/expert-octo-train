@@ -162,7 +162,7 @@ object GoogleBackup {
             var restored = 0
             findFile(token)?.let { id ->
                 val text = http("GET", "$API/files/$id?alt=media", token)
-                restored = log.merge(History.fromCsv(text, ZoneId.systemDefault()), History.deletedFrom(text))
+                restored = log.merge(History.fromCsv(text, ZoneId.systemDefault(), here = log.records.value), History.deletedFrom(text))
                 // A fresh install also gets its usual-sit settings back.
                 // Attention-check scores are history: always gathered in, so an upload never drops another phone's.
                 History.settingsFrom(text)?.let { if (wasEmpty) Prefs(app).importSettings(it) else Prefs(app).mergeBreathChecks(it) }

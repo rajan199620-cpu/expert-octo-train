@@ -11,6 +11,9 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
+import java.io.FileOutputStream
+import java.nio.ByteBuffer
+import java.nio.channels.SeekableByteChannel
 import java.time.ZoneId
 
 /**
@@ -34,9 +37,13 @@ object AutoBackup {
         val prefs = context.getSharedPreferences("autobackup", Context.MODE_PRIVATE)
         // Keep rewriting the same file; if the user deleted it, quietly create a fresh one.
         val saved = prefs.getString(KEY_URI, null)?.let(Uri::parse)
-        if (saved != null && writeTo(context, saved, csv)) return
+        if (saved != null && writeTo(context, saved, csv) != null) return
         val created = create(context) ?: return
-        if (writeTo(context, created, csv)) prefs.edit { putString(KEY_URI, created.toString()) }
+        if (writeTo(context, created, csv) == true) {
+            prefs.edit { putString(KEY_URI, created.toString()) }
+        } else {
+            runCatching { context.contentResolver.delete(created, null, null) }
+        }
     }
 
     /**
@@ -72,9 +79,32 @@ object AutoBackup {
         context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
     }.getOrNull()
 
-    private fun writeTo(context: Context, uri: Uri, csv: String): Boolean = runCatching {
-        context.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { it.write(csv) }
-    }.isSuccess
+    /** Whether [csv] was written in full, or null if the file isn't there (any more). */
+    private fun writeTo(context: Context, uri: Uri, csv: String): Boolean? {
+        val resolver = context.contentResolver
+        val bytes = csv.toByteArray()
+        runCatching { resolver.openFileDescriptor(uri, "rw") }.getOrNull()?.let { file ->
+            return runCatching { file.use { overwrite(FileOutputStream(it.fileDescriptor).channel, bytes) } }.getOrDefault(false)
+        }
+        // A backup restored from a cloud folder may only take being written from scratch.
+        val out = runCatching { resolver.openOutputStream(uri, "wt") }.getOrNull() ?: return null
+        return runCatching { out.use { it.write(bytes) } }.isSuccess
+    }
+
+    /**
+     * Writes over the old copy and only then cuts it to length. This used to empty the file first,
+     * and a phone with no storage left was then left with an empty backup. Now, if the new end
+     * doesn't fit, the copy just stops after the last line that does.
+     */
+    internal fun overwrite(file: SeekableByteChannel, bytes: ByteArray): Boolean {
+        val before = file.size()
+        val rest = ByteBuffer.wrap(bytes)
+        runCatching { while (rest.hasRemaining()) file.write(rest) }
+        val fits = !rest.hasRemaining()
+        val end = if (fits) bytes.size else bytes.copyOf(rest.position()).lastIndexOf('\n'.code.toByte()) + 1
+        if (fits || rest.position() >= before) runCatching { file.truncate(end.toLong()) }
+        return fits
+    }
 
     private const val KEY_URI = "uri"
 }

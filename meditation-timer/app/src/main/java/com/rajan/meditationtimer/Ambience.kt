@@ -380,11 +380,15 @@ class GainRamp(private val sampleRate: Int, initial: Float = 0f) {
         left = total
     }
 
-    /** Computed from the start each time rather than summed, so it lands exactly, with no last step. */
+    /**
+     * Computed from the start each time rather than summed, so there's no last step, and it ends on
+     * [target] itself: rounding could leave a fade-out at 0.00000003, and a player waiting for
+     * exact silence before it rests then never rested.
+     */
     fun next(): Float {
         if (left > 0) {
             left--
-            value = start + (target - start) * (total - left).toFloat() / total
+            value = if (left == 0) target else start + (target - start) * (total - left).toFloat() / total
         }
         return value
     }

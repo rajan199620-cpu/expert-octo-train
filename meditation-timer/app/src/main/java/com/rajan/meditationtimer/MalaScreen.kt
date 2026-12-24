@@ -5,14 +5,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,8 +56,12 @@ fun MalaTab(mala: MalaCount, onTap: () -> Unit, onChange: (MalaCount) -> Unit) {
     }
     val accent = LocalAccent.current
 
+    // On a short screen (a small phone, or turned sideways) the circle gives way and the rest
+    // scrolls, so the hint and Reset are always within reach.
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    val circle = minOf(maxWidth, maxOf(maxHeight * 0.62f, 180.dp), 480.dp)
     Column(
-        Modifier.widthIn(max = 480.dp).fillMaxSize(),
+        Modifier.widthIn(max = 480.dp).fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -65,8 +72,7 @@ fun MalaTab(mala: MalaCount, onTap: () -> Unit, onChange: (MalaCount) -> Unit) {
         }
         Box(
             Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
+                .size(circle)
                 .glow(accent.main, 0.4f + 0.6f * mala.beads / mala.target)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTap() },
             contentAlignment = Alignment.Center,
@@ -117,5 +123,6 @@ fun MalaTab(mala: MalaCount, onTap: () -> Unit, onChange: (MalaCount) -> Unit) {
                 }
             }) { Text(if (confirmReset) "Tap again to reset" else "Reset") }
         }
+    }
     }
 }

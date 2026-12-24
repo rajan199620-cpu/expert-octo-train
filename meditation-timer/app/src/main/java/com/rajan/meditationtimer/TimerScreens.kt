@@ -11,6 +11,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.os.Build
 import android.os.SystemClock
+import android.os.storage.StorageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -173,6 +174,7 @@ fun TimerTab(
                 streak,
                 onSave = { rating, note, after ->
                     if (rating > 0 || note.isNotBlank() || after > 0) log.annotate(state.startedAtMs, rating, note, after)
+                    SitCheckpoint(context).unreflected = null
                     SessionRepository.reset()
                 },
             )
@@ -276,6 +278,14 @@ private fun SetupScreen(
                     }
                 }
             }
+        }
+
+        val unsaved by remember { SessionLog.get(context).unsaved }.collectAsStateWithLifecycle()
+        if (unsaved) {
+            StorageFullCard(onSettings = {
+                runCatching { context.startActivity(Intent(StorageManager.ACTION_MANAGE_STORAGE)) }
+                    .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) } }
+            })
         }
 
         // Android closed the app in the middle of the last sit: said once, with what was logged and
@@ -596,11 +606,15 @@ fun SectionLabel(title: String, subtitle: String) {
     }
 }
 
+/** As [ToggleRow] without a second line: a screen reader hears what the switch is for, not just "off". */
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

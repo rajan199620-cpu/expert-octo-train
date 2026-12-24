@@ -203,6 +203,8 @@ trills: every note is at least 150 ms and glides slowly), **Rain & birds** toget
 phone as it plays, so they never loop or repeat and add nothing to the download. The sound has its
 own volume (separate from the bell), fades in over 8 s, fades out on pause, dips under every bell
 so the bell is always heard, and eases away over the final bell. *Listen* plays 10 s to set it.
+If your earphones come out or lose their connection, it pauses rather than fill the room from the
+loudspeaker (a breath sound carries on as taps); pausing and resuming the sit brings it back.
 Why these two: in a meta-analysis of 18 studies, natural sounds lowered stress and improved mood
 and health measures; water sounds did most for health and positive mood, birdsong most for stress
 (Buxton et al., PNAS 2021). Natural sounds beat quiet for heart rate, blood pressure and breathing
@@ -224,7 +226,8 @@ broken streaks discourage, repairable ones much less (Silverman & Barasch, 2023)
 - **Check in before and after**: one tap for how you feel going in (Tense → Calm) and coming out.
   History shows "What a sit changes": the average shift and how often you came out calmer.
 - **Daily reminder**: a time plus a habit cue ("After morning tea"), an if-then plan. Skipped on
-  days you've already sat; the notification's button starts your usual sit.
+  days you've already sat; the notification's button starts your usual sit. Android's *Force stop*
+  wipes an app's alarms, the reminder with them, so opening the app sets it again each time.
 - **Home-screen widget**: this week as seven dots and a "Sit · N min" button. It redraws after
   every sit and just after midnight, so a new day (and a new week on Monday) shows straight away.
 
@@ -291,7 +294,8 @@ since 31 August 2026. Build locally with the Android SDK installed: `./gradlew a
   timer in the foreground): the sit isn't lost. The service writes down how far it has got at the
   start, every minute and on pause; the next time the app opens, those minutes are logged like an
   early end, and the Sit screen says what happened once, with a button to the app's battery
-  settings (set it to Unrestricted).
+  settings (set it to Unrestricted). Closed *after* the final bell, before you picked the phone up?
+  The finish screen, with its feeling and journal line, still waits for you, for six hours.
 - **Breath sound in step:** `BreathVoice` (pure Kotlin) draws each breath in filtered noise from
   the exercise clock, and `BreathSoundPlayer` streams it, checking the speaker's own timestamp
   every half second so the sound stays with the breath on screen, Bluetooth delay included.
@@ -306,10 +310,28 @@ since 31 August 2026. Build locally with the Android SDK installed: `./gradlew a
   (D4 bowl, inharmonic partials, ~8 s decay). There's nothing to license. Edit the script and re-run it to change the tone.
 - **Do Not Disturb:** needs a one-time grant ("Do Not Disturb access" in system settings; the
   app opens it for you). It never overrides a DND you turned on yourself, and if the app is killed
-  mid-sit, DND is restored the next time you open it.
+  mid-sit, DND is restored the next time you open it. From Android 15 the app only switches a rule
+  of its own, next to yours, so it always switches that off, whatever else is on.
 - **History storage:** one line per session in app-private storage (`sessions.csv`), included
   in Android's automatic backup. Breathing and mala practice are not logged there: history is
   sitting time.
-- **Logic tests:** `BellSchedule` (when bells ring), `History` (streaks, totals, heatmap, CSV)
-  and `Breathing` (breath phases, mala rounds) are pure Kotlin with JUnit tests:
-  `./gradlew testReleaseUnitTest`.
+- **Travelling:** a sit keeps the day and time you sat it, wherever you are later: each line holds
+  the clock's offset, and backups the exact moment (`started_at`, e.g. `2026-12-24T06:50:12+05:30`).
+  Before, a backup held only the time on the wall, so with the Google backup connected one trip
+  abroad read every sit as a new one a few hours off, and 30 sits came home as 90. Backups without
+  the column still restore; if the sits on the phone show the file came from another clock, it is
+  read by that one.
+- **Storage full:** the sit still ends as it should and stays in memory; the Sit screen says so, and
+  it saves itself the next time the app is opened with some room. A line that only half fitted is
+  taken back (`…,1200,12` would read as a sit of 12 seconds), and the copy in Downloads is written
+  over in place: emptying it first, as before, left a full phone with an empty backup.
+- **Tests** (`./gradlew testDebugUnitTest`; CI runs them before every build):
+  - *Logic* in plain Kotlin: when bells ring, streaks, totals, CSV, breaths, dose figures, and
+    randomised stress tests with fixed seeds.
+  - *The real app on a simulated Android*: the service, storage, reminder, widget and screens.
+    `RealLifeTest` covers what feature lists don't mention: flights, dead earbuds, force stops, full
+    storage. `AwkwardScreensTest` looks at every screen on small phones, sideways, in large text and
+    in right-to-left languages for anything cut off, broken, unreachable or unnamed. `MonkeyTest`
+    uses the whole app at random, kills included, and checks after every step that it still makes
+    sense; for a longer look, `MONKEY_SEED=7 MONKEY_STEPS=1000 ./gradlew testDebugUnitTest --tests
+    '*MonkeyTest'`.

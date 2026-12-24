@@ -128,9 +128,9 @@ class HistoryTest {
             zone,
         )
         assertEquals(
-            "date,start,planned_min,actual_min,rating,note,before,after,noticed\n" +
-                "2026-09-26,07:00,15.0,7.0,,,,,\n" +
-                "2026-09-27,07:00,20.0,20.0,5,\"deep, still\",,,\n",
+            "date,start,planned_min,actual_min,rating,note,before,after,noticed,started_at\n" +
+                "2026-09-26,07:00,15.0,7.0,,,,,,2026-09-26T01:30:00Z\n" +
+                "2026-09-27,07:00,20.0,20.0,5,\"deep, still\",,,,2026-09-27T01:30:00Z\n",
             csv,
         )
     }
@@ -230,6 +230,12 @@ class HistoryTest {
     }
 
     @Test
+    fun theMoodChartCoversExactlyTwelveWeeks() {
+        val records = listOf(84L, 83L).map { at(today.minusDays(it), minutes = 10).copy(rating = 3) }
+        assertEquals(listOf(today.minusDays(83)), History.moodTrend(records, zone, today).map { it.date })
+    }
+
+    @Test
     fun mostCommonRatingPrefersRecentOnTies() {
         val points = History.moodTrend(
             listOf(4, 4, 2, 2).mapIndexed { i, r -> at(today.minusDays(4L - i), minutes = 10).copy(rating = r) },
@@ -276,5 +282,28 @@ class HistoryTest {
         assertEquals("6 of 5 days this week ✓", weekLine(6, 5))
         assertEquals("1 day this week", weekLine(1, 0))
         assertEquals("0 days this week", weekLine(0, 0))
+    }
+
+    @Test
+    fun aFileWithoutAFinalNewlineKeepsItsLastSit() {
+        for (last in listOf("2026-09-27,07:00,20,20,,", "2026-09-27,07:00,20,20,4,", "2026-09-27,07:00,20,20")) {
+            assertEquals(last, 1, History.fromCsv("date,start,planned_min,actual_min,rating,note\n$last", zone).size)
+        }
+    }
+
+    @Test
+    fun aSitWithNothingToCountStillCountsAndTheLatestCheckInsAreUsed() {
+        // Counting was on and the mind never wandered: a real result, not a missing one.
+        assertEquals(listOf(0), History.noticing(listOf(at(today).copy(noticed = 0), at(today.minusDays(1))), zone, today).map { it.count })
+        // 84 days, first and last included; the day before that is out.
+        val edge = listOf(0L, 83L, 84L).map { at(today.minusDays(it)).copy(noticed = 3) }
+        assertEquals(2, History.noticing(edge, zone, today).size)
+        // Of more sits than it looks at, the latest ones, whatever order they come in.
+        val sits = (0L until 40L).map { at(today.minusDays(it)).copy(before = 2, after = if (it < 30) 4 else 2) }
+        for (order in listOf(sits, sits.reversed())) {
+            val s = History.checkInSummary(order)!!
+            assertEquals(30, s.sits)
+            assertEquals(2.0, s.averageShift, 1e-9)
+        }
     }
 }

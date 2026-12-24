@@ -84,6 +84,7 @@ class MeditationService : Service() {
         breathCue = Prefs(this).breathCue
         before = SessionRepository.pendingBefore.also { SessionRepository.pendingBefore = 0 }
         startedAtWallMs = System.currentTimeMillis()
+        checkpoint.unreflected = null // a new sit: the last one's moment has passed
         val session = SessionState.Running(SessionClock(SystemClock.elapsedRealtime()), config)
         val notification = buildNotification(session)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -124,16 +125,25 @@ class MeditationService : Service() {
             breathSound.start(Settle.PATTERN, now - elapsed, settleMs, takeFocus = false)
         // It falls silent by itself as the settle-in ends; this frees it on the dot, whatever the audio clock says.
         if (voiced) handler.postDelayed({ breathSound.stop() }, settleMs - elapsed + SETTLE_SOUND_TAIL_MS)
-        if (!voiced || breathCue.vibration || breathSound.silenced) {
-            // (A few ms pass between Begin and here, so the very first cue is allowed a little grace.)
-            for ((at, phase) in Settle.ticks(settleMs)) {
-                if (at + TICK_GRACE_MS >= elapsed) handler.postDelayed({ chime.breathTick(phase) }, (at - elapsed).coerceAtLeast(0))
-            }
-            // Resumed part-way through a breath: cue it now, rather than leave you guessing until the next.
-            Settle.rejoin(elapsed, settleMs, TICK_GRACE_MS)?.let { phase -> handler.post { chime.breathTick(phase) } }
+        val tapped = !voiced || breathCue.vibration || breathSound.silenced
+        if (tapped) settleTaps(elapsed, settleMs)
+        // Earphones out during the settle-in: its breath goes on by touch, not from the loudspeaker.
+        breathSound.onLost = {
+            val at = running?.clock?.takeIf { !it.isPaused }?.elapsedAt(SystemClock.elapsedRealtime())
+            if (!tapped && at != null && at < settleMs) settleTaps(at, settleMs)
         }
         // Posted after the END bell (same delay, FIFO) so that bell is already ringing here.
         handler.postDelayed({ complete(config) }, (config.durationMs - elapsed).coerceAtLeast(0))
+    }
+
+    /** Posts the settle-in taps still to come, [elapsed] into the sit. */
+    private fun settleTaps(elapsed: Long, settleMs: Long) {
+        // (A few ms pass between Begin and here, so the very first cue is allowed a little grace.)
+        for ((at, phase) in Settle.ticks(settleMs)) {
+            if (at + TICK_GRACE_MS >= elapsed) handler.postDelayed({ chime.breathTick(phase) }, (at - elapsed).coerceAtLeast(0))
+        }
+        // Resumed part-way through a breath: cue it now, rather than leave you guessing until the next.
+        Settle.rejoin(elapsed, settleMs, TICK_GRACE_MS)?.let { phase -> handler.post { chime.breathTick(phase) } }
     }
 
     /** Freezes the clock and holds the bells. Do Not Disturb lifts so a call can reach you meanwhile. */
@@ -179,7 +189,7 @@ class MeditationService : Service() {
     private fun complete(config: SessionConfig) {
         SessionLog.get(this).add(record(config, config.durationSec))
         checkpoint.clear()
-        SessionRepository.finished(config, startedAtWallMs, config.durationSec, before, noticedCount())
+        finished(config, config.durationSec)
         // The sound eases away under the final bell rather than stopping with it.
         ambient.stop(AmbientPlayer.END_FADE_MS)
         breathSound.stop()
@@ -198,7 +208,7 @@ class MeditationService : Service() {
             SessionLog.get(this).add(record(session.config, satSec))
             checkpoint.clear()
             // Early sits get the same reflection screen: the rough ones are the most worth noting.
-            SessionRepository.finished(session.config, startedAtWallMs, satSec, before, noticedCount())
+            finished(session.config, satSec)
         } else {
             SessionRepository.reset()
             Toast.makeText(this, R.string.too_short_to_log, Toast.LENGTH_SHORT).show()
@@ -209,7 +219,14 @@ class MeditationService : Service() {
     private fun noticedCount(): Int = if (SessionRepository.counting) SessionRepository.noticed.value else -1
 
     private fun record(config: SessionConfig, satSec: Int) =
-        SessionRecord(startedAtWallMs, config.durationSec, satSec, before = before, noticed = noticedCount())
+        SessionRecord(startedAtWallMs, config.durationSec, satSec, before = before, noticed = noticedCount(), offsetSec = clockOffsetSec(startedAtWallMs))
+
+    /** On to the finish screen, now or whenever the phone is next picked up. */
+    private fun finished(config: SessionConfig, satSec: Int) {
+        val sit = SitProgress(startedAtWallMs, config.durationSec, satSec * 1000L, before, noticedCount())
+        checkpoint.unreflected = Unreflected(sit, System.currentTimeMillis())
+        SessionRepository.finished(config, startedAtWallMs, satSec, before, noticedCount())
+    }
 
     private fun saveProgress(session: SessionState.Running) {
         val satMs = session.clock.elapsedAt(SystemClock.elapsedRealtime()).coerceIn(0, session.config.durationMs)

@@ -85,13 +85,19 @@ class BreathService : Service() {
         val voiced = cue.sound && sound.start(pattern, at, totalMs, takeFocus = true)
         // Taps when asked for, and whenever the breath can't be heard: no sound possible (a call),
         // or the media volume all the way down. Never a breath with no cue at all.
-        if (cue.vibration || !voiced || sound.silenced) {
-            // The service starts a moment after Start is tapped, so the first cue is allowed a little grace.
-            for ((cueAt, kind) in BreathBuzz.cues(pattern, totalMs)) {
-                if (cueAt + START_GRACE_MS >= elapsed) handler.postDelayed({ buzzer.play(kind) }, (cueAt - elapsed).coerceAtLeast(0))
-            }
-        }
+        val tapped = cue.vibration || !voiced || sound.silenced
+        // The service starts a moment after Start is tapped, so the first cue is allowed a little grace.
+        if (tapped) taps(pattern, totalMs, elapsed, START_GRACE_MS)
+        // Earphones out: not on to the loudspeaker, but on by touch.
+        sound.onLost = { if (!tapped && pacing == at) taps(pattern, totalMs, SystemClock.elapsedRealtime() - at, 0) }
         handler.postDelayed({ finish() }, totalMs - elapsed)
+    }
+
+    /** Posts every tap still to come, [elapsed] into the exercise. */
+    private fun taps(pattern: BreathPattern, totalMs: Long, elapsed: Long, graceMs: Long) {
+        for ((cueAt, kind) in BreathBuzz.cues(pattern, totalMs)) {
+            if (cueAt + graceMs >= elapsed) handler.postDelayed({ buzzer.play(kind) }, (cueAt - elapsed).coerceAtLeast(0))
+        }
     }
 
     /** The exercise ran its course: the closing bell, then away once it has rung out. */

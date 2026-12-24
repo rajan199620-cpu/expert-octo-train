@@ -40,4 +40,29 @@ class ReminderTest {
         assertFalse(Reminder.shouldNotify(setOf(today), at(7, 0)))
         assertTrue(Reminder.shouldNotify(setOf(today.minusDays(1)), at(7, 0)))
     }
+
+    @Test
+    fun theReminderKeepsToTheClockOnTheWallWhenClocksChange() {
+        // 7:00 is 7:00 the morning the clocks go forward or back; it used to come at 8:00 or 6:00.
+        val zone = ZoneId.of("America/New_York")
+        val seven = Reminder(true, 7 * 60, "")
+        for (day in listOf(LocalDate.of(2026, 3, 8), LocalDate.of(2026, 11, 1))) {
+            assertEquals(day.atTime(7, 0).atZone(zone), seven.nextAt(day.atTime(0, 5).atZone(zone)))
+        }
+        // Any time, in zones with odd clocks: always later than now, at the time set, once a day, none skipped.
+        for (name in listOf("Asia/Kolkata", "Asia/Kathmandu", "America/New_York", "Australia/Lord_Howe", "America/St_Johns")) {
+            for (minute in listOf(0, 1, 150, 390, 1439)) {
+                val reminder = Reminder(true, minute, "")
+                var now = LocalDate.of(2026, 1, 1).atStartOfDay(ZoneId.of(name)).minusMinutes(1)
+                repeat(370) { n ->
+                    val next = reminder.nextAt(now)
+                    assertEquals("$name $minute", LocalDate.of(2026, 1, 1).plusDays(n.toLong()), next.toLocalDate())
+                    assertTrue(next.isAfter(now))
+                    // A time that doesn't exist (2:30 as clocks go forward) comes as soon after as it can.
+                    if (next.toLocalDate().atTime(minute / 60, minute % 60).let { next.zone.rules.getValidOffsets(it).isNotEmpty() }) assertEquals(minute, next.hour * 60 + next.minute)
+                    now = next
+                }
+            }
+        }
+    }
 }

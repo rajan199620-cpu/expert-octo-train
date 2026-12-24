@@ -5,6 +5,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.RandomAccessFile
 
 /**
  * Log of finished sessions, one CSV line each, in app-private storage (included in Android's
@@ -14,6 +17,10 @@ import java.io.File
 class SessionLog private constructor(private val context: Context, private val file: File) {
     private val _records = MutableStateFlow(emptyList<SessionRecord>())
     val records: StateFlow<List<SessionRecord>> = _records.asStateFlow()
+
+    private val _unsaved = MutableStateFlow(false)
+    /** The phone's storage is full: everything is here, but the latest isn't on disk yet. */
+    val unsaved: StateFlow<Boolean> = _unsaved.asStateFlow()
 
     /** Start minutes (epoch minutes) of the sits deleted on purpose. */
     @Volatile var deleted: Set<Long> = emptySet()
@@ -26,15 +33,12 @@ class SessionLog private constructor(private val context: Context, private val f
     @Synchronized
     fun add(record: SessionRecord) {
         // A new sit in the very minute of a deleted one (the clock was changed) is still a sit.
-        if (key(record) in deleted) {
+        if (key(record) in deleted || _unsaved.value) {
             deleted = deleted - key(record)
             rewrite(_records.value + record)
         } else {
-            file.appendText(record.encode() + "\n")
-            _records.value = _records.value + record
-            AutoBackup.write(context, _records.value, deleted)
-            GoogleBackup.backupSoon(context)
-            SitWidget.refresh(context)
+            toDisk { append(record.encode()) }
+            changed(_records.value + record)
         }
         ReminderScheduler.dismiss(context)
     }
@@ -75,37 +79,92 @@ class SessionLog private constructor(private val context: Context, private val f
         return added.size
     }
 
+    /** Saves what a full phone had no room for, if there is any: tried whenever the app is opened. */
+    @Synchronized
+    fun catchUp() {
+        if (_unsaved.value) rewrite(_records.value)
+    }
+
     /** Writes both backups again, for history that lives outside this log (attention-check scores). */
     fun backUp() {
         AutoBackup.write(context, _records.value, deleted)
         GoogleBackup.backupSoon(context)
     }
 
+    private fun changed(records: List<SessionRecord>) {
+        _records.value = records
+        backUp()
+        SitWidget.refresh(context)
+    }
+
     private fun key(record: SessionRecord) = record.startedAtMs / 60_000
 
-    private fun rewrite(records: List<SessionRecord>) {
-        // Write-then-rename so a crash mid-write can't truncate the history.
-        val tmp = File(file.path + ".tmp")
-        tmp.writeText(records.joinToString("") { it.encode() + "\n" } + deleted.sorted().joinToString("") { "$DELETED_MARK$it\n" })
-        if (!tmp.renameTo(file)) {
-            file.writeText(tmp.readText())
-            tmp.delete()
+    /**
+     * Writes, or notes that it couldn't. A full phone used to crash the app at the final bell, and
+     * again each time it was opened; now the sit stays in memory until there's room (see [catchUp]).
+     */
+    private fun toDisk(write: () -> Unit) {
+        _unsaved.value = try {
+            write()
+            false
+        } catch (_: IOException) {
+            true
         }
-        _records.value = records
-        AutoBackup.write(context, records, deleted)
-        GoogleBackup.backupSoon(context)
-        SitWidget.refresh(context)
+    }
+
+    /**
+     * Adds a line and waits until it is really on the disk: a battery that dies as the last bell
+     * rings can't take the sit with it. If there was only room for half the line, that half goes.
+     */
+    private fun append(line: String) {
+        val before = file.length()
+        try {
+            FileOutputStream(file, true).use {
+                it.write((line + "\n").toByteArray())
+                it.fd.sync()
+            }
+        } catch (e: IOException) {
+            runCatching { RandomAccessFile(file, "rw").use { it.setLength(before) } }
+            throw e
+        }
+    }
+
+    private fun rewrite(records: List<SessionRecord>) {
+        toDisk {
+            // Write-then-rename so a crash mid-write, or no room for it, can't truncate the history.
+            val tmp = File(file.path + ".tmp")
+            try {
+                FileOutputStream(tmp).use {
+                    it.write((records.joinToString("") { r -> r.encode() + "\n" } + deleted.sorted().joinToString("") { d -> "$DELETED_MARK$d\n" }).toByteArray())
+                    it.fd.sync()
+                }
+            } catch (e: IOException) {
+                tmp.delete()
+                throw e
+            }
+            if (!tmp.renameTo(file)) {
+                file.writeText(tmp.readText())
+                tmp.delete()
+            }
+        }
+        changed(records)
     }
 
     private fun load() {
         if (!file.exists()) return
-        val lines = file.readLines()
+        // Every line ends in a line break, so a last one without was cut off while it was written (a
+        // dead battery). It goes, as "…,1200,12" would read as a sit of 12 seconds; the checkpoint,
+        // which is only cleared once the log is written, still has that sit.
+        val bytes = file.readBytes()
+        val end = bytes.lastIndexOf('\n'.code.toByte()) + 1
+        if (end < bytes.size) toDisk { RandomAccessFile(file, "rw").use { it.setLength(end.toLong()) } }
+        val lines = String(bytes, 0, end).lines()
         deleted = lines.filter { it.startsWith(DELETED_MARK) }.mapNotNull { it.removePrefix(DELETED_MARK).trim().toLongOrNull() }.toSet()
         _records.value = lines.mapNotNull(SessionRecord::decode).filter { key(it) !in deleted }
     }
 
     companion object {
-        /** Two fields, so the record decoder (which needs 3, 5 or 8) skips the line. */
+        /** Two fields, so the record decoder (which needs 3, 5, 8 or 9) skips the line. */
         private const val DELETED_MARK = "x,"
 
         @Volatile

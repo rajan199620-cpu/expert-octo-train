@@ -28,8 +28,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.Instant
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.abs
@@ -52,7 +50,7 @@ const val MIN_FOR_TREND = 5
  */
 @OptIn(ExperimentalTextApi::class)
 @Composable
-fun MoodChart(points: List<MoodPoint>, zone: ZoneId) {
+fun MoodChart(points: List<MoodPoint>) {
     val showTrend = points.size >= MIN_FOR_TREND
     Column(Modifier.fillMaxWidth()) {
         Text("How your sits felt", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
@@ -111,8 +109,8 @@ fun MoodChart(points: List<MoodPoint>, zone: ZoneId) {
                 drawText(label, topLeft = Offset(0f, gy - label.size.height / 2f))
             }
             // Dates under the first and last sit (one label if they share a day).
-            val firstDay = Instant.ofEpochMilli(firstMs).atZone(zone).format(axisDate)
-            val lastDay = Instant.ofEpochMilli(lastMs).atZone(zone).format(axisDate)
+            val firstDay = points.first().date.format(axisDate)
+            val lastDay = points.last().date.format(axisDate)
             val startLabel = measurer.measure(firstDay, axisStyle)
             val labelY = size.height - startLabel.size.height
             drawText(startLabel, topLeft = Offset(gutterPx + insetPx - startLabel.size.width / 2f, labelY))
@@ -142,7 +140,7 @@ fun MoodChart(points: List<MoodPoint>, zone: ZoneId) {
         }
 
         val sel = points[selected]
-        val at = Instant.ofEpochMilli(sel.startedAtMs).atZone(zone)
+        val at = sel.local
         Text(
             "${at.format(detailDate)} · ${at.format(detailTime)} · ${RATING_LABELS[sel.rating - 1]}",
             Modifier.padding(top = 8.dp),

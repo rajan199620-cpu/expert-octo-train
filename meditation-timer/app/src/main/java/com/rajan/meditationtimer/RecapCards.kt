@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -45,7 +44,7 @@ private fun monthName(m: YearMonth, today: LocalDate): String {
 @Composable
 fun MemoryCard(memory: Memory, zone: ZoneId, onHide: () -> Unit) {
     val r = memory.record
-    val date = Instant.ofEpochMilli(r.startedAtMs).atZone(zone).toLocalDate()
+    val date = r.day(zone)
     GlassCard(Modifier.fillMaxWidth(), padding = 16.dp) {
         Text(memory.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         // Long notes are cut at three lines: this is a glimpse, the full note is in History.
@@ -84,6 +83,20 @@ fun CutShortCard(cut: CutShort, onSettings: () -> Unit, onHide: () -> Unit) {
             TextButton(onClick = onSettings) { Text("Battery settings") }
             TextButton(onClick = onHide) { Text("OK", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
+    }
+}
+
+/** On the Sit screen while the phone has no room to save the latest sit (see [SessionLog.unsaved]). */
+@Composable
+fun StorageFullCard(onSettings: () -> Unit) {
+    GlassCard(Modifier.fillMaxWidth()) {
+        Text("Your phone's storage is full", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Your last sit isn't saved yet. Make some room, then come back here and it saves itself.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = onSettings) { Text("Free up space") }
     }
 }
 

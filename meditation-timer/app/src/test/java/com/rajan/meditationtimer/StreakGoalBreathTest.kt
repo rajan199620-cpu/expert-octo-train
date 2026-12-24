@@ -149,4 +149,28 @@ class StreakGoalBreathTest {
         }
         assertEquals(BreathPattern.ALL.size, BreathPattern.ALL.map { it.name }.toSet().size)
     }
+
+    @Test
+    fun noHistoryNoGoalAndAGoalOfOneDay() {
+        assertEquals(Streak(0, 0, false), History.streak(emptySet(), today))
+        // One sit a week for four weeks: a goal of one day met four weeks running.
+        val weekly = (0L..3L).map { today.minusWeeks(it) }.toSet()
+        assertEquals(WeekGoal(1, 1, true, 4), History.weekGoal(weekly, today, goal = 1))
+        // No goal set: nothing to meet, so no weeks running either.
+        assertEquals(WeekGoal(0, 1, false, 0), History.weekGoal(weekly, today, goal = 0))
+        assertEquals("1 of 1 days this week ✓", weekLine(1, 1))
+        assertEquals("1 day this week", weekLine(1, 0))
+    }
+
+    @Test
+    fun `an exercise ends on a whole round, and never runs longer than it must`() {
+        for (p in BreathPattern.ALL) for (minutes in 1..20) {
+            val breaths = p.breathsFor(minutes)
+            // Alternate-nostril breathing is back at the left nostril after two breaths.
+            val round = if (p.style == BreathStyle.ALTERNATE) 2 else 1
+            assertEquals("${p.name}, $minutes min", 0L, breaths % round)
+            assertTrue(breaths * p.cycleMs >= minutes * 60_000L)
+            assertTrue((breaths - round) * p.cycleMs < minutes * 60_000L)
+        }
+    }
 }

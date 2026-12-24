@@ -186,4 +186,19 @@ class ProgressTest {
         assertEquals(Progress.DOSES.sortedBy { it.minutesPerDay }, Progress.DOSES)
         assertEquals(Progress.HOURS.sortedBy { it.hours }, Progress.HOURS)
     }
+
+    @Test
+    fun `the edges - a marker just reached, a week between sits, four weeks to the day`() {
+        // 160 hours to the minute: that marker is reached, and the next one is named.
+        assertEquals(1_095.0, report(daily(160, 60)).nextMark!!.hours, 1e-9)
+        // A week between two sits keeps the run going; a day more ends it.
+        assertEquals(15, report(listOf(sit(0, 20), sit(7, 20), sit(14, 20))).runDays)
+        assertEquals(1, report(listOf(sit(0, 20), sit(8, 20))).runDays)
+        assertEquals(8, report(listOf(sit(7, 20))).runDays)
+        assertEquals(0, report(listOf(sit(8, 20))).runDays)
+        assertTrue(Progress.windowLine(report(daily(28, 16))).startsWith("your average over the last 4 weeks"))
+        assertTrue(Progress.windowLine(report(daily(27, 16))).startsWith("your average over the 27 days since"))
+        assertEquals("1 day", Progress.eta(1))
+        assertEquals("2 days", Progress.eta(2))
+    }
 }
