@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test double for Opera. Never install this on a real phone. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.opera.browser" android:versionCode="1" android:versionName="fake">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="30"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application android:label="Fake Opera">
+        <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+            <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="https"/></intent-filter>
+        </activity>
+    </application>
+</manifest>

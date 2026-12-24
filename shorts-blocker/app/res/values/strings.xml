@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">No Shorts for Opera</string>
+    <string name="service_desc">Closes YouTube Shorts when they open in Opera. It only watches Opera and has no internet access.</string>
+</resources>
