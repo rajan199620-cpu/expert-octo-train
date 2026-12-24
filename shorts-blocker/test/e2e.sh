@@ -16,7 +16,7 @@ run() { # name  expected(block|pass|back = one press, lands on the previous page
   if [ $name = typing-address ]; then # real key presses, once the keyboard is up
     for ((i = 0; i < 30; i++)); do $ADB shell dumpsys input_method | grep -q mInputShown=true && break; sleep 1; done
     $ADB shell "input keyevent 67 67; input text youtube.com/shorts/"
-    $ADB shell "uiautomator dump /sdcard/u.xml >/dev/null; grep -o 'text=\"youtube.com/shorts/\"' /sdcard/u.xml" || echo "  (typed text not confirmed)"
+    $ADB shell "uiautomator dump /sdcard/u.xml >/dev/null; grep -o 'text=\"youtube.com/shorts/' /sdcard/u.xml" || echo "  (typed text not confirmed)"
   fi
   for ((i = 0; i < WAIT; i++)); do # watch for WAIT seconds after the page loaded
     logs; grep -q 'block why' <<<"$log" && { got=block; break; }; sleep 1

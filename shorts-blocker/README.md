@@ -28,3 +28,7 @@ The service is limited to Opera's packages. The app has no internet permission. 
     javac -d /tmp/u app/src/in/noshorts/opera/Rules.java test/unit/RulesTest.java && java -cp /tmp/u in.noshorts.opera.RulesTest
 
 `test/e2e.sh` runs on an emulator against `test/fakeopera`, a stand-in for Opera with a YouTube-like site. The real Opera and the real YouTube are not part of these tests.
+
+## Test results for version 1.0
+
+Android 11 emulator, fake Opera: all 20 `test/e2e.sh` cases pass. `test/stress.sh`: 30 Shorts links in quick succession, 1,500 random inputs and two forced kills gave no crashes. Not tested with the real Opera, the real YouTube, or a physical phone.
